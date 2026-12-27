@@ -1,0 +1,15 @@
+## Interface: 16001
+## Title: TZT: Consumables
+## Notes: What to eat, drink and coat your weapons with for every spec, and how much of it you have. Part of Tomzopo Tools.
+## Author: Tomzopo
+## Version: @project-version@
+## X-License: GPL-3.0-or-later
+## IconTexture: Interface\Icons\INV_Potion_41
+## Group: TomzopoTools
+## Dependencies: TomzopoTools
+## SavedVariables: TomzopoToolsConsumablesDB
+## SavedVariablesPerCharacter: TomzopoToolsConsumablesCharDB
+
+Data.lua
+Consumables.lua
+UI.lua

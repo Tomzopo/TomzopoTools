@@ -1,4 +1,4 @@
--- The page in the game's own options, under AddOns.
+-- The page in the game's own options, under AddOns. Modules add to it.
 local _, ns = ...
 
 local category
@@ -30,10 +30,7 @@ function ns.RegisterSettings()
   Check(TomzopoToolsDB, "besideWindows", "Snap to game windows",
     "Opens where the game's own windows do, and moves to the right of them, such as your professions, as they open "
     .. "and close. It shrinks a little if there isn't enough room. Turn this off to drag it anywhere; it then opens where you left it.", ns.ApplyWindowSetting)
-  Header("Dressing room")
-  Check(TomzopoToolsCharDB, "showCosmetic", "Shirt and tabard slots",
-    "Adds your shirt and tabard to the dressing room. To hide just one of them for now, right-click its slot. "
-    .. "Saved for this character only.", ns.ApplyCosmeticSetting)
+  ns.CallModules("Settings", Header, Check)
 
   Settings.RegisterAddOnCategory(category)
 end

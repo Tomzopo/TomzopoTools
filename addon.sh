@@ -3,33 +3,44 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 REPO=$PWD NAME=TomzopoTools
+ALL=("$NAME" "${NAME}_Gear" "${NAME}_Consumables") # the core, then its modules; each is an addon to the game
 ADDONS=${WOW_ADDONS:-/Applications/World of Warcraft/_forever_/Interface/AddOns}
-TARGET=$ADDONS/$NAME
+TARGET=$ADDONS/$NAME # the core's; which version the game uses goes by this one
 PY=.venv/bin/python
 
 latest() { git describe --tags --abbrev=0 --match 'v*' "$@" 2>/dev/null || echo none; } # betas too, unless excluded
 
-finish_release() { # folder, tag. The packager does the same for CurseForge.
-  local core=$1/Core.lua toc=$1/$NAME.toc
+finish_release() { # folder with the addons, tag. The packager does the same for CurseForge.
+  local name core=$1/$NAME/Core.lua toc
   sed '/--@do-not-package@/,/--@end-do-not-package@/d' "$core" > "$core.tmp"
   mv "$core.tmp" "$core"
-  sed -e '/#@do-not-package@/,/#@end-do-not-package@/d' -e "s/@project-version@/$2/" "$toc" > "$toc.tmp"
-  mv "$toc.tmp" "$toc"
-  rm -f "$1/Dev.lua" "$1/DevInfo.lua"
+  for name in "${ALL[@]}"; do
+    toc=$1/$name/$name.toc
+    sed -e '/#@do-not-package@/,/#@end-do-not-package@/d' -e "s/@project-version@/$2/" "$toc" > "$toc.tmp"
+    mv "$toc.tmp" "$toc"
+  done
+  rm -f "$1/$NAME/Dev.lua" "$1/$NAME/DevInfo.lua"
 }
 
 export_release() { # tag, folder
-  git archive "$1" "$NAME" | tar -x -C "$2"
-  finish_release "$2/$NAME" "$1"
+  git archive "$1" "${ALL[@]}" | tar -x -C "$2"
+  finish_release "$2" "$1"
 }
 
 remove_installed() { # a symlink is just unlinked; a real folder is kept in .cache/replaced
-  if [ -L "$TARGET" ]; then rm "$TARGET"
-  elif [ -e "$TARGET" ]; then
-    [ -f "$TARGET/$NAME.toc" ] || { echo "$TARGET doesn't look like this addon; leaving it alone." >&2; exit 1; }
-    mkdir -p .cache/replaced
-    mv "$TARGET" ".cache/replaced/$NAME-$(date +%Y%m%d-%H%M%S)-$$"
-  fi
+  local name at
+  for name in "${ALL[@]}"; do # look at all of them before touching any
+    at=$ADDONS/$name
+    [ -L "$at" ] || [ ! -e "$at" ] || [ -f "$at/$name.toc" ] || { echo "$at doesn't look like this addon; leaving it alone." >&2; exit 1; }
+  done
+  for name in "${ALL[@]}"; do
+    at=$ADDONS/$name
+    if [ -L "$at" ]; then rm "$at"
+    elif [ -e "$at" ]; then
+      mkdir -p .cache/replaced
+      mv "$at" ".cache/replaced/$name-$(date +%Y%m%d-%H%M%S)-$$"
+    fi
+  done
 }
 
 worktrees() { # a line each, main checkout first: name, branch (- if none), path
@@ -76,11 +87,11 @@ case "${1:-}" in
     $PY -m pip install -q --disable-pip-version-check -r requirements-dev.txt ;;
   test)
     [ -x $PY ] || { echo "Run ./addon.sh setup first." >&2; exit 1; }
-    $PY tools/test_addon.py "$REPO/$NAME"
+    $PY tools/test_addon.py "$REPO"
     tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT # again as a release has it
-    cp -R "$NAME" "$tmp/"
-    finish_release "$tmp/$NAME" v0.0.0
-    $PY tools/test_addon.py "$tmp/$NAME" --release ;;
+    cp -R "${ALL[@]}" "$tmp/"
+    finish_release "$tmp" v0.0.0
+    $PY tools/test_addon.py "$tmp" --release ;;
   dev)
     if [ "${2:-}" = list ]; then
       used=$(readlink "$TARGET" || true)
@@ -101,7 +112,9 @@ case "${1:-}" in
     [ -f "$from/$NAME/$NAME.toc" ] || { echo "No addon in $from" >&2; exit 1; }
     write_dev_info "$from"
     remove_installed
-    ln -s "$from/$NAME" "$TARGET"
+    for name in "${ALL[@]}"; do
+      [ ! -d "$from/$name" ] || ln -s "$from/$name" "$ADDONS/$name" # its branch may be from before a module
+    done
     echo "Game now uses $from. /reload after each change; restart the game if files were added." ;;
   release)
     [ -d "$ADDONS" ] || { echo "No AddOns folder at $ADDONS" >&2; exit 1; }
@@ -114,7 +127,7 @@ case "${1:-}" in
     tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
     export_release "$tag" "$tmp"
     remove_installed
-    mv "$tmp/$NAME" "$TARGET"
+    for name in "${ALL[@]}"; do mv "$tmp/$name" "$ADDONS/$name"; done
     echo "Game now uses $tag." ;;
   tag)
     v=${2:-}
@@ -130,7 +143,7 @@ case "${1:-}" in
     export_release "$v" "$tmp"
     cp LICENSE THIRD_PARTY.md "$tmp/$NAME/" # both licences have to go with it
     rm -f "dist/$NAME-$v.zip"
-    (cd "$tmp" && zip -qrX "$REPO/dist/$NAME-$v.zip" "$NAME")
+    (cd "$tmp" && zip -qrX "$REPO/dist/$NAME-$v.zip" "${ALL[@]}")
     echo "Tagged $v and built dist/$NAME-$v.zip"
     echo "To send it to GitHub: git push origin main $v" ;;
   data)
@@ -138,13 +151,16 @@ case "${1:-}" in
     mkdir -p .cache
     if [ -d .cache/forever ]; then git -C .cache/forever pull -q --ff-only
     else git clone -q --depth 1 https://github.com/wowsims/forever.git .cache/forever; fi
-    $PY tools/build_data.py .cache/forever "$NAME/Data.lua"
+    $PY tools/build_data.py .cache/forever "$REPO"
     "$0" test
     git --no-pager diff --stat ;;
   status)
     if [ -L "$TARGET" ]; then echo "Game: dev, linked to $(readlink "$TARGET")"
     elif [ -d "$TARGET" ]; then echo "Game: release copy, $(sed -n 's/^## Version: *v*/v/p' "$TARGET/$NAME.toc")"
     else echo "Game: not installed"; fi
+    for name in "${ALL[@]}"; do
+      [ -e "$ADDONS/$name" ] || [ ! -e "$TARGET" ] || echo "Not in the game yet: $name. Run ./addon.sh dev, then restart the game"
+    done
     echo "Repo: $(git describe --tags --always --match 'v*') on $(git branch --show-current)"
     echo "Latest release: $(latest --exclude '*-*'), latest including betas: $(latest)" ;;
   *)
@@ -155,7 +171,7 @@ case "${1:-}" in
 ./addon.sh release [vX]    the game uses a copy of a release: the latest full one by default, or "beta" for the newest
 ./addon.sh status          which one is in use
 ./addon.sh test            run the tests
-./addon.sh data            refresh the gear lists from WowSims
+./addon.sh data            refresh the gear lists and consumables from WowSims
 ./addon.sh tag vX          test, tag this commit as vX (like v1.2.3 or v1.2.3-beta1) and build a zip
 ./addon.sh setup           install what the tests and data scripts need
 H

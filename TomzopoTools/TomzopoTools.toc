@@ -1,19 +1,19 @@
 ## Interface: 16001
 ## Title: Tomzopo Tools
-## Notes: Best-in-slot sets for every spec, previewed on your character, with collected tracking.
+## Notes: The window, minimap button and settings that the TZT modules share. Does nothing without one.
 ## Author: Tomzopo
 ## Version: @project-version@
 ## X-License: GPL-3.0-or-later
 ## IconTexture: Interface\Icons\INV_Sword_22
+## Group: TomzopoTools
 ## SavedVariables: TomzopoToolsDB
 ## SavedVariablesPerCharacter: TomzopoToolsCharDB
 ## AddonCompartmentFunc: TomzopoTools_Toggle
 
-Data.lua
+Specs.lua
 Core.lua
-Consumables.lua
-Export.lua
-UI.lua
+Widgets.lua
+Window.lua
 Minimap.lua
 Settings.lua
 #@do-not-package@

@@ -1,8 +1,9 @@
-"""Loads the addon in Lua 5.1 against a fake WoW API. Checks logic, not how it looks in game."""
+"""Loads the addons in Lua 5.1 against a fake WoW API. Checks logic, not how it looks in game.
+usage: test_addon.py <folder the addons are in> [--release] [--links]"""
 import base64, os, sys, zlib
 from lupa.lua51 import LuaRuntime
-d = sys.argv[1]; L = LuaRuntime(unpack_returned_tuples=True)
-L.execute(r'''
+d = sys.argv[1]
+API = r'''
 banked, frames, owned, tried, timers, menus = {}, {}, {}, {}, {}, {}
 local mt = {}
 function new(kind,name) local o = setmetatable({__s={},__kind=kind,__shown=true}, mt); frames[#frames+1]=o; if name then _G[name]=o end; return o end
@@ -59,21 +60,46 @@ Settings={VarType={Boolean="boolean"},RegisterVerticalLayoutCategory=function(n)
  RegisterAddOnCategory=function(c) options.registered=c:GetID() end, OpenToCategory=function(id) optionsPage=id end}
 function setOption(key,v) local s=options["TomzopoTools_"..key]; assert(s.row); s.db[s.key]=v; s.changed(nil,s,v) end
 function flush() local t=timers; timers={}; for _,fn in ipairs(t) do fn() end end
-''')
-ns = L.table()
-load = L.eval('function(src,name,ns) local fn,e=loadstring(src,name); assert(fn,e); fn("TomzopoTools",ns) end')
+'''
 release = "--release" in sys.argv
-toc = open(os.path.join(d, "TomzopoTools.toc"), encoding="utf-8").read()
-files = [l for l in toc.splitlines() if l and not l.startswith("#")]
-base = ["Data.lua", "Core.lua", "Consumables.lua", "Export.lua", "UI.lua", "Minimap.lua", "Settings.lua"]
-assert files == base + ([] if release else ["DevInfo.lua", "Dev.lua"]), files
-if release: assert not [f for f in os.listdir(d) if f.startswith("Dev")], "dev files in a release"
-else:
-    files.remove("DevInfo.lua")  # only there after ./addon.sh dev
-    ns.devInfo = L.table(version="v1.2.3-4-gabc", worktree="topaz-lake", branch="dev-window", date="2026-12-27 19:00")
+CORE, GEAR, CONS = "TomzopoTools", "TomzopoTools_Gear", "TomzopoTools_Consumables"
+def read(*path): return open(os.path.join(d, *path), encoding="utf-8").read()
+FILES = {
+    CORE: ["Specs.lua", "Core.lua", "Widgets.lua", "Window.lua", "Minimap.lua", "Settings.lua"] + ([] if release else ["DevInfo.lua", "Dev.lua"]),
+    GEAR: ["Data.lua", "Gear.lua", "Export.lua", "UI.lua"],
+    CONS: ["Data.lua", "Consumables.lua", "UI.lua"],
+}
+for addon, want in FILES.items():
+    toc = read(addon, addon + ".toc")
+    assert [l for l in toc.splitlines() if l and not l.startswith("#")] == want, addon
+    assert ("## Version: v0.0.0\n" if release else "## Version: @project-version@\n") in toc, toc
+    assert ("## Dependencies: TomzopoTools\n" in toc) == (addon != CORE), toc
+    if release: assert not [f for f in os.listdir(os.path.join(d, addon)) if f.startswith("Dev")], "dev files in a release"
 # Only WowSims' lists may ship without another author's permission: see "Data sources" in CLAUDE.md.
-data = open(os.path.join(d, "Data.lua"), encoding="utf-8").read()
+data = read(GEAR, "Data.lua")
 assert "credit = " not in data and "url = " not in data, "lists from another site in Data.lua"
+
+def start(*modules, after={}):
+    """A game with the core and these modules, not logged in yet. after: { file: function to call once it's loaded }"""
+    L = LuaRuntime(unpack_returned_tuples=True)
+    L.execute(API)
+    load = L.eval('function(src,file,addon,ns) local fn,e=loadstring(src,file); assert(fn,e); fn(addon,ns) end')
+    spaces = {}
+    for addon in (CORE, *modules):
+        ns = spaces[addon] = L.table()
+        if addon == CORE: ns.devInfo = L.table(version="v1.2.3-4-gabc", worktree="topaz-lake", branch="dev-window", date="2026-12-27 19:00")
+        for file in FILES[addon]:
+            if file == "DevInfo.lua": continue # only there after ./addon.sh dev
+            load(read(addon, file), "@" + addon + "/" + file, addon, ns)
+            if (addon, file) in after: after[addon, file](L, spaces)
+    g = L.globals()
+    g.core, g.con = spaces[CORE], spaces.get(CONS)
+    # ns finds what's in any of them, the gear's first
+    g.ns = L.eval("function(...) local all={...}; return setmetatable({},{__index=function(_,k) for i=1,3 do local v=all[i] and all[i][k]; if v~=nil then return v end end end}) end")(
+        spaces.get(GEAR, False), spaces.get(CONS, False), spaces[CORE])
+    L.execute("for _,x in ipairs(frames) do if x.__ev and x.__ev.PLAYER_LOGIN then ev=x end end; function login() ev.__s.OnEvent(ev,'PLAYER_LOGIN') end")
+    return L
+
 # Lists from a guide can have ranked alternatives, a tier version, a reputation variant and their own sim settings.
 # Which guides are in the data changes, so these are tested on made-up versions, added to three specs.
 settings = b"\x08\1\x10\1\x20\1\x40\1\x78\1"  # fields 1, 2, 4, 8 and 15, then a player with 1, 2, 4, 8, 39 and 44
@@ -82,7 +108,7 @@ settings += b"\x1a" + bytes([len(player)]) + player
 z = zlib.compressobj(9); stream = z.compress(settings) + z.flush(zlib.Z_SYNC_FLUSH)
 while len(stream) % 3: stream += b"\0\0\0\xff\xff"
 check = zlib.adler32(settings)
-make_up = L.eval(r'''function(ns, stream, low, high)
+MAKE_UP = r'''function(ns, core, stream, low, high)
   local pool={} for slot=1,18 do local seen={}; pool[slot]={}
     for _,specs in pairs(ns.Classes) do for _,sp in ipairs(specs) do for _,v in ipairs(sp.versions) do for _,s in ipairs(v.sets) do
       local id=s.items[slot]; if id and not seen[id] then seen[id]=true; table.insert(pool[slot],id) end end end end end
@@ -94,19 +120,23 @@ make_up = L.eval(r'''function(ns, stream, low, high)
     return s end
   local function swap(s,slot) s.items[slot],s.alts[slot][1]=s.alts[slot][1],s.items[slot]; return s end
   local function version(class,i,base) local sp=ns.Classes[class][i]; for _,v in ipairs(sp.versions) do if v.name==base then
-    local m={name="Made up",credit="Gear sets from Some Guide by Someone, 2026-01-01",consumes=v.consumes,sets={}}; table.insert(sp.versions,m); return m.sets,v.sets end end; error("no "..base) end
+    local m={name="Made up",credit="Gear sets from Some Guide by Someone, 2026-01-01",sets={}}; table.insert(sp.versions,m); table.insert(core.Classes[class][i].versions,{name="Made up"}); return m.sets,v.sets end end; error("no "..base) end
   local s,from=version("ROGUE",1,"Mutilate"); s[1]=list(from[1],"BiS","bis"); s[2]=list(from[2],"PreBiS","pre"); s[1].items[13]=19120
   ns.FactionTwins[19120]=270275; for _,id in ipairs({19120,270275}) do ns.Items[id]=ns.Items[id] or {"Trinket "..id,3,"Quest"} end
   s,from=version("PALADIN",3,"Holy Shock"); for i=1,2 do s[i]=list(from[i],from[i].name,"tier"..i); s[i].tier=swap(list(from[i],from[i].name.." (tier)","tier"..i),5); s[i].enchant[16]=1900 end
   s,from=version("HUNTER",3,"Ranged"); s[1]=list(from[1],"BiS","raid"); s[2]=list(from[2],"PreBiS","rep=av"); s[3]=swap(list(from[2],"PreBiS (Darkspear)","rep=darkspear"),3); s[4]=swap(list(from[2],"PreBiS (Cheap)","tier=cheap"),1)
-end''')
-for fn in files:
-    load(open(os.path.join(d, fn), encoding="utf-8").read(), "@" + fn, ns)
-    if fn == "Data.lua": make_up(ns, base64.b64encode(stream).decode(), check & 0xffff, check >> 16)
-L.globals().ns = ns
+end'''
+def make_up(L, spaces): L.eval(MAKE_UP)(spaces[GEAR], spaces[CORE], base64.b64encode(stream).decode(), check & 0xffff, check >> 16)
+def make_up_consumes(L, spaces):
+    L.eval(r'''function(ns) for class,i in pairs({ROGUE=1,PALADIN=3,HUNTER=3}) do
+      local v=ns.Classes[class][i].versions; v[#v+1]={name="Made up",consumes=v[#v].consumes} end end''')(spaces[CONS])
+L = start(GEAR, CONS, after={(GEAR, "Data.lua"): make_up, (CONS, "Data.lua"): make_up_consumes})
 L.execute(r'''
-local ev for _,x in ipairs(frames) do if x.__ev and x.__ev.ADDON_LOADED then ev=x end end
-ev.__s.OnEvent(ev,"ADDON_LOADED","TomzopoTools"); ev.__s.OnEvent(ev,"BAG_UPDATE_DELAYED"); flush()
+-- the modules' own specs are the core's, with the same versions
+for _,m in ipairs({ns.Classes,con.Classes}) do local n=0; for c in pairs(m) do n=n+1 end; assert(n==9)
+  for c,list in pairs(core.Classes) do assert(#m[c]==#list); for i,sp in ipairs(list) do assert(m[c][i].name==sp.name and #m[c][i].versions==#sp.versions)
+    for j,v in ipairs(sp.versions) do assert(m[c][i].versions[j].name==v.name) end end end end
+login(); ev.__s.OnEvent(ev,"BAG_UPDATE_DELAYED"); flush()
 TomzopoTools_Toggle()
 local f=TomzopoToolsFrame
 assert(f:IsShown() and f.specDropdown.__text:find("Balance") and f.classDropdown:IsShown() and not f.dropdown:IsShown(), f.specDropdown.__text)
@@ -129,7 +159,7 @@ local function versions(fn) f.dropdown.__gen(nil,{CreateTitle=noop2,CreateRadio=
 local function madeUp(class,i) pickClass(class); pickSpec(i); local hit; versions(function(name,_,pick) if name=="Made up" then hit=true; pick() end end); assert(hit); local v=ns.Classes[class][i].versions; return v[#v].sets end
 for c,list in pairs(ns.Classes) do pickClass(c)
   assert(f.classDropdown.__text:lower():find("classicon_"..c:lower()))
-  for i,sp in ipairs(list) do pickSpec(i); specs=specs+1; assert(f.specDropdown.__text:find(sp.name,1,true) and f.specDropdown.__text:find(sp.icon,1,true))
+  for i,sp in ipairs(list) do pickSpec(i); specs=specs+1; assert(f.specDropdown.__text:find(sp.name,1,true) and f.specDropdown.__text:find(core.Classes[c][i].icon,1,true))
     assert(f.dropdown:IsShown()==(#sp.versions>1))
     local seen=0
     versions(function(name,isSel,pick) seen=seen+1; pick(); assert(isSel(),name)
@@ -150,7 +180,7 @@ pickClass("DRUID"); pickSpec(2); assert(shown(1)=="Default")
 for _,specs in pairs(ns.Classes) do for _,s in ipairs(specs) do for _,v in ipairs(s.versions) do for _,l in ipairs(v.sets) do assert(not ns.ListName(l):find("BiS"),l.name) end end end end
 -- the chosen list carries over when switching class
 pickClass("ROGUE"); pickList(2); pickClass("MAGE"); assert(curList()==2)
-assert(TomzopoToolsCharDB.last.class=="MAGE" and TomzopoToolsCharDB.last.set=="PreBiS")
+assert(TomzopoToolsCharDB.last.class=="MAGE" and TomzopoToolsGearCharDB.list.last=="PreBiS")
 -- a guide's credit, faction trinket, swapping an alternative in and back
 madeUp("ROGUE",1); pickList(1); assert(f.credit.__text:find("Some Guide by Someone"))
 local function sl(i) for _,x in ipairs(frames) do if x.empty and x.entry and x.entry.slot==i then return x end end end
@@ -165,11 +195,11 @@ assert(not f.budget:IsShown() and not f.rep:IsShown(),"raid list with a budget")
 local function choose(dd,text) local hit; radios(dd,function(name,isSel,pick) if name==text then hit=true; pick(); assert(isSel()) end end); assert(hit and dd.__text==text,text) end
 pickList(2); assert(f.budget:IsShown() and f.rep:IsShown() and f.budget.__text=="Max" and f.rep.__text=="Alterac Valley" and sl(3).entry.id==pre[2].items[3])
 assert(f.dropdown:IsShown() and f.budget.__pt[2]==f.dropdown and f.rep.__pt[2]==f.budget)
-choose(f.budget,"Cheap"); assert(not f.rep:IsShown() and sl(1).entry.id==pre[4].items[1] and pre[4].items[1]~=pre[2].items[1] and curList()==2 and TomzopoToolsCharDB.last.set=="PreBiS"); f.source.__s.OnClick(f.source); assert(popup:find("tier=cheap",1,true))
+choose(f.budget,"Cheap"); assert(not f.rep:IsShown() and sl(1).entry.id==pre[4].items[1] and pre[4].items[1]~=pre[2].items[1] and curList()==2 and TomzopoToolsGearCharDB.list.last=="PreBiS"); f.source.__s.OnClick(f.source); assert(popup:find("tier=cheap",1,true))
 ns.SetSlotItem("HUNTER/Survival/Made up/PreBiS (Cheap)",pre[4],1,777); ns.Refresh(); pickList(2); assert(sl(1).entry.id==777,"saved change to the cheap list lost")
-choose(f.budget,"Max"); assert(f.rep:IsShown() and sl(1).entry.id~=777,"cheap change leaked"); TomzopoToolsDB.custom={}
+choose(f.budget,"Max"); assert(f.rep:IsShown() and sl(1).entry.id~=777,"cheap change leaked"); TomzopoToolsGearDB.custom={}
 choose(f.rep,"Darkspear"); assert(sl(3).entry.id==pre[3].items[3] and pre[3].items[3]~=pre[2].items[3]); f.source.__s.OnClick(f.source); assert(popup:find("rep=darkspear",1,true))
-faction="Alliance"; ns.Refresh(); choose(f.rep,"Theramore"); faction="Horde"; ns.Refresh(); choose(f.rep,"Alterac Valley"); assert(TomzopoToolsCharDB.darkspear==nil and TomzopoToolsCharDB.cheap==nil)
+faction="Alliance"; ns.Refresh(); choose(f.rep,"Theramore"); faction="Horde"; ns.Refresh(); choose(f.rep,"Alterac Valley"); assert(TomzopoToolsGearCharDB.darkspear==nil and TomzopoToolsGearCharDB.cheap==nil)
 pickClass("SHAMAN"); pickSpec(1); pickList(2); assert(f.budget:IsShown() and not f.rep:IsShown()); choose(f.budget,"Budget"); choose(f.budget,"Max")
 assert(not f.dropdown:IsShown() and f.budget.__pt[1]=="TOPLEFT","gap where the version dropdown would be")
 local mut=madeUp("ROGUE",1); pickList(1)
@@ -180,7 +210,7 @@ assert(fr[1].entry.id==first and not fr[1].alt and fr[2].alt and fr[2].alt~=firs
 local function on(id) for _,l in ipairs(tried) do if l=="item:"..id then return true end end end
 local alt=fr[2].alt; fr[2].__s.OnEnter(fr[2]); assert(on(alt) and not on(first),"no preview"); fr[2].__s.OnLeave(fr[2]); assert(on(first) and not on(alt),"preview stuck")
 fr[2].__s.OnClick(fr[2],"LeftButton"); assert(h.entry.id==alt and on(alt)); local back; for _,r in ipairs(fr) do if r.entry and r.alt==first then back=true end end; assert(back,"original not offered")
-f.flyout.reset.__s.OnClick(); assert(h.entry.id==first and next(TomzopoToolsDB.custom)==nil)
+f.flyout.reset.__s.OnClick(); assert(h.entry.id==first and next(TomzopoToolsGearDB.custom)==nil)
 f.flyout.show.__s.OnClick(); assert(not on(first)); f.flyout.show.__s.OnClick(); assert(on(first))
 h.__s.OnClick(h,"LeftButton"); assert(not f.flyout:IsShown() and not h.open:IsShown())
 -- item list: a slot opens in place
@@ -203,9 +233,9 @@ local r3=f.rows.rows[3]; assert(not r3.entry.enchant and r3.tint.__col=="1,1,1,0
 wornLinks[1]=link(hid,want); check(true,"worn enchant missed"); wornLinks[1]=nil; check(true,"forgotten while out of sight")
 local bags={link(hid,1)}; C_Container={GetContainerNumSlots=function(b) return b==0 and 1 or 0 end,GetContainerItemLink=function(_,i) return bags[i] end,GetContainerItemID=noop2}
 check(false,"replaced enchant still ticked"); bags[1]=link(hid,want); check(true,"enchant in the bags missed")
-local two={name="x",items={[16]=hid,[17]=hid},enchant={[16]=1900,[17]=1900}}; TomzopoToolsCharDB.enchanted[hid]={[1900]=1}
+local two={name="x",items={[16]=hid,[17]=hid},enchant={[16]=1900,[17]=1900}}; TomzopoToolsGearCharDB.enchanted[hid]={[1900]=1}
 for _,e in ipairs((ns.BuildEntries("k",two))) do if e.slot>15 and e.id then assert(e.enchanted==(e.slot==16),"one enchant counted twice") end end
-C_Container=nil; owned[hid]=nil; TomzopoToolsCharDB.enchanted={}; ns.SetManual(hid,false); ns.Refresh()
+C_Container=nil; owned[hid]=nil; TomzopoToolsGearCharDB.enchanted={}; ns.SetManual(hid,false); ns.Refresh()
 -- WowSims lists offer what the spec's other lists use
 pickClass("WARRIOR"); pickSpec(2); local a=ns.GetAlternatives(ns.Classes.WARRIOR[2],ns.Classes.WARRIOR[2].versions[1].sets[1],16,sl(16).entry.id); assert(#a>=1)
 pickClass("MAGE"); assert(f.credit.__text:find("WowSims"))
@@ -219,11 +249,11 @@ tier(true); assert(uw[1].tier.items[5]~=uw[1].items[5] and sl(5).entry.id==uw[1]
 assert(f.flyout:IsShown() and f.flyout.list.rows[1].entry.id==uw[1].tier.items[5],"flyout not updated")
 local o=f.flyout.list.rows[2]; local swapped=o.alt; o.__s.OnClick(o,"LeftButton"); assert(sl(5).entry.id==swapped)
 tier(false); assert(sl(5).entry.id==uw[1].items[5],"tier change leaked"); tier(true); assert(sl(5).entry.id==swapped)
-f.flyout.reset.__s.OnClick(); assert(next(TomzopoToolsDB.custom)==nil)
-pickList(2); assert(curList()==2 and sl(5).entry.id==uw[2].tier.items[5] and TomzopoToolsCharDB.last.set=="PreBiS")
+f.flyout.reset.__s.OnClick(); assert(next(TomzopoToolsGearDB.custom)==nil)
+pickList(2); assert(curList()==2 and sl(5).entry.id==uw[2].tier.items[5] and TomzopoToolsGearCharDB.list.last=="PreBiS")
 pickClass("MAGE"); assert(curList()==2 and not f.tier:IsShown() and f.dropdown.__w==190)
 madeUp("PALADIN",3); assert(curList()==2 and f.tier:IsShown() and f.tier.__text=="Tier set" and sl(5).entry.id==uw[2].tier.items[5])
-tier(false); assert(TomzopoToolsCharDB.tier==nil and sl(5).entry.id==uw[2].items[5])
+tier(false); assert(TomzopoToolsGearCharDB.tier==nil and sl(5).entry.id==uw[2].items[5])
 -- blank healer list: drop an item in, wrong slot refused, clear again
 pickClass("DRUID"); pickSpec(4)
 assert(f.progress.text.__text:find("Blank"))
@@ -232,7 +262,7 @@ cursor=777; head.__s.OnReceiveDrag(head); assert(f.progress.text.__text=="0 / 1 
 equip[888]="INVTYPE_FEET"; cursor=888; head.__s.OnReceiveDrag(head); assert(head.entry.id==777)
 head.__s.OnClick(head,"RightButton"); menu["Mark as collected"](); assert(f.progress.__v==1)
 head.__s.OnEnter(head)
-head.__s.OnClick(head,"RightButton"); menu["Clear slot"](); assert(f.progress.text.__text:find("Blank")); assert(next(TomzopoToolsDB.custom)==nil)
+head.__s.OnClick(head,"RightButton"); menu["Clear slot"](); assert(f.progress.text.__text:find("Blank")); assert(next(TomzopoToolsGearDB.custom)==nil)
 pickList(1)
 ---- shirt and tabard: worn ones shown, chosen ones shared by every set, never counted
 pickSpec(1)
@@ -271,8 +301,8 @@ ClassCodexPanel:Show(); flush(); assert(f.__pt[4]==304,"not moved past Class Cod
 sheet(false); assert(not f:IsShown()); sheet(true); assert(f:IsShown())
 tab.__up(tab,"LeftButton",true); sheet(false); sheet(true); assert(not f:IsShown(),"closed panel came back"); tab.__up(tab,"LeftButton",true)
 -- a hunter's panel: budget beside the spec, reputation beside the list, and room left for both
-local druid=UnitClass; UnitClass=function() return "Hunter","HUNTER" end; local kept=TomzopoToolsCharDB.sheet; TomzopoToolsCharDB.sheet={class="HUNTER",spec="Survival",version="Made up",set="PreBiS (Cheap)"}
-tab.__up(tab,"LeftButton",true); tab.__up(tab,"LeftButton",true); assert(f:IsShown() and f.__w==410 and f.budget:IsShown() and f.rep:IsShown() and TomzopoToolsCharDB.sheet.set=="PreBiS","old name of a cheap list")
+local druid=UnitClass; UnitClass=function() return "Hunter","HUNTER" end; local kept=TomzopoToolsCharDB.sheet; TomzopoToolsCharDB.sheet={class="HUNTER",spec="Survival",version="Made up"}; TomzopoToolsGearCharDB.list.sheet="PreBiS"
+tab.__up(tab,"LeftButton",true); tab.__up(tab,"LeftButton",true); assert(f:IsShown() and f.__w==410 and f.budget:IsShown() and f.rep:IsShown())
 assert(f.budget.__pt[2]==f.specDropdown and 68+f.specDropdown.__w+4+f.budget.__w<=410-10-104,"budget under the view button")
 assert(f.rep.__pt[2]==f.dropdown and 68+f.dropdown.__w+6+f.rep.__w<=410-10-22-4-22,"reputation under the icons"); assert(f.rep.__text=="Alterac")
 UnitClass=druid; TomzopoToolsCharDB.sheet=kept; tab.__up(tab,"LeftButton",true); tab.__up(tab,"LeftButton",true)
@@ -344,11 +374,11 @@ wornLinks={[1]="|cnIQ4:|Hitem:12640:2543:0:0:0:0:0:0:60|h[x]|h|r"}
 wornLinks[9]="|cff1eff00|Hitem:10256:7665:::::12734:0:60|h[y]|h|r"
 pickSpec(1); f.export.__s.OnClick(f.export); menu["What I'm wearing"](); wornLink=popup; assert(wornLink:find("/druid/balance/"))
 links={}
-for c,list in pairs(ns.Classes) do for _,sp in ipairs(list) do for _,v in ipairs(sp.versions) do for _,base in ipairs(v.sets) do for _,s in ipairs({base,base.tier}) do
+for c,list in pairs(ns.Classes) do for i,sp in ipairs(list) do for _,v in ipairs(sp.versions) do for _,base in ipairs(v.sets) do for _,s in ipairs({base,base.tier}) do
   local gear=ns.ListGear(ns.SetKey(c,sp,v,s),s); local want={}
   for slot,id in pairs(s.enchant or {}) do local t=ns.Enchants[slot][id]; assert(t and t[1]~="" and t[2]~="" and (t.item or t.spell) and id~=911,"enchant without a name: "..id) end
   for slot,g in pairs(gear) do want[#want+1]=g[1]..","..(g.suffix or 0)..","..(g.enchant or 0) end
-  local link=ns.SimLink(sp,gear,s.settings); assert((not link or (link:find("?i=g#",1,true)==nil)==(s.settings~=nil))); assert((link==nil)==(next(s.items)==nil)); if link then links[#links+1]={link,table.concat(want," ")} end
+  local link=ns.SimLink(core.Classes[c][i],gear,s.settings); assert((not link or (link:find("?i=g#",1,true)==nil)==(s.settings~=nil))); assert((link==nil)==(next(s.items)==nil)); if link then links[#links+1]={link,table.concat(want," ")} end
 end end end end end
 ---- consumables tab
 faction='Horde'; wornLinks={}; if not f:IsShown() then TomzopoTools_Toggle() end
@@ -364,7 +394,7 @@ assert(f.consumes[1]:IsShown() and f.consumes[2]:IsShown() and not f.left:IsShow
 assert(f.credit.__text:find("^Consumables from WowSims") and f.lists:IsShown() and f.specDropdown:IsShown())
 -- every list has valid picks, and every slot's options draw
 local walked=0
-for c,list in pairs(ns.Classes) do pickClass(c) for i,sp in ipairs(list) do pickSpec(i) for _,v in ipairs(sp.versions) do for _=1,1 do
+for c,list in pairs(con.Classes) do pickClass(c) for i,sp in ipairs(list) do pickSpec(i) for _,v in ipairs(sp.versions) do for _=1,1 do
   walked=walked+1; local set=assert(ns.ConsumeSets[v.consumes],sp.name); assert(next(set))
   for slot,id in pairs(set) do local t=assert(ns.Consumables[id]); assert(not t.classes or t.classes[c],c.." can't use "..t[1])
     local fits; for _,o in ipairs(ns.ConsumeOptions[slot]) do fits=fits or o==id end; assert(fits,t[1].." not offered in "..slot) end
@@ -394,7 +424,7 @@ version("Dual wield"); assert(row("flask").want.__text=="6" and row("Strength").
 click(row("Strength"),"RightButton"); menu["Restore recommended"]()
 -- typing isn't overwritten by a redraw
 local b=row("flask").want; b.HasFocus=function() return true end; b.__text=""; ns.Refresh(); assert(b.__text=="",b.__text); b.HasFocus=nil
-assert(want("flask","")=="1" and want("flask","0")=="1" and want("mh_imbue","1")=="1" and next(TomzopoToolsCharDB.wants)==nil); owned[274274]=nil; banked[274274]=nil
+assert(want("flask","")=="1" and want("flask","0")=="1" and want("mh_imbue","1")=="1" and next(TomzopoToolsConsumablesCharDB.wants)==nil); owned[274274]=nil; banked[274274]=nil
 owned[18262]=nil; ns.Refresh(); assert(row("mh_imbue").entry.status=="short" and f.progress.__v==0,"a used up stone still counted")
 -- a slot opens to its options; picking one replaces it, saves it for every list of the version, and can be undone
 assert(row("Strength").entry.id==12451); click(row("Strength")); local fer=assert(row("Strength",250350),"no Ferocity")
@@ -402,9 +432,9 @@ assert(fer.covered.Agility==13452 and not fer.covered.Strength,"overlap with the
 click(fer); assert(row("Strength").entry.id==250350 and row("Strength",12451),"the recommended one isn't offered")
 assert(row("Strength",12451).source.__text:find("Recommended"))
 pickList(2); assert(row("Strength").entry.id==250350,"the list changed the consumables"); pickList(1); assert(row("Strength").entry.id==250350)
-click(row("Strength"),"RightButton"); menu["Restore recommended"](); assert(row("Strength").entry.id==12451 and next(TomzopoToolsDB.consumes)==nil)
+click(row("Strength"),"RightButton"); menu["Restore recommended"](); assert(row("Strength").entry.id==12451 and next(TomzopoToolsConsumablesDB.picks)==nil)
 click(row("Strength"),"RightButton"); menu["Clear slot"](); assert(row("Strength").entry.id==nil and f.progress.text.__text:find("/ "..(total-1).." ready"))
-click(row("Strength"),"RightButton"); assert(not menu["Clear slot"]); menu["Restore recommended"](); assert(next(TomzopoToolsDB.consumes)==nil)
+click(row("Strength"),"RightButton"); assert(not menu["Clear slot"]); menu["Restore recommended"](); assert(next(TomzopoToolsConsumablesDB.picks)==nil)
 -- of two that give the same only one counts, and a scroll shares its slot with the elixirs
 local two={ {slot="A",id=250350}, {slot="B",id=9187}, {slot="C",id=13452}, {slot="D"} }
 local cov,none=ns.Overlap(two,"B",9187); assert(cov==nil and not none); cov,none=ns.Overlap(two,"C",13452); assert(cov.Agility==9187 and not none)
@@ -413,7 +443,7 @@ cov,none=ns.Overlap(two,"D",10309); assert(cov.Agility==9187 and none); assert(n
 local before=#rows(1); assert(not row("Agility") and not row("Rum")); local last=rows(2)[#rows(2)]; assert(last.toggle:find("^Show %d+ empty")); click(last)
 assert(#rows(1)>before and row("Agility").entry.id==nil and not row("Rum"),"a slot with no use for the spec"); last=rows(2)[#rows(2)]; assert(last.toggle=="Hide empty slots"); click(last); assert(#rows(1)==before)
 -- class items stay with their class
-for _,id in ipairs(ns.GetConsumeOptions("WARRIOR",ns.Classes.WARRIOR[2],ns.Classes.WARRIOR[2].versions[1],"mh_weapon_imbue")) do error("offered "..id) end
+for _,id in ipairs(ns.GetConsumeOptions("WARRIOR",con.Classes.WARRIOR[2],con.Classes.WARRIOR[2].versions[1],"mh_weapon_imbue")) do error("offered "..id) end
 f.source.__s.OnClick(f.source); assert(popup=="https://www.wowsims.com/forever/warrior/dps/" and popupTitle=="WowSims")
 madeUp("ROGUE",1); f.source.__s.OnClick(f.source); assert(popup=="https://www.wowsims.com/forever/rogue/dps/" and f.credit.__text:find("WowSims"))
 -- one column beside the sheet, the tab kept there, and back to the gear
@@ -449,10 +479,9 @@ def decode(link):
     equipment, = [v for n, v in player if n == 3]
     return [tuple(dict(fields(item)).get(k, 0) for k in (1, 2, 3)) for _, item in fields(equipment)]
 g = L.globals()
-assert ("## Version: v0.0.0\n" if release else "## Version: @project-version@\n") in toc, toc
 title = L.eval("TomzopoToolsFrame.__title")
 assert title.startswith("Tomzopo Tools: " if release else "|cffff8000[Dev]|r Tomzopo Tools: "), title
-if release: assert L.eval("TomzopoToolsFrame.dev == nil and ns.CreateDevWindow == nil"), "dev window in a release"
+if release: assert L.eval("TomzopoToolsFrame.dev == nil and core.CreateDevWindow == nil"), "dev window in a release"
 else: L.execute(r'''
 ---- dev window
 local f=TomzopoToolsFrame; local dev=f.dev
@@ -465,8 +494,8 @@ tick(true); assert(TomzopoToolsDB.devReopen==true and enter(false,true) and f.__
 assert(not enter(true,false),"opened on login"); assert(not enter(false,false),"opened after a loading screen")
 tick(false); assert(TomzopoToolsDB.devReopen==nil and not enter(false,true))
 -- without DevInfo.lua, or on no branch
-ns.devInfo.branch=""; ns.CreateDevWindow(f); assert(f.dev.checkout.__text=="topaz-lake, no branch")
-ns.devInfo=nil; ns.CreateDevWindow(f); assert(f.dev.checkout.__text:find("addon.sh dev",1,true))
+core.devInfo.branch=""; core.CreateDevWindow(f); assert(f.dev.checkout.__text=="topaz-lake, no branch")
+core.devInfo=nil; core.CreateDevWindow(f); assert(f.dev.checkout.__text:find("addon.sh dev",1,true))
 print("dev window checked")
 ''')
 links = [(l[1], l[2]) for l in g.links.values()]
@@ -474,11 +503,38 @@ for link, want in links:
     assert sorted(decode(link)) == sorted(tuple(map(int, w.split(","))) for w in want.split()), link
 assert decode(g.wornLink) == [(12640, 0, 2543), (10256, 12734, 7665)], decode(g.wornLink)
 L.execute(r'''
-local dev=ns.dev; ns.dev=nil
+local dev=core.dev; core.dev=nil
 for version,want in pairs({["v0.8.0-beta1"]="[v0.8.0 Beta 1]",["v1.12.3-alpha10"]="[v1.12.3 Alpha 10]",["v0.8.0"]=false,["@project-version@"]=false}) do
   addonVersion=version; assert((ns.BuildTag() or false)==want,version)
 end
-ns.dev=dev; addonVersion="v0.0.0"
+core.dev=dev; addonVersion="v0.0.0"
 ''')
+
+# Each module on its own. With only one there are no tabs, and a tab saved for one that's off is ignored.
+SHEET = r'''
+CharacterFrame=new("f"); CharacterFrame.__shown=true; CharacterFrame.__w=540
+function enter() for _,x in ipairs(frames) do if x.__ev and x.__ev.PLAYER_ENTERING_WORLD then x.__s.OnEvent(x,"PLAYER_ENTERING_WORLD") end end; flush() end
+'''
+ALONE = r'''
+TomzopoToolsCharDB={page=OTHER}; login(); TomzopoTools_Toggle(); local f=TomzopoToolsFrame; assert(f:IsShown() and f.__w==780)
+assert(f.pages[ID] and not f.pages[OTHER] and not f.pages[ID]:IsShown() and core.TabsWidth()==0)
+local function pick(dd,want) local n=0; dd.__gen(nil,{CreateTitle=function() end,CreateRadio=function(_,name,isSel,go) n=n+1; if n==want then go(); assert(isSel(),name) end end}); return n end
+for c=1,9 do pick(f.classDropdown,c) for s=1,pick(f.specDropdown,0) do pick(f.specDropdown,s) for v=1,pick(f.dropdown,0) do pick(f.dropdown,v); assert(f.progress.text.__text) end end end
+ev.__s.OnEvent(ev,"BAG_UPDATE_DELAYED"); flush(); f.source.__s.OnClick(f.source); assert(popup:find("wowsims.com/forever/warrior",1,true)); f:Hide()
+enter(); assert(f:IsShown() and f.__w==410 and f.specDropdown.__text:find("Balance")); for v=1,pick(f.dropdown,0) do pick(f.dropdown,v) end
+pick(f.specDropdown,2); assert(f.dropdown:IsShown())
+'''
+A = start(GEAR); A.execute('ID,OTHER="gear","consumes"' + SHEET + ALONE + r'''
+assert(f.left:IsShown() and f.viewButton:IsShown() and options.TomzopoTools_showCosmetic and f.dropdown.__text=="Cat: Default",f.dropdown.__text)
+''')
+A = start(CONS); A.execute('ID,OTHER="consumes","gear"' + SHEET + ALONE + r'''
+assert(f.consumes[1]:IsShown() and f.progress.text.__text:find("ready") and f.dropdown.__text=="Cat" and not options.TomzopoTools_showCosmetic)
+f:Hide(); TomzopoTools_Toggle(); assert(f.dropdown.__pt[2]==68,"gap where the lists would be"); assert(f.consumes[2]:IsShown() and TomzopoToolsGearDB==nil)
+''')
+A = start(); A.execute(SHEET + r'''
+local said; print=function(t) said=t end; login(); enter(); TomzopoTools_Toggle()
+assert(said:find("Turn on a module") and TomzopoToolsFrame==nil and TomzopoToolsCharacterTab==nil and options.registered=="Tomzopo Tools")
+''')
+print("each module works alone")
 print("sim links decoded:", len(links), "| longest:", max(len(l) for l, _ in links))
 if "--links" in sys.argv: print(g.retLink); print(g.wornLink)

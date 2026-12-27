@@ -19,15 +19,19 @@ covered by another elixir or scroll, so it doesn't add up.
 choose **Import** when the site asks. It brings the gear only and leaves your other settings alone. Click the
 source at the bottom of the window for a link to the spec's page on WowSims.
 
-- `TomzopoTools/`: the addon, exactly as the game loads it. `Data.lua` is generated.
-- `tools/`: scripts that build `Data.lua`, and the tests.
+It comes as three addons in one download. **Tomzopo Tools** is the window, minimap button and settings; **TZT: Gear** and
+**TZT: Consumables** are modules that need it. Turn off a module you don't want in the game's AddOns list.
+
+- `TomzopoTools/`, `TomzopoTools_Gear/`, `TomzopoTools_Consumables/`: the addons, exactly as the game loads them.
+  `Specs.lua` and `Data.lua` are generated.
+- `tools/`: scripts that build the data, and the tests.
 - `addon.sh`: everything else. Run it without arguments for the list of commands.
 
 ## Working on it
 
 ```
 ./addon.sh setup     # once
-./addon.sh dev       # point the game at this folder, then /reload after each change
+./addon.sh dev       # point the game at this checkout, then /reload after each change
 ./addon.sh dev NAME  # or at another worktree, by its name or branch; "main" is the main checkout
 ./addon.sh dev list  # the worktrees, and which one the game uses
 ./addon.sh test
@@ -41,7 +45,7 @@ button, an **Open after reload** checkbox, and the version, worktree and branch 
 
 ## Releasing
 
-The version is the Git tag. The `.toc` says `@project-version@`, which is filled in when a release is
+The version is the Git tag. Each `.toc` says `@project-version@`, which is filled in when a release is
 built; seeing that in the game's addon list means you're on the working copy. With everything committed on `main`:
 
 ```

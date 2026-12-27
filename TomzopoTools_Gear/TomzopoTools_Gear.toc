@@ -1,0 +1,16 @@
+## Interface: 16001
+## Title: TZT: Gear
+## Notes: Best-in-slot sets for every spec, previewed on your character, with collected tracking. Part of Tomzopo Tools.
+## Author: Tomzopo
+## Version: @project-version@
+## X-License: GPL-3.0-or-later
+## IconTexture: Interface\Icons\INV_Chest_Plate16
+## Group: TomzopoTools
+## Dependencies: TomzopoTools
+## SavedVariables: TomzopoToolsGearDB
+## SavedVariablesPerCharacter: TomzopoToolsGearCharDB
+
+Data.lua
+Gear.lua
+Export.lua
+UI.lua

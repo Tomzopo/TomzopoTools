@@ -1,10 +1,10 @@
 local _, ns = ...
+local core = TomzopoTools
 
 -- Links that open a gear set on wowsims.com. A sim link's hash is an IndividualSimSettings
 -- protobuf, zlib-wrapped and base64-encoded. Lists with settings (ns.SimSettings) make a link with
 -- everything: talents, rotation, consumables, buffs and boss. The rest carry only gear, and "i=g" makes
 -- the site leave its other settings alone.
-local SIM_URL = "https://www.wowsims.com/forever/"
 local SIM_SLOTS = { 1, 2, 3, 15, 5, 9, 10, 6, 7, 8, 11, 12, 13, 14, 16, 17, 18 }
 local char, floor = string.char, math.floor
 
@@ -47,9 +47,7 @@ local function Base64(data)
   return table.concat(out)
 end
 
-function ns.SimPage(spec) return SIM_URL .. spec.sim .. "/" end
-
--- gear: { [slotID] = { id, suffix = id, enchant = id } }. nil when there is nothing in it.
+-- spec: one of the core's, which know their page. gear: { [slotID] = { id, suffix = id, enchant = id } }. nil when there is nothing in it.
 -- settings: a list's number in ns.SimSettings. The gear follows as a second player message, which
 -- protobuf merges into the first.
 function ns.SimLink(spec, gear, settings)
@@ -60,8 +58,8 @@ function ns.SimLink(spec, gear, settings)
   end
   if items == "" then return nil end
   local data, start = Message(3, Message(3, items)), ns.SimSettings[settings]
-  if start then return ns.SimPage(spec) .. "#" .. start[1] .. Base64(Finish(data, start[2], start[3])) end
-  return ns.SimPage(spec) .. "?i=g#" .. Base64("\120\1" .. Finish(data, 1, 0))
+  if start then return core.SimPage(spec) .. "#" .. start[1] .. Base64(Finish(data, start[2], start[3])) end
+  return core.SimPage(spec) .. "?i=g#" .. Base64("\120\1" .. Finish(data, 1, 0))
 end
 
 -- A list with the player's own changes.
