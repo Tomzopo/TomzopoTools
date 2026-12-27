@@ -1,0 +1,73 @@
+# Tomzopo Tools
+
+A World of Warcraft: Forever addon. Best-in-slot sets for every spec, previewed on your
+character, with what you've collected ticked off. Open it with `/tzt`, the minimap button or the tab on
+the character sheet. Its settings are in the game's options under AddOns: click the gear at the top right of the window, or type `/tzt settings`.
+
+The wardrobe opens at the left, where the game's own windows do. With one of those open, such as your professions,
+it sits to its right, and moves as they open and close. Turn off **Snap to game windows** in the settings to drag
+it anywhere; it then opens where you left it.
+
+Where a Pre-Raid list has a cheaper version, there's a dropdown for budget: **Max**, or **Cheap** or **Budget**.
+
+The **Consumables** tab on the right lists what WowSims uses for the spec, one pick per slot. Type how many
+you want of each: a row is green with enough in your bags, yellow if some of it is in the bank, and red
+if you need more. Click a slot for what else fits it. A stat in grey is already
+covered by another elixir or scroll, so it doesn't add up.
+
+**Export** (the arrow icon) makes a link that opens the list, or the gear you're wearing, in WowSims:
+choose **Import** when the site asks. It brings the gear only and leaves your other settings alone. Click the
+source at the bottom of the window for a link to the spec's page on WowSims.
+
+- `TomzopoTools/`: the addon, exactly as the game loads it. `Data.lua` is generated.
+- `tools/`: scripts that build `Data.lua`, and the tests.
+- `addon.sh`: everything else. Run it without arguments for the list of commands.
+
+## Working on it
+
+```
+./addon.sh setup     # once
+./addon.sh dev       # point the game at this folder, then /reload after each change
+./addon.sh dev NAME  # or at another worktree, by its name or branch; "main" is the main checkout
+./addon.sh dev list  # the worktrees, and which one the game uses
+./addon.sh test
+```
+
+New files, or changes to the `.toc`, may need a full restart of the game.
+
+The working copy has a small dev window under the main one, which releases leave out. It has a **Reload UI**
+button, an **Open after reload** checkbox, and the version, worktree and branch as they were when
+`./addon.sh dev` was last run.
+
+## Releasing
+
+The version is the Git tag. The `.toc` says `@project-version@`, which is filled in when a release is
+built; seeing that in the game's addon list means you're on the working copy. With everything committed on `main`:
+
+```
+./addon.sh tag v0.8.0-beta1               # a beta, or v0.8.0 for a full release
+git push origin main v0.8.0-beta1
+./addon.sh release beta                   # put the newest one in the game; without "beta", the last full release
+```
+
+Pushing the tag (`git push origin main vX.Y.Z`) runs `.github/workflows/release.yml`, which tests
+and packages it. The zip is kept on the workflow run and nothing is published until CurseForge is set up:
+
+1. Create the project on CurseForge, and an API token for your account there.
+2. In the GitHub repo's Actions settings, add the token as the secret `CF_API_TOKEN`.
+3. Last, add the project's ID as the variable `CURSEFORGE_PROJECT_ID`. This turns publishing on:
+   from then on each `v*` tag goes to CurseForge and to a GitHub release.
+
+`v0.8.0-beta1` is published as a beta (a pre-release on GitHub), `v0.8.0-alpha1` as an alpha and `v0.8.0` as a
+full release. Any other suffix is refused.
+
+Dev and release share the same saved settings, since they are the same addon to the game.
+The tests run against a fake WoW API: they check logic, not how things look.
+
+## Licence
+
+Copyright (C) 2026 Tomzopo and contributors. Tomzopo Tools is free software under the GNU General Public License,
+version 3 or later: see `LICENSE`. You can use, change and share it, and build on it, as long as what you release stays
+under the same licence, with its source. Contributions are accepted under that licence too.
+
+The gear data comes from WowSims and stays under its own MIT licence: see `THIRD_PARTY.md`.

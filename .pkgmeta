@@ -1,0 +1,14 @@
+# How BigWigsMods/packager builds the zip. LICENSE and THIRD_PARTY.md ship with it: both licences require that.
+package-as: TomzopoTools
+
+move-folders:
+  TomzopoTools/TomzopoTools: TomzopoTools
+
+ignore:
+  - tools
+  - addon.sh
+  - requirements-dev.txt
+  - CLAUDE.md
+  - README.md
+  - TomzopoTools/Dev.lua
+  - TomzopoTools/DevInfo.lua

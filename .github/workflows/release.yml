@@ -1,0 +1,56 @@
+# Tests and packages each version tag. It uploads only for a tag, and only once the repository
+# variable CURSEFORGE_PROJECT_ID is set. Run by hand on a branch, it is always a dry run.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write # for the GitHub release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      PUBLISH: ${{ github.ref_type == 'tag' && vars.CURSEFORGE_PROJECT_ID != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the packager reads the tags and history
+
+      # The packager would publish any other suffix, like -rc1, as a full release.
+      - name: Check the tag is a version, alpha or beta
+        if: github.ref_type == 'tag'
+        run: |
+          [[ $GITHUB_REF_NAME =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta)[0-9]+)?$ ]] ||
+            { echo "::error::$GITHUB_REF_NAME isn't like v1.2.3, v1.2.3-beta1 or v1.2.3-alpha1"; exit 1; }
+
+      - name: Check the CurseForge token is there
+        if: env.PUBLISH == 'true'
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+        run: '[ -n "$CF_API_TOKEN" ] || { echo "::error::Add the CF_API_TOKEN secret"; exit 1; }'
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: ./addon.sh setup
+      - run: ./addon.sh test
+
+      # Pinned to a commit (v2 on 2026-12-27), since it is given the upload token.
+      - uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812
+        with:
+          args: ${{ env.PUBLISH == 'true' && format('-p {0}', vars.CURSEFORGE_PROJECT_ID) || '-d' }}
+          pandoc: "false"
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          GH_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TomzopoTools
+          path: .release/*.zip
+          include-hidden-files: true
+          if-no-files-found: error

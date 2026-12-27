@@ -1,0 +1,189 @@
+# Tomzopo Tools
+
+A World of Warcraft: Forever addon: best-in-slot sets for every spec, previewed on the
+player's character, with collected tracking. README.md covers usage and releasing.
+
+## Commands
+
+- `./addon.sh setup`: once per checkout; makes `.venv` for the tests and data scripts
+- `./addon.sh test`: run after every change to the Lua or the tools
+- `./addon.sh dev [worktree or branch]` / `dev list` / `release [vX|beta]` / `status`: which version the game loads
+- `./addon.sh data`: refresh the gear lists; review the diff before committing
+- `./addon.sh tag vX`: test, tag this commit and build a zip
+
+Never edit the copy in the game's AddOns folder: a release install is replaced on the next
+switch, and a dev install is a link to this repo. Check `./addon.sh status` first when a
+change doesn't show up in game.
+
+## Layout
+
+- `TomzopoTools/Core.lua`: saved data, slots, collected status, alternatives. No UI.
+- `TomzopoTools/Consumables.lua`: consumable picks, their options and what overlaps. No UI.
+- `TomzopoTools/Export.lua`: builds wowsims.com links from a list or from worn gear. No UI.
+- `TomzopoTools/UI.lua`: the window, flyout, item list and character sheet tab.
+- `TomzopoTools/Minimap.lua`: the minimap button, drawn like LibDBIcon's but without the library. Its place is
+  `TomzopoToolsDB.minimapAngle`.
+- `TomzopoTools/Settings.lua`: the page in the game's options, under AddOns.
+- `TomzopoTools/Dev.lua`: the dev window under the main one. Not in releases. `DevInfo.lua`, git-ignored, is
+  what it shows about the checkout; `./addon.sh dev` writes it, so it's as of the last switch.
+- `TomzopoTools/Data.lua`: **generated**. Change `tools/build_data.py` and rebuild instead.
+- `tools/consumables.py`: the consumables part of `Data.lua`: slots, WowSims' picks and their options.
+- `tools/build_icon.py`: draws `TomzopoTools/Media/Export.tga`, since the game has no export icon.
+- `tools/test_addon.py`: loads the addon in Lua 5.1 against a fake WoW API.
+
+## How it works
+
+- Data is class > spec > version > list (`ns.Classes`). A list has `items` by inventory
+  slot ID, and optionally `alts`, `suffix`, `enchant`
+  (IDs; `ns.Enchants` has their text and source by slot) and, for sim links, `suffixID`. A list's `url` is its source page; without one it is the
+  spec's WowSims page (`sim` on the spec).
+- A list can carry a `tier` list, the best one using the tier set. The No tier / Tier set dropdown
+  (`TomzopoToolsCharDB.tier`) swaps it in; it shows only on lists that have one. In UI.lua
+  `listed` is the list picked and `set` is that or its `tier`. Each saves its own changes.
+- Lists named `PreBiS (Cheap)`, `(Budget)` or `(Darkspear)` are variants of `PreBiS`, kept apart in the data but
+  left out of the list dropdown (`ns.BaseLists`). A budget dropdown (`TomzopoToolsCharDB.cheap`) and a reputation one
+  (`.darkspear`, called Theramore for Alliance) pick them, shown only on lists that have them. On the sheet, budget sits beside the spec.
+- Customised slots are saved under `class/spec/version/list` names (`ns.SetKey`), so
+  renaming any of those orphans what players have saved. The `BiS` and `PreBiS` lists are shown as
+  Tier 1 and Pre-Raid by `ns.ListName`; the data keeps the old names.
+- A sim link is `<spec page>#<hash>`: an IndividualSimSettings protobuf in zlib and base64. Field
+  numbers come from `proto/` in wowsims/forever. The site asks what to import, then replaces it.
+  WowSims lists, and worn gear, are gear only (`?i=g`) and leave the other settings alone. Another site's list can carry
+  everything (talents, rotation, consumables, buffs, boss): the site's own link without its gear is stored as an unfinished zlib stream (`ns.SimSettings`), and Export.lua
+  adds the gear.
+- Addons can't open a browser or use the clipboard (`LaunchURL` is restricted), so links are
+  shown in a box to copy.
+- Shirt and tabard (slots 4 and 19) are per character, shared by all lists, shown only in
+  the dressing room, and never counted in the progress. The settings page turns them off as a whole;
+  the window has no checkbox for it, since right-clicking a slot hides one on the model.
+- An enchant is ticked when the listed item itself has it (`ScanEnchants`), and never counted in the
+  progress. Its icon is the game's
+  own (item or spell), the same for most spells; icons picked by effect were tried and disliked.
+- A row in the item list turns green once the item and its enchant, if it has one, are both ticked.
+- `BETTER` in build_data.py swaps Boots - Minor Speed for Boots - Speed in every list.
+- Consumables: a slot is a set that replaces one another (WowSims' `groupName`, or its one flask, food and so on).
+  Picks (`TomzopoToolsDB.consumes`) and wanted amounts (`TomzopoToolsCharDB.wants`) are saved per class,
+  spec and version (`ns.ConsumeKey`), as is what's recommended (`consumes`, its number in `ns.ConsumeSets`).
+  Tier 1, Pre-Raid and tier sets don't change them for now. Across slots, a stat elixirs and
+  scrolls share counts once, at the larger amount (`ns.Overlap`). Rows are green with enough in the bags, yellow
+  if some is in the bank, red if short. Nothing is remembered once used up.
+- WowSims' holiday and ungrouped miscellaneous items are left out.
+- "Collected" covers equipped, bags and bank, and stays on after an item leaves.
+- `mode` is `"float"` (full window) or `"beside"` (next to the character sheet, own class
+  only). Each remembers its own selection.
+- The window title starts with [Dev] when `ns.dev` is set, or like [v0.8.0 Beta 1] in a beta or alpha
+  (`ns.BuildTag`). The `@do-not-package@` block in Core.lua that
+  sets it is cut from releases by `addon.sh` and the packager; the tests run with and without it. The same goes
+  for the dev files' lines in the `.toc`; the files themselves are left out by `finish_release` and `.pkgmeta`.
+- The game writes settings straight into the saved tables, then a callback applies them
+  (`ns.ApplySheetSettings`, `ns.ApplyCosmeticSetting` in UI.lua). `SetParentInitializer` is avoided
+  since it can taint the game's options. The options can't be opened in combat.
+- With `besideWindows` on (the default), `Place` in UI.lua puts the window right of the game's rightmost open
+  window (`GetUIPanel`), scaled down to 0.7 at most if there's little room. It isn't registered as a UI panel
+  itself: those can't be opened by addons in combat, and can close one another. Other addons' windows
+  and bags aren't followed. With none open it goes where the game's windows open. Like
+  those, it can't be dragged; with the setting off it can, and `pos` remembers where.
+- The panel beside the sheet moves past Class Codex's docked panel, and its tab sits above
+  Class Codex's tab.
+
+## Data sources
+
+- Everything comes from github.com/wowsims/forever (MIT). See THIRD_PARTY.md.
+- Healer lists (Resto Druid, Holy Paladin, Disc and Holy Priest, Resto Shaman) are blank on
+  purpose, for the player to fill.
+- WowSims gives one item per slot, so its lists offer the spec's other lists as alternatives.
+- `ns.FactionTwins` pairs Horde items with the Alliance's version of them; Core.lua shows the right one.
+
+Only WowSims' data goes in this repo. Don't add another site's lists or data without its author's written permission,
+which has to allow open source; the tests refuse lists credited to another site. The addon can already show such lists:
+`credit`, `url`, `alts`, `tier`, `settings`, and Darkspear variants. No list uses them now, so the tests check them on
+made-up lists. Leave that code in.
+
+## Client notes
+
+- Interface 16001. The client has modern Blizzard UI (`WowStyle1DropdownTemplate`,
+  `PortraitFrameTemplate`, `LargeSideTabButtonTemplate`, `MenuUtil`, `C_Item`) with classic
+  slots, including ranged. Before using a new template or API, check that another installed
+  addon for this client uses it.
+- `/reload` picks up edits. New files or `.toc` changes may need a full restart.
+- The game rewrites SavedVariables on logout and `/reload`: only edit them while logged out.
+
+## Design decisions
+
+- The name is Tomzopo Tools wherever players read it, and `TomzopoTools` in code, folders and saved data.
+- Look like part of the game's own modern UI, clean and uncluttered.
+- Tier or no tier is a second dropdown. A checkbox and a hand-drawn left/right toggle were tried
+  and disliked; the toggle looked out of place, so use the game's own controls.
+- Budget and reputation are dropdowns of their own too, not entries among the lists.
+- Class and spec are dropdowns with icons, not icon rows or side tabs. The lists (Tier 1, Pre-Raid) are
+  a dropdown left of the version (`ListLabel` in UI.lua picks the icons); bottom tabs and icon side tabs were replaced.
+- Don't open the wardrobe inside the character sheet: tried in 0.5.0, disliked, removed.
+- Slot icons in the item list were tried and disliked; so was the enchant as text; each row
+  ends with its enchant's icon, ticked when the item has it.
+- Export and Settings are two small grey icons at the top right of the header. A gear in the title bar,
+  brown and then red like the close cross, was tried and disliked.
+- Clicking a slot opens its alternatives; hovering over one previews it on the model.
+
+## Branches and worktrees
+
+A thread is one feature, fix or experiment. The user makes a worktree for each new one, then starts
+the thread in it. Don't create worktrees yourself.
+
+- Before the first edit, run `git status` and `git worktree list` to see which checkout and branch this
+  is. Stay in that worktree and on its branch; if it's on `main` or has no branch, make one named for
+  the work, like `settings-page`. Don't edit other checkouts.
+- If new work is asked for in the main checkout, or in a worktree that's for something else, say so and
+  ask before editing.
+- Run `./addon.sh setup` if the worktree has no `.venv`.
+- A new worktree has only what's committed. If the work builds on uncommitted changes elsewhere, say so
+  and ask, rather than stashing, moving or committing them.
+- The game loads one checkout at a time. `./addon.sh dev` points it at the checkout it's run from, so
+  ask before switching, and check `./addon.sh status` before asking for a screenshot.
+- Run `./addon.sh tag` only on `main`, after merging, so branches don't clash.
+- Merge or push only when asked.
+- Pull requests follow `.github/pull_request_template.md`: a short title and a few plain bullets on what
+  changed. No co-author or "generated with" lines, in commits or pull requests.
+- Once a thread's work is on `origin/main`, by a merged PR or a local merge that's been pushed, clean
+  up without asking: its worktree, its local branch, then its branch on GitHub. Say what was deleted.
+  - Run `git fetch --prune` first, then check each branch, local and remote, with
+    `git merge-base --is-ancestor <branch> origin/main`. A squashed or rebased PR fails that: go by
+    `gh pr view <branch>` saying merged, with its `headRefOid` the same as the branch's tip.
+  - Keep a branch that's checked out with uncommitted changes, or that has no commits of its own yet
+    (a thread just started). Never delete `main`.
+  - Before removing a worktree, check that it has nothing uncommitted, that no other session is working
+    in it, and that the game isn't linked to it. If it is linked, ask before running `./addon.sh dev` in
+    the main checkout. Use `git worktree remove`, without `--force`, run from the main checkout.
+
+## Working here
+
+- The tests can't show how anything looks. Say so, and ask for a screenshot after visual changes.
+- When adding a feature, extend the tests to click through it.
+- The version is the Git tag (`v1.2.3`, `v1.2.3-beta1`, `v1.2.3-alpha1`). Leave `@project-version@` in the
+  `.toc`: `addon.sh` and the packager fill it in.
+- Pushing a `v*` tag runs `.github/workflows/release.yml`. It publishes to CurseForge only if the
+  repo variable `CURSEFORGE_PROJECT_ID` is set: only the user sets it, once they're ready to publish.
+  `.pkgmeta` lists what stays out of the zip, so add new top-level dev files there.
+
+## To do
+
+- [ ] Screenshot the panel beside the character sheet on a hunter: Survival, Melee weave, Pre-Raid, Max.
+  Check that the budget dropdown fits and whether the list name is cut off; shorten its label if so.
+
+## Before publishing
+
+In this order; the README has the details.
+
+- [ ] Split it into a core and two modules, gear and consumables.
+- [ ] Create the public GitHub repo.
+- [ ] Create the CurseForge project and an API token.
+- [ ] Add the token to the GitHub repo as the secret `CF_API_TOKEN`.
+- [ ] Last, since it turns publishing on: add the project's ID as the variable `CURSEFORGE_PROJECT_ID`.
+
+## Ideas not started
+
+- Consumable lists for each raid, with cheaper alternatives where a raid allows it, and what it calls for,
+  such as protection potions.
+- BiS markers on the real gear slots of the character sheet.
+- Ranked alternatives, for any spec.
+- Show weapon enchants that have a visual effect on the dressing room model.
+- Controller support.
