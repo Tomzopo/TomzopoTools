@@ -3,6 +3,8 @@ package-as: TomzopoTools
 
 move-folders:
   TomzopoTools/TomzopoTools: TomzopoTools
+  TomzopoTools/TomzopoTools_Gear: TomzopoTools_Gear
+  TomzopoTools/TomzopoTools_Consumables: TomzopoTools_Consumables
 
 ignore:
   - tools

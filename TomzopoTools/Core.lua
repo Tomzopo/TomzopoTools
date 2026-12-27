@@ -1,34 +1,44 @@
--- Sets, custom items and collected tracking. No UI in here.
+-- What the modules share: the picked class, spec and version, saved data and the game's events. No UI in here.
 local ADDON, ns = ...
+TomzopoTools = ns -- modules are addons of their own, so this is how they reach the core
 
 -- Cut from every release, by addon.sh and by the CurseForge packager.
 --@do-not-package@
 ns.dev = true
 --@end-do-not-package@
 
-ns.COSMETIC = { [4] = true, [19] = true } -- shirt and tabard: shared by all sets, never counted
-ns.SLOT_ORDER = { 1, 2, 3, 15, 5, 4, 19, 9, 10, 6, 7, 8, 11, 12, 13, 14, 16, 17, 18 }
-ns.SLOT_INFO = {
-  [1] = { "HeadSlot", "Head" }, [2] = { "NeckSlot", "Neck" }, [3] = { "ShoulderSlot", "Shoulders" },
-  [4] = { "ShirtSlot", "Shirt" }, [19] = { "TabardSlot", "Tabard" },
-  [5] = { "ChestSlot", "Chest" }, [6] = { "WaistSlot", "Waist" }, [7] = { "LegsSlot", "Legs" },
-  [8] = { "FeetSlot", "Feet" }, [9] = { "WristSlot", "Wrists" }, [10] = { "HandsSlot", "Hands" },
-  [11] = { "Finger0Slot", "Ring 1" }, [12] = { "Finger1Slot", "Ring 2" },
-  [13] = { "Trinket0Slot", "Trinket 1" }, [14] = { "Trinket1Slot", "Trinket 2" },
-  [15] = { "BackSlot", "Back" }, [16] = { "MainHandSlot", "Main hand" },
-  [17] = { "SecondaryHandSlot", "Off hand" }, [18] = { "RangedSlot", "Ranged / relic" },
-}
+ns.selected = {} -- class, spec and version, the last two from ns.Classes. Only ns.Select changes it.
 
-local EQUIP_SLOTS = {
-  INVTYPE_BODY = { 4 }, INVTYPE_TABARD = { 19 },
-  INVTYPE_HEAD = { 1 }, INVTYPE_NECK = { 2 }, INVTYPE_SHOULDER = { 3 }, INVTYPE_CHEST = { 5 }, INVTYPE_ROBE = { 5 },
-  INVTYPE_WAIST = { 6 }, INVTYPE_LEGS = { 7 }, INVTYPE_FEET = { 8 }, INVTYPE_WRIST = { 9 }, INVTYPE_HAND = { 10 },
-  INVTYPE_FINGER = { 11, 12 }, INVTYPE_TRINKET = { 13, 14 }, INVTYPE_CLOAK = { 15 },
-  INVTYPE_WEAPON = { 16, 17 }, INVTYPE_2HWEAPON = { 16, 17 }, INVTYPE_WEAPONMAINHAND = { 16 },
-  INVTYPE_WEAPONOFFHAND = { 17 }, INVTYPE_SHIELD = { 17 }, INVTYPE_HOLDABLE = { 17 },
-  INVTYPE_RANGED = { 18 }, INVTYPE_RANGEDRIGHT = { 18 }, INVTYPE_THROWN = { 18 }, INVTYPE_RELIC = { 18 },
-}
+---------------------------------------------------------------- modules
+-- A module is a table with
+--   id, name, icon   its tab on the window's right edge, and the name its tab is saved under
+--   order            the lowest is the top tab
+--   credit           what its data is, for "<credit> from WowSims" at the foot of the window
+-- and any of these functions, called when there's something to do:
+--   Init()                          saved data has loaded
+--   Settings(Header, Check)         adds to the settings page
+--   Scan()                          bags, bank or worn gear changed, even with the window closed
+--   Create(f)                       builds its part of the window, once
+--   Select()                        ns.selected changed
+--   Header(docked)                  the core has placed the dropdowns; add to them or move them
+--   Layout(shown, docked, w, h)     shows, hides and places its part; shown is whether its tab is open
+--   Show(), Hide()                  its tab was opened or left, or the window was with it open
+--   Refresh()                       draws its tab
+--   Credit(), Source()              for data that isn't from WowSims: the text, and a name and link
+--   VersionMenu(root, version)      splits versions further, in the one dropdown there is on the sheet
+ns.modules = {}
+function ns.RegisterModule(module)
+  table.insert(ns.modules, module)
+  table.sort(ns.modules, function(a, b) return a.order < b.order end)
+end
 
+function ns.CallModules(name, ...)
+  for _, module in ipairs(ns.modules) do
+    if module[name] then module[name](...) end
+  end
+end
+
+---------------------------------------------------------------- helpers
 -- What the window title starts with: [Dev], or [v0.8.0 Beta 1] for v0.8.0-beta1. Nothing in a full release.
 function ns.BuildTag()
   if ns.dev then return "[Dev]" end
@@ -39,291 +49,67 @@ end
 
 function ns.Print(msg) print("|cffffd100Tomzopo Tools:|r " .. msg) end
 
-function ns.SetKey(class, spec, version, set) return table.concat({ class, spec.name, version.name, set.name }, "/") end
-
--- What a list is called on screen. The names in the data stay as they are, since saved changes use them.
-function ns.ListName(list)
-  return (list.name:gsub("^PreBiS", "Pre-Raid"):gsub("^BiS", "Tier 1"))
+-- The one with that name, or the first, and its place in the list.
+function ns.Named(list, name)
+  for i, item in ipairs(list) do if item.name == name then return item, i end end
+  return list[1], 1
 end
 
--- The same trinket, rewarded by a different quest on each side.
-local FACTION_TWINS = { Horde = {}, Alliance = ns.FactionTwins }
-for horde, alliance in pairs(ns.FactionTwins) do FACTION_TWINS.Horde[alliance] = horde end
-local function ForFaction(id)
-  local twins = FACTION_TWINS[UnitFactionGroup("player") or ""]
-  return twins and twins[id] or id
+-- The spec's page on WowSims.
+function ns.SimPage(spec) return "https://www.wowsims.com/forever/" .. spec.sim .. "/" end
+
+-- The game's name and quality for an item, or the ones given until it has loaded.
+function ns.ItemName(id, name, quality)
+  local loaded, _, loadedQuality = C_Item.GetItemInfo(id)
+  return loaded or name or ("Item " .. id), loadedQuality or quality or 1
 end
 
-local PAIR = { [11] = 12, [12] = 11, [13] = 14, [14] = 13 }
-
--- Lists named "PreBiS (Cheap)" and so on are variants of "PreBiS", each picked in a dropdown of its own.
-local CHEAP, REP = { "Cheap", "Budget" }, { "Darkspear" }
-local function Variant(version, base, names)
-  for _, name in ipairs(names) do
-    for _, set in ipairs(version.sets) do
-      if set.name == base.name .. " (" .. name .. ")" then return set, name end
-    end
-  end
-end
-function ns.CheapList(version, base) return Variant(version, base, CHEAP) end
-function ns.RepList(version, base) return Variant(version, base, REP) end
-
--- The lists of a version without their variants.
-function ns.BaseLists(version)
-  local lists = {}
-  for _, set in ipairs(version.sets) do
-    if not set.name:find(" (", 1, true) then lists[#lists + 1] = set end
-  end
-  return lists
+-- Loads an item the game doesn't have ready, then calls onLoaded, if given, and redraws.
+local waiting = {}
+function ns.LoadItem(id, onLoaded)
+  if C_Item.IsItemDataCachedByID(id) then return end
+  waiting[id] = onLoaded or true
+  C_Item.RequestLoadItemDataByID(id)
 end
 
--- Other items for a slot, without the one in use: the list's own alternatives,
--- or where it has none, what the spec's other lists use there.
-function ns.GetAlternatives(spec, set, slot, current)
-  local list, used = {}, { [current or 0] = true }
-  local function add(id)
-    id = id and ForFaction(id)
-    if id and not used[id] then used[id] = true; list[#list + 1] = id end
-  end
-  add(set.items[slot]) -- the first choice stays on offer after swapping
-  if set.alts then
-    for _, id in ipairs(set.alts[slot] or {}) do add(id) end
-  else
-    for _, version in ipairs(spec.versions) do
-      for _, other in ipairs(version.sets) do
-        for _, items in ipairs({ other.items, other.tier and other.tier.items }) do
-          add(items[slot])
-          if PAIR[slot] then add(items[PAIR[slot]]) end
-        end
-      end
-    end
-  end
-  return list
-end
-
--- Every shirt or tabard for the picker: collected ones first, then by name.
-local cosmeticIDs = {}
-function ns.GetCosmeticOptions(slot, current)
-  local ids = cosmeticIDs[slot]
-  if not ids then
-    ids = {}
-    for id in pairs(ns.CosmeticNames) do if ns.FitsSlot(id, slot) then ids[#ids + 1] = id end end
-    cosmeticIDs[slot] = ids
-  end
-  local list, seen, rank = {}, { [current or 0] = true }, {}
-  local function add(id)
-    if id and not seen[id] then
-      seen[id] = true
-      list[#list + 1] = id
-      rank[id] = (ns.GetStatus(id) and "0" or "1") .. (ns.ItemText(id))
-    end
-  end
-  for _, id in ipairs(ids) do add(id) end
-  add(GetInventoryItemID("player", slot))
-  if C_Container then -- ones the data doesn't know, from the bags
-    for bag = 0, 5 do
-      for i = 1, C_Container.GetContainerNumSlots(bag) or 0 do
-        local id = C_Container.GetContainerItemID(bag, i)
-        if id and ns.FitsSlot(id, slot) then add(id) end
-      end
-    end
-  end
-  table.sort(list, function(a, b) return rank[a] < rank[b] end)
-  return list
-end
-
--- The listed item for a slot, unless the player has replaced or cleared it.
-function ns.GetSlotItem(key, set, slot)
-  if ns.COSMETIC[slot] then
-    local id = TomzopoToolsCharDB.cosmetic[slot]
-    if id == 0 then return nil, true end
-    if id then return id, true end
-    return GetInventoryItemID("player", slot), false -- whatever is worn now
-  end
-  local custom = TomzopoToolsDB.custom[key]
-  local id = custom and custom[slot]
-  if id == 0 then return nil, true end
-  if id then return id, true end
-  return ForFaction(set.items[slot]), false
-end
-
-function ns.SetSlotItem(key, set, slot, id)
-  if ns.COSMETIC[slot] then TomzopoToolsCharDB.cosmetic[slot] = id; return end
-  local custom = TomzopoToolsDB.custom[key] or {}
-  if id and id == ForFaction(set.items[slot]) then id = nil end
-  if id == 0 and not set.items[slot] then id = nil end
-  custom[slot] = id
-  TomzopoToolsDB.custom[key] = next(custom) and custom or nil
-end
-
-function ns.FitsSlot(id, slot)
-  local _, _, _, equipLoc = C_Item.GetItemInfoInstant(id)
-  for _, s in ipairs(EQUIP_SLOTS[equipLoc] or {}) do
-    if s == slot then return true end
-  end
-  return false
-end
-
--- Bags, bank and equipped. Bank contents are the game's own cached count.
-local function CountNow(id)
-  local n = C_Item.GetItemCount(id, true, false, true, true) or 0
-  if n == 0 and C_Item.IsEquippedItem and C_Item.IsEquippedItem(id) then n = 1 end
-  return n
-end
-
--- "owned" (have it now), "seen" (had it before), "manual" (marked by hand) or nil.
--- need is 2 for the second copy of an item a set uses twice.
-function ns.GetStatus(id, need)
-  need = need or 1
-  local char = TomzopoToolsCharDB
-  local now = CountNow(id)
-  if now > (char.seen[id] or 0) then char.seen[id] = now end
-  if now >= need then return "owned" end
-  if char.manual[id] then return "manual" end
-  if (char.seen[id] or 0) >= need then return "seen" end
-end
-
-function ns.SetManual(id, collected)
-  TomzopoToolsCharDB.manual[id] = collected or nil
-  if not collected then TomzopoToolsCharDB.seen[id] = nil end
-end
-
--- Remembers the enchants on what the character has: enchanted[itemID][enchantID] = copies. An
--- item's record is replaced when every copy is in sight, so changing an enchant drops the old
--- one. The bank only shows while it is open; until then its items keep what was seen.
-local function ScanEnchants()
-  local copies, found, stored = {}, {}, TomzopoToolsCharDB.enchanted
-  local function See(link)
-    local id, enchant = (link or ""):match("item:(%d+):(%d*)")
-    id, enchant = tonumber(id), tonumber(enchant) or 0
-    if not id then return end
-    copies[id] = (copies[id] or 0) + 1
-    if enchant > 0 then
-      found[id] = found[id] or {}
-      found[id][enchant] = (found[id][enchant] or 0) + 1
-    end
-  end
-  for slot = 1, 18 do See(GetInventoryItemLink("player", slot)) end
-  if C_Container and C_Container.GetContainerItemLink then
-    for _, bag in pairs(Enum and Enum.BagIndex or { 0, 1, 2, 3, 4 }) do
-      for i = 1, C_Container.GetContainerNumSlots(bag) or 0 do See(C_Container.GetContainerItemLink(bag, i)) end
-    end
-  end
-  for id, n in pairs(copies) do
-    if n >= CountNow(id) then stored[id] = found[id]
-    elseif found[id] then
-      stored[id] = stored[id] or {}
-      for enchant, k in pairs(found[id]) do stored[id][enchant] = math.max(k, stored[id][enchant] or 0) end
-    end
-  end
-end
-
-local function EquipLoc(id) return (select(4, C_Item.GetItemInfoInstant(id))) end
-
--- The list's enchant for a slot. A swapped item keeps it if it's the same kind of item, so a
--- two-handed enchant doesn't end up on a dagger.
-function ns.SlotEnchant(set, slot, id, custom)
-  local enchant = set.enchant and set.enchant[slot]
-  if custom and enchant and EquipLoc(id) ~= EquipLoc(set.items[slot]) then return nil end
-  return enchant
-end
-
--- Everything the UI needs to draw a set, in slot order.
-function ns.BuildEntries(key, set)
-  local entries, copies, enchants, have, total = {}, {}, {}, 0, 0
-  for _, slot in ipairs(ns.SLOT_ORDER) do
-    local cosmetic = ns.COSMETIC[slot]
-    if not cosmetic or TomzopoToolsCharDB.showCosmetic then
-    local id, custom = ns.GetSlotItem(key, set, slot)
-    local e = { slot = slot, id = id, custom = custom, cosmetic = cosmetic }
-    if id then
-      copies[id] = (copies[id] or 0) + 1
-      e.status = ns.GetStatus(id, copies[id])
-      e.suffix = not custom and set.suffix and set.suffix[slot] or nil
-      if not cosmetic then
-        local enchant = ns.SlotEnchant(set, slot, id, custom)
-        if enchant then
-          e.enchant = ns.Enchants[slot][enchant] -- { effect, name, item or spell }
-          local k = id .. ":" .. enchant -- a second copy of the item needs its own enchant
-          enchants[k] = (enchants[k] or 0) + 1
-          e.enchanted = ((TomzopoToolsCharDB.enchanted[id] or {})[enchant] or 0) >= enchants[k]
-        end
-        total = total + 1
-        if e.status then have = have + 1 end
-      end
-    end
-    entries[#entries + 1] = e
-    end
-  end
-  return entries, have, total
-end
-
-function ns.ItemText(id)
-  local info = ns.Items[id] or ns.Consumables[id]
-  local name, _, quality = C_Item.GetItemInfo(id)
-  name = name or (info and info[1]) or ns.CosmeticNames[id] or ("Item " .. id)
-  quality = quality or (info and info[2]) or 1
-  return name, quality, info and info[3] or ""
-end
-
-function ns.InitDB()
+---------------------------------------------------------------- saved data and events
+local function InitDB()
   TomzopoToolsDB = TomzopoToolsDB or {}
-  TomzopoToolsDB.custom = TomzopoToolsDB.custom or {}
-  TomzopoToolsDB.consumes = TomzopoToolsDB.consumes or {}
-  TomzopoToolsDB.sheetMode = nil -- from 0.5.0, no longer used
   TomzopoToolsCharDB = TomzopoToolsCharDB or {}
-  TomzopoToolsCharDB.seen = TomzopoToolsCharDB.seen or {}
-  TomzopoToolsCharDB.manual = TomzopoToolsCharDB.manual or {}
-  TomzopoToolsCharDB.cosmetic = TomzopoToolsCharDB.cosmetic or {}
-  TomzopoToolsCharDB.enchanted = TomzopoToolsCharDB.enchanted or {}
-  TomzopoToolsCharDB.wants = TomzopoToolsCharDB.wants or {}
-  if TomzopoToolsCharDB.showCosmetic == nil then TomzopoToolsCharDB.showCosmetic = true end
-  if TomzopoToolsDB.dock == nil then TomzopoToolsDB.dock = true end
-  if TomzopoToolsDB.sheetTab == nil then TomzopoToolsDB.sheetTab = true end
-  if TomzopoToolsDB.besideWindows == nil then TomzopoToolsDB.besideWindows = true end
-  if TomzopoToolsDB.minimap == nil then TomzopoToolsDB.minimap = true end
-end
-
--- Records every listed item the character has, and enchants, even while the window is closed.
-function ns.ScanAll()
-  ScanEnchants()
-  for id in pairs(ns.Items) do ns.GetStatus(id) end
-  for _, custom in pairs(TomzopoToolsDB.custom) do
-    for _, id in pairs(custom) do
-      if id ~= 0 then ns.GetStatus(id) end
-    end
+  for _, key in ipairs({ "dock", "sheetTab", "besideWindows", "minimap" }) do
+    if TomzopoToolsDB[key] == nil then TomzopoToolsDB[key] = true end
   end
 end
 
-local pending
+local pending, needScan
 local function QueueRefresh(scan)
-  ns.needScan = ns.needScan or scan
+  needScan = needScan or scan
   if pending then return end
   pending = true
   C_Timer.After(0.3, function()
     pending = false
-    if ns.needScan then ns.needScan = false; ns.ScanAll() end
-    if ns.Refresh then ns.Refresh() end
+    if needScan then needScan = false; ns.CallModules("Scan") end
+    ns.Refresh()
   end)
 end
 
 local ev = CreateFrame("Frame")
-ev:RegisterEvent("ADDON_LOADED")
+ev:RegisterEvent("PLAYER_LOGIN") -- the modules, and everyone's saved data, have loaded by now
 ev:SetScript("OnEvent", function(self, event, arg1)
-  if event == "ADDON_LOADED" then
-    if arg1 ~= ADDON then return end
-    ns.InitDB()
-    self:UnregisterEvent("ADDON_LOADED")
+  if event == "PLAYER_LOGIN" then
+    InitDB()
+    ns.CallModules("Init")
+    ns.RegisterSettings()
     for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "BAG_UPDATE_DELAYED", "PLAYER_EQUIPMENT_CHANGED", "BANKFRAME_OPENED", "PLAYERBANKSLOTS_CHANGED" }) do
       pcall(self.RegisterEvent, self, e)
     end
     pcall(self.RegisterUnitEvent, self, "UNIT_INVENTORY_CHANGED", "player") -- enchanting something worn
     self:RegisterEvent("GET_ITEM_INFO_RECEIVED")
-    ns.RegisterSettings()
   elseif event == "GET_ITEM_INFO_RECEIVED" then
-    if ns.waiting and ns.waiting[arg1] then
-      ns.waiting[arg1] = nil
-      ns.redress = true
+    local onLoaded = waiting[arg1]
+    if onLoaded then
+      waiting[arg1] = nil
+      if onLoaded ~= true then onLoaded() end
       QueueRefresh(false)
     end
   else

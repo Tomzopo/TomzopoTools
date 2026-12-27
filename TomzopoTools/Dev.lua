@@ -3,14 +3,14 @@ local _, ns = ...
 
 local HEIGHT = 74
 
--- Called by UI.lua once the main window f exists. A child of it, so the two show and hide together.
+-- Called by Window.lua once the main window f exists. A child of it, so the two show and hide together.
 function ns.CreateDevWindow(f)
   local dev = CreateFrame("Frame", "TomzopoToolsDevFrame", f, "TooltipBackdropTemplate")
   f.dev = dev
   dev:SetSize(400, HEIGHT)
   dev:SetPoint("TOP", f, "BOTTOM", 0, -2)
   dev:EnableMouse(true)
-  f:SetClampRectInsets(0, 44, 0, -HEIGHT - 2) -- on screen with the main window and its tabs
+  f:SetClampRectInsets(0, ns.TabsWidth(), 0, -HEIGHT - 2) -- on screen with the main window and its tabs
 
   local function Line(y, font, text)
     local line = dev:CreateFontString(nil, "OVERLAY", font)

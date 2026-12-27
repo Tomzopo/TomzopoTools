@@ -2,6 +2,7 @@
 -- A slot holds consumables that replace one another. Elixirs and scrolls in different slots can still
 -- share a stat, which then counts once, at the larger amount.
 local _, ns = ...
+local core = TomzopoTools
 
 -- What the character has now, in the bags and in the bank. Unlike gear, one that's gone is used up.
 -- The bank is the game's own count from when it was last open.
@@ -16,32 +17,41 @@ local function CountNow(id)
   return bags, math.max(0, all - bags)
 end
 
+function ns.InitDB()
+  TomzopoToolsConsumablesDB = TomzopoToolsConsumablesDB or {}
+  TomzopoToolsConsumablesDB.picks = TomzopoToolsConsumablesDB.picks or {}
+  TomzopoToolsConsumablesCharDB = TomzopoToolsConsumablesCharDB or {}
+  TomzopoToolsConsumablesCharDB.wants = TomzopoToolsConsumablesCharDB.wants or {}
+end
+
+function ns.ItemText(id) return core.ItemName(id, ns.Consumables[id][1]) end
+
 -- Picks and wanted amounts are saved for each version of a spec, whichever of its lists is chosen.
 function ns.ConsumeKey(class, spec, version) return table.concat({ class, spec.name, version.name }, "/") end
 
-function ns.GetWant(key, slot) return (TomzopoToolsCharDB.wants[key] or {})[slot] or 1 end
+function ns.GetWant(key, slot) return (TomzopoToolsConsumablesCharDB.wants[key] or {})[slot] or 1 end
 function ns.SetWant(key, slot, n) -- one, unless told otherwise
-  local wants = TomzopoToolsCharDB.wants[key] or {}
+  local wants = TomzopoToolsConsumablesCharDB.wants[key] or {}
   wants[slot] = n and n > 1 and n or nil
-  TomzopoToolsCharDB.wants[key] = next(wants) and wants or nil
+  TomzopoToolsConsumablesCharDB.wants[key] = next(wants) and wants or nil
 end
 
 local function Recommended(version, slot) return (ns.ConsumeSets[version.consumes] or {})[slot] end
 
 -- The recommended consumable for a slot, unless the player has replaced or cleared it.
 local function GetConsume(key, version, slot)
-  local id = (TomzopoToolsDB.consumes[key] or {})[slot]
+  local id = (TomzopoToolsConsumablesDB.picks[key] or {})[slot]
   if id == 0 then return nil, true end
   if id and ns.Consumables[id] then return id, true end
   return Recommended(version, slot), false
 end
 
 function ns.SetConsume(key, version, slot, id) -- 0 empties the slot, nil restores the recommended one
-  local custom = TomzopoToolsDB.consumes[key] or {}
+  local custom = TomzopoToolsConsumablesDB.picks[key] or {}
   local first = Recommended(version, slot)
   if id == first or (id == 0 and not first) then id = nil end
   custom[slot] = id
-  TomzopoToolsDB.consumes[key] = next(custom) and custom or nil
+  TomzopoToolsConsumablesDB.picks[key] = next(custom) and custom or nil
 end
 
 -- Usable by the class, and for something the spec wants.

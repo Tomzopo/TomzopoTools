@@ -1,7 +1,7 @@
 # Tomzopo Tools
 
 A World of Warcraft: Forever addon: best-in-slot sets for every spec, previewed on the
-player's character, with collected tracking. README.md covers usage and releasing.
+player's character, with collected tracking, and the consumables to go with them. README.md covers usage and releasing.
 
 ## Commands
 
@@ -17,31 +17,49 @@ change doesn't show up in game.
 
 ## Layout
 
-- `TomzopoTools/Core.lua`: saved data, slots, collected status, alternatives. No UI.
-- `TomzopoTools/Consumables.lua`: consumable picks, their options and what overlaps. No UI.
-- `TomzopoTools/Export.lua`: builds wowsims.com links from a list or from worn gear. No UI.
-- `TomzopoTools/UI.lua`: the window, flyout, item list and character sheet tab.
-- `TomzopoTools/Minimap.lua`: the minimap button, drawn like LibDBIcon's but without the library. Its place is
-  `TomzopoToolsDB.minimapAngle`.
-- `TomzopoTools/Settings.lua`: the page in the game's options, under AddOns.
-- `TomzopoTools/Dev.lua`: the dev window under the main one. Not in releases. `DevInfo.lua`, git-ignored, is
-  what it shows about the checkout; `./addon.sh dev` writes it, so it's as of the last switch.
-- `TomzopoTools/Data.lua`: **generated**. Change `tools/build_data.py` and rebuild instead.
-- `tools/consumables.py`: the consumables part of `Data.lua`: slots, WowSims' picks and their options.
-- `tools/build_icon.py`: draws `TomzopoTools/Media/Export.tga`, since the game has no export icon.
-- `tools/test_addon.py`: loads the addon in Lua 5.1 against a fake WoW API.
+Three addons in one repo and one download. The modules need the core and never each other; the core does nothing alone.
+
+- `TomzopoTools/`: the core.
+  - `Core.lua`: the global `TomzopoTools` that modules use, module registration, saved data and events. No UI.
+  - `Widgets.lua`: rows, row lists, dropdowns, icon buttons, side tabs and the box that shows links.
+  - `Window.lua`: the window, its tabs, class, spec and version, the character sheet tab, and where it all goes.
+  - `Minimap.lua`: the minimap button, drawn like LibDBIcon's but without the library. Its place is
+    `TomzopoToolsDB.minimapAngle`.
+  - `Settings.lua`: the page in the game's options, under AddOns. Modules add to it.
+  - `Dev.lua`: the dev window under the main one. Not in releases. `DevInfo.lua`, git-ignored, is
+    what it shows about the checkout; `./addon.sh dev` writes it, so it's as of the last switch.
+- `TomzopoTools_Gear/` ("TZT: Gear"): `Gear.lua` (slots, collected status, alternatives; no UI), `Export.lua`
+  (wowsims.com links from a list or from worn gear; no UI) and `UI.lua` (model, flyout, item list, the lists' dropdowns).
+- `TomzopoTools_Consumables/` ("TZT: Consumables"): `Consumables.lua` (picks, their options and what overlaps; no UI)
+  and `UI.lua`.
+- `TomzopoTools/Specs.lua` and each module's `Data.lua`: **generated**. Change `tools/build_data.py` and rebuild instead.
+- `tools/consumables.py`: the consumables part of the data: slots, WowSims' picks and their options.
+- `tools/build_icon.py`: draws `TomzopoTools_Gear/Media/Export.tga`, since the game has no export icon.
+- `tools/test_addon.py`: loads the addons in Lua 5.1 against a fake WoW API: all together, then each module alone.
+
+## Modules
+
+- A module is a table given to `TomzopoTools.RegisterModule`; the top of `Core.lua` lists its fields and the functions
+  the core calls. A new one shouldn't need changes to the core, only its folder in `ALL` in `addon.sh`, `.pkgmeta`
+  and `FILES` in the tests.
+- In a module, `ns` is its own and `core` is the core's. Gear's `f` is the core's window; both modules hang their frames on it.
+- Each has its own saved data: `TomzopoToolsDB`, `TomzopoToolsGearDB`, `TomzopoToolsConsumablesDB`, and `...CharDB` per character.
+- `core.selected` is the class, spec and version, from the core's `ns.Classes`. A module's own `ns.Classes` has its part
+  of the same specs and versions, found by name. The tests check that they match.
+- The lists (Tier 1, Pre-Raid) are Gear's. With it on, its dropdowns show on every tab, so the header doesn't jump.
+- With one module on there are no tabs on the window's edge.
 
 ## How it works
 
-- Data is class > spec > version > list (`ns.Classes`). A list has `items` by inventory
+- Gear's data is class > spec > version > list (`ns.Classes`). A list has `items` by inventory
   slot ID, and optionally `alts`, `suffix`, `enchant`
   (IDs; `ns.Enchants` has their text and source by slot) and, for sim links, `suffixID`. A list's `url` is its source page; without one it is the
-  spec's WowSims page (`sim` on the spec).
+  spec's WowSims page (`sim` on the core's spec).
 - A list can carry a `tier` list, the best one using the tier set. The No tier / Tier set dropdown
-  (`TomzopoToolsCharDB.tier`) swaps it in; it shows only on lists that have one. In UI.lua
+  (`TomzopoToolsGearCharDB.tier`) swaps it in; it shows only on lists that have one. In Gear's UI.lua
   `listed` is the list picked and `set` is that or its `tier`. Each saves its own changes.
 - Lists named `PreBiS (Cheap)`, `(Budget)` or `(Darkspear)` are variants of `PreBiS`, kept apart in the data but
-  left out of the list dropdown (`ns.BaseLists`). A budget dropdown (`TomzopoToolsCharDB.cheap`) and a reputation one
+  left out of the list dropdown (`ns.BaseLists`). A budget dropdown (`TomzopoToolsGearCharDB.cheap`) and a reputation one
   (`.darkspear`, called Theramore for Alliance) pick them, shown only on lists that have them. On the sheet, budget sits beside the spec.
 - Customised slots are saved under `class/spec/version/list` names (`ns.SetKey`), so
   renaming any of those orphans what players have saved. The `BiS` and `PreBiS` lists are shown as
@@ -62,7 +80,7 @@ change doesn't show up in game.
 - A row in the item list turns green once the item and its enchant, if it has one, are both ticked.
 - `BETTER` in build_data.py swaps Boots - Minor Speed for Boots - Speed in every list.
 - Consumables: a slot is a set that replaces one another (WowSims' `groupName`, or its one flask, food and so on).
-  Picks (`TomzopoToolsDB.consumes`) and wanted amounts (`TomzopoToolsCharDB.wants`) are saved per class,
+  Picks (`TomzopoToolsConsumablesDB.picks`) and wanted amounts (`TomzopoToolsConsumablesCharDB.wants`) are saved per class,
   spec and version (`ns.ConsumeKey`), as is what's recommended (`consumes`, its number in `ns.ConsumeSets`).
   Tier 1, Pre-Raid and tier sets don't change them for now. Across slots, a stat elixirs and
   scrolls share counts once, at the larger amount (`ns.Overlap`). Rows are green with enough in the bags, yellow
@@ -70,15 +88,15 @@ change doesn't show up in game.
 - WowSims' holiday and ungrouped miscellaneous items are left out.
 - "Collected" covers equipped, bags and bank, and stays on after an item leaves.
 - `mode` is `"float"` (full window) or `"beside"` (next to the character sheet, own class
-  only). Each remembers its own selection.
+  only). Each remembers its own selection: `last` and `sheet`, and the same keys in Gear's `list`.
 - The window title starts with [Dev] when `ns.dev` is set, or like [v0.8.0 Beta 1] in a beta or alpha
   (`ns.BuildTag`). The `@do-not-package@` block in Core.lua that
   sets it is cut from releases by `addon.sh` and the packager; the tests run with and without it. The same goes
   for the dev files' lines in the `.toc`; the files themselves are left out by `finish_release` and `.pkgmeta`.
 - The game writes settings straight into the saved tables, then a callback applies them
-  (`ns.ApplySheetSettings`, `ns.ApplyCosmeticSetting` in UI.lua). `SetParentInitializer` is avoided
+  (`ns.ApplySheetSettings` in Window.lua, or the function a module gives `Check`). `SetParentInitializer` is avoided
   since it can taint the game's options. The options can't be opened in combat.
-- With `besideWindows` on (the default), `Place` in UI.lua puts the window right of the game's rightmost open
+- With `besideWindows` on (the default), `Place` in Window.lua puts the window right of the game's rightmost open
   window (`GetUIPanel`), scaled down to 0.7 at most if there's little room. It isn't registered as a UI panel
   itself: those can't be opened by addons in combat, and can close one another. Other addons' windows
   and bags aren't followed. With none open it goes where the game's windows open. Like
@@ -92,7 +110,7 @@ change doesn't show up in game.
 - Healer lists (Resto Druid, Holy Paladin, Disc and Holy Priest, Resto Shaman) are blank on
   purpose, for the player to fill.
 - WowSims gives one item per slot, so its lists offer the spec's other lists as alternatives.
-- `ns.FactionTwins` pairs Horde items with the Alliance's version of them; Core.lua shows the right one.
+- `ns.FactionTwins` pairs Horde items with the Alliance's version of them; Gear.lua shows the right one.
 
 Only WowSims' data goes in this repo. Don't add another site's lists or data without its author's written permission,
 which has to allow open source; the tests refuse lists credited to another site. The addon can already show such lists:
@@ -110,13 +128,13 @@ made-up lists. Leave that code in.
 
 ## Design decisions
 
-- The name is Tomzopo Tools wherever players read it, and `TomzopoTools` in code, folders and saved data.
+- The name is Tomzopo Tools wherever players read it, with modules as TZT: Gear, and `TomzopoTools` in code, folders and saved data.
 - Look like part of the game's own modern UI, clean and uncluttered.
 - Tier or no tier is a second dropdown. A checkbox and a hand-drawn left/right toggle were tried
   and disliked; the toggle looked out of place, so use the game's own controls.
 - Budget and reputation are dropdowns of their own too, not entries among the lists.
 - Class and spec are dropdowns with icons, not icon rows or side tabs. The lists (Tier 1, Pre-Raid) are
-  a dropdown left of the version (`ListLabel` in UI.lua picks the icons); bottom tabs and icon side tabs were replaced.
+  a dropdown left of the version (`ListLabel` in Gear's UI.lua picks the icons); bottom tabs and icon side tabs were replaced.
 - Don't open the wardrobe inside the character sheet: tried in 0.5.0, disliked, removed.
 - Slot icons in the item list were tried and disliked; so was the enchant as text; each row
   ends with its enchant's icon, ticked when the item has it.
@@ -173,7 +191,6 @@ the thread in it. Don't create worktrees yourself.
 
 In this order; the README has the details.
 
-- [ ] Split it into a core and two modules, gear and consumables.
 - [ ] Create the public GitHub repo.
 - [ ] Create the CurseForge project and an API token.
 - [ ] Add the token to the GitHub repo as the secret `CF_API_TOKEN`.
