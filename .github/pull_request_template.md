@@ -1,0 +1,9 @@
+<!-- Keep it short: a few bullets on what changed and why. No co-author or "generated with" lines. -->
+## Changes
+
+-
+
+## Testing
+
+- [ ] `./addon.sh test` passes
+- [ ] Checked in game, if it changes how anything looks

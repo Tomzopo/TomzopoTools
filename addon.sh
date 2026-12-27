@@ -1,0 +1,163 @@
+#!/bin/bash
+# Switches the game between the working copy and a release, and builds releases.
+set -euo pipefail
+cd "$(dirname "$0")"
+REPO=$PWD NAME=TomzopoTools
+ADDONS=${WOW_ADDONS:-/Applications/World of Warcraft/_forever_/Interface/AddOns}
+TARGET=$ADDONS/$NAME
+PY=.venv/bin/python
+
+latest() { git describe --tags --abbrev=0 --match 'v*' "$@" 2>/dev/null || echo none; } # betas too, unless excluded
+
+finish_release() { # folder, tag. The packager does the same for CurseForge.
+  local core=$1/Core.lua toc=$1/$NAME.toc
+  sed '/--@do-not-package@/,/--@end-do-not-package@/d' "$core" > "$core.tmp"
+  mv "$core.tmp" "$core"
+  sed -e '/#@do-not-package@/,/#@end-do-not-package@/d' -e "s/@project-version@/$2/" "$toc" > "$toc.tmp"
+  mv "$toc.tmp" "$toc"
+  rm -f "$1/Dev.lua" "$1/DevInfo.lua"
+}
+
+export_release() { # tag, folder
+  git archive "$1" "$NAME" | tar -x -C "$2"
+  finish_release "$2/$NAME" "$1"
+}
+
+remove_installed() { # a symlink is just unlinked; a real folder is kept in .cache/replaced
+  if [ -L "$TARGET" ]; then rm "$TARGET"
+  elif [ -e "$TARGET" ]; then
+    [ -f "$TARGET/$NAME.toc" ] || { echo "$TARGET doesn't look like this addon; leaving it alone." >&2; exit 1; }
+    mkdir -p .cache/replaced
+    mv "$TARGET" ".cache/replaced/$NAME-$(date +%Y%m%d-%H%M%S)-$$"
+  fi
+}
+
+worktrees() { # a line each, main checkout first: name, branch (- if none), path
+  local line path="" branch name main=""
+  { git worktree list --porcelain; echo; } | while IFS= read -r line; do
+    case $line in
+      "worktree "*) path=${line#worktree } branch=- ;;
+      "branch "*) branch=${line#branch refs/heads/} ;;
+      "") [ -n "$path" ] || continue
+        name=$(basename "$path")
+        if [ -z "$main" ]; then main=$path name=main
+        elif [ "$name" = "$(basename "$main")" ]; then name=$(basename "$(dirname "$path")"); fi # .../topaz-lake/TomzopoTools
+        printf '%s\t%s\t%s\n' "$name" "$branch" "$path"
+        path="" ;;
+    esac
+  done
+}
+
+find_worktree() { # name or branch; names win. Prints the path.
+  worktrees | awk -F'\t' -v want="$1" '$1 == want && !n { n = $3 } $2 == want && !b { b = $3 } END { print n ? n : b }'
+}
+
+lua_string() { printf '"%s"' "$(printf %s "$1" | sed 's/[\\"]/\\&/g')"; }
+
+write_dev_info() { # checkout. What the dev window shows, since addons can't run Git.
+  [ -f "$1/$NAME/Dev.lua" ] || return 0 # its branch is from before the dev window
+  local name
+  name=$(worktrees | awk -F'\t' -v path="$1" '$3 == path { print $1 }')
+  cat > "$1/$NAME/DevInfo.lua" <<L
+-- Written by ./addon.sh dev. Not in Git.
+local _, ns = ...
+ns.devInfo = {
+  version = $(lua_string "$(git -C "$1" describe --tags --always --match 'v*')"),
+  worktree = $(lua_string "${name:-$(basename "$1")}"),
+  branch = $(lua_string "$(git -C "$1" branch --show-current)"),
+  date = $(lua_string "$(date '+%Y-%m-%d %H:%M')"),
+}
+L
+}
+
+case "${1:-}" in
+  setup)
+    [ -d .venv ] || python3 -m venv .venv
+    $PY -m pip install -q --disable-pip-version-check -r requirements-dev.txt ;;
+  test)
+    [ -x $PY ] || { echo "Run ./addon.sh setup first." >&2; exit 1; }
+    $PY tools/test_addon.py "$REPO/$NAME"
+    tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT # again as a release has it
+    cp -R "$NAME" "$tmp/"
+    finish_release "$tmp/$NAME" v0.0.0
+    $PY tools/test_addon.py "$tmp/$NAME" --release ;;
+  dev)
+    if [ "${2:-}" = list ]; then
+      used=$(readlink "$TARGET" || true)
+      worktrees | while IFS=$'\t' read -r name branch path; do
+        mark=" "; [ "$used" != "$path/$NAME" ] || mark="*"
+        [ "$branch" != - ] || branch="(no branch)"
+        printf '%s %-20s %-20s %s\n' "$mark" "$name" "$branch" "$path"
+      done
+      echo "* is the one the game uses"
+      exit
+    fi
+    [ -d "$ADDONS" ] || { echo "No AddOns folder at $ADDONS" >&2; exit 1; }
+    from=$REPO
+    if [ -n "${2:-}" ]; then
+      from=$(find_worktree "$2")
+      [ -n "$from" ] || { echo "No worktree or branch called $2. See ./addon.sh dev list" >&2; exit 1; }
+    fi
+    [ -f "$from/$NAME/$NAME.toc" ] || { echo "No addon in $from" >&2; exit 1; }
+    write_dev_info "$from"
+    remove_installed
+    ln -s "$from/$NAME" "$TARGET"
+    echo "Game now uses $from. /reload after each change; restart the game if files were added." ;;
+  release)
+    [ -d "$ADDONS" ] || { echo "No AddOns folder at $ADDONS" >&2; exit 1; }
+    case "${2:-}" in
+      "") tag=$(latest --exclude '*-*') ;;
+      beta) tag=$(latest) ;;
+      *) tag=$2 ;;
+    esac
+    git rev-parse -q --verify "refs/tags/$tag" >/dev/null || { echo "No such release: $tag" >&2; exit 1; }
+    tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+    export_release "$tag" "$tmp"
+    remove_installed
+    mv "$tmp/$NAME" "$TARGET"
+    echo "Game now uses $tag." ;;
+  tag)
+    v=${2:-}
+    # The packager publishes anything that isn't an alpha or beta as a full release.
+    [[ $v =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta)[0-9]+)?$ ]] || {
+      echo "Usage: ./addon.sh tag v1.2.3, or v1.2.3-beta1 (latest is $(latest))" >&2; exit 1; }
+    ! git rev-parse -q --verify "refs/tags/$v" >/dev/null || { echo "$v already exists." >&2; exit 1; }
+    [ -z "$(git status --porcelain)" ] || { echo "Commit your changes first." >&2; exit 1; }
+    "$0" test
+    git tag -a "$v" -m "$v"
+    mkdir -p dist
+    tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+    export_release "$v" "$tmp"
+    cp LICENSE THIRD_PARTY.md "$tmp/$NAME/" # both licences have to go with it
+    rm -f "dist/$NAME-$v.zip"
+    (cd "$tmp" && zip -qrX "$REPO/dist/$NAME-$v.zip" "$NAME")
+    echo "Tagged $v and built dist/$NAME-$v.zip"
+    echo "To send it to GitHub: git push origin main $v" ;;
+  data)
+    [ -x $PY ] || { echo "Run ./addon.sh setup first." >&2; exit 1; }
+    mkdir -p .cache
+    if [ -d .cache/forever ]; then git -C .cache/forever pull -q --ff-only
+    else git clone -q --depth 1 https://github.com/wowsims/forever.git .cache/forever; fi
+    $PY tools/build_data.py .cache/forever "$NAME/Data.lua"
+    "$0" test
+    git --no-pager diff --stat ;;
+  status)
+    if [ -L "$TARGET" ]; then echo "Game: dev, linked to $(readlink "$TARGET")"
+    elif [ -d "$TARGET" ]; then echo "Game: release copy, $(sed -n 's/^## Version: *v*/v/p' "$TARGET/$NAME.toc")"
+    else echo "Game: not installed"; fi
+    echo "Repo: $(git describe --tags --always --match 'v*') on $(git branch --show-current)"
+    echo "Latest release: $(latest --exclude '*-*'), latest including betas: $(latest)" ;;
+  *)
+    cat <<'H'
+./addon.sh dev             the game uses this working copy (symlink)
+./addon.sh dev NAME        the same for another worktree, by its name or branch; "main" is the main checkout
+./addon.sh dev list        the worktrees, and which one the game uses
+./addon.sh release [vX]    the game uses a copy of a release: the latest full one by default, or "beta" for the newest
+./addon.sh status          which one is in use
+./addon.sh test            run the tests
+./addon.sh data            refresh the gear lists from WowSims
+./addon.sh tag vX          test, tag this commit as vX (like v1.2.3 or v1.2.3-beta1) and build a zip
+./addon.sh setup           install what the tests and data scripts need
+H
+  ;;
+esac
