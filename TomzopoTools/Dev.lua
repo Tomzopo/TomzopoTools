@@ -1,16 +1,201 @@
 -- The dev window: a strip under the main window. Left out of every release, with its lines in the .toc.
-local _, ns = ...
+local ADDON, ns = ...
 
-local HEIGHT = 74
+local TOOLS_W, TOOLS_H = 376, 48
+
+-- The core and its modules, whichever are loaded.
+local function OurAddons()
+  local names = {}
+  for i = 1, C_AddOns.GetNumAddOns() do
+    local name = C_AddOns.GetAddOnInfo(i)
+    if name:find("^" .. ADDON) and C_AddOns.IsAddOnLoaded(name) then table.insert(names, name) end
+  end
+  return names
+end
+
+-- Megabytes. Slow with many addons, since the game counts them all, so only when the window opens.
+local function Memory()
+  UpdateAddOnMemoryUsage()
+  local kb = 0
+  for _, name in ipairs(OurAddons()) do kb = kb + GetAddOnMemoryUsage(name) end
+  return kb / 1024
+end
+
+-- Milliseconds a frame, over the last 60, or nil if the game isn't measuring.
+local function Time()
+  if not (C_AddOnProfiler and C_AddOnProfiler.IsEnabled()) then return end
+  local ms = 0
+  for _, name in ipairs(OurAddons()) do ms = ms + C_AddOnProfiler.GetAddOnMetric(name, Enum.AddOnProfilerMetric.RecentAverageTime) end
+  return ms
+end
+
+-- The game's own tools, as /fstack, /etrace and /tinspect open them.
+local function ToggleFrameStack()
+  DebugTools_LoadUI()
+  FrameStackTooltip_ToggleDefaults()
+end
+local function ToggleEventTrace()
+  EventTrace_LoadUI()
+  EventTrace:SetShown(not EventTrace:IsShown())
+end
+-- All our globals: the core (TomzopoTools), the saved data and the named frames. Click one there to look inside.
+local function Inspect()
+  DebugTools_LoadUI()
+  local ours = {}
+  for name, value in pairs(_G) do
+    if type(name) == "string" and name:find("^" .. ADDON) then ours[name] = value end
+  end
+  DisplayTableInspectorWindow(ours, "Tomzopo Tools")
+end
+
+---------------------------------------------------------------- resets
+local OWN = { devReopen = true, devAdvanced = true, devBackup = true } -- this window's, which no reset touches
+
+local function SavedData()
+  local all = {}
+  for name, value in pairs(_G) do
+    if type(name) == "string" and name:find("^" .. ADDON .. ".*DB$") and type(value) == "table" then all[name] = value end
+  end
+  return all
+end
+
+-- "settings" unless its module says otherwise.
+local function Kind(name, key)
+  for _, module in ipairs(ns.modules) do
+    local kind = module.saved and module.saved[name .. "." .. key]
+    if kind then return kind end
+  end
+  return "settings"
+end
+
+-- what: "settings", "lists" or "everything". What there was is kept with the character, since part of it is theirs.
+local function Reset(what)
+  local backup = {}
+  for name, db in pairs(SavedData()) do
+    local copy = {}
+    for key, value in pairs(db) do
+      if not OWN[key] then
+        copy[key] = type(value) == "table" and CopyTable(value) or value
+        if what == "everything" or Kind(name, key) == what then db[key] = nil end
+      end
+    end
+    backup[name] = copy
+  end
+  TomzopoToolsCharDB.devBackup = backup
+  ReloadUI() -- the defaults are filled in on loading
+end
+
+local function UndoReset()
+  local backup = TomzopoToolsCharDB.devBackup
+  for name, db in pairs(SavedData()) do
+    if backup[name] then
+      for key in pairs(db) do if not OWN[key] then db[key] = nil end end
+      for key, value in pairs(backup[name]) do db[key] = value end
+      backup[name] = nil
+    end
+  end
+  if not next(backup) then TomzopoToolsCharDB.devBackup = nil end -- else a module is turned off: its part waits for it
+  ReloadUI()
+end
+
+StaticPopupDialogs["TOMZOPOTOOLS_DEV"] = {
+  text = "%s", button1 = YES or "Yes", button2 = CANCEL or "Cancel",
+  timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
+  OnAccept = function(_, onAccept) onAccept() end,
+}
+local function Ask(text, onAccept) StaticPopup_Show("TOMZOPOTOOLS_DEV", text, nil, onAccept) end
+
+---------------------------------------------------------------- the window
+local function Tooltip(frame, title, text)
+  frame:HookScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText(title)
+    GameTooltip:AddLine(text, 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  frame:HookScript("OnLeave", function() GameTooltip:Hide() end)
+end
+
+local function Button(parent, text, onClick)
+  local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+  b:SetSize(122, 22)
+  b:SetText(text)
+  b:SetScript("OnClick", onClick)
+  return b
+end
+
+local function Check(parent, text, onClick)
+  local check = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
+  check:SetSize(24, 24)
+  check:SetScript("OnClick", function(self) onClick(self:GetChecked() and true or false) end)
+  check.label = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  check.label:SetPoint("LEFT", check, "RIGHT", 1, 0)
+  check.label:SetJustifyH("LEFT")
+  check.label:SetWordWrap(false)
+  check.label:SetText(text)
+  return check
+end
+
+-- The settings page's switches, and the resets. advanced:Arrange(wide) returns its height.
+local function CreateAdvanced(dev)
+  local advanced = CreateFrame("Frame", nil, dev)
+  advanced.checks, advanced.resets = {}, {}
+  ns.ListSettings(function() end, function(db, key, name, tooltip, onChange)
+    local check = Check(advanced, name, function(on)
+      db[key] = on
+      onChange()
+    end)
+    check.db, check.key = db, key
+    Tooltip(check, name, tooltip)
+    table.insert(advanced.checks, check)
+  end)
+
+  local function AddReset(text, tooltip, question, onAccept)
+    local b = Button(advanced, text, function() Ask(question, onAccept) end)
+    Tooltip(b, text, tooltip)
+    table.insert(advanced.resets, b)
+    return b
+  end
+  local after = "\n\nThe UI reloads. Undo Reset brings back what you have now, until the next reset."
+  AddReset("Reset Settings", "Switches, the window and minimap button's places, and what was last looked at. Lists and what's collected stay.",
+    "Reset the addon's settings to their defaults?" .. after, function() Reset("settings") end)
+  AddReset("Reset Lists", "Your changes to gear lists and consumables, for every class. Shirt, tabard and wanted amounts are this character's only.",
+    "Reset all gear lists and consumables to their defaults, for every class?" .. after, function() Reset("lists") end)
+  AddReset("Reset Everything", "As for a new player: settings, lists and what's collected. What other characters have saved for themselves stays.",
+    "Reset everything the addon has saved, including what this character has collected?" .. after, function() Reset("everything") end)
+  advanced.undo = AddReset("Undo Reset", "Puts everything back as it was before this character's last reset.",
+    "Undo the last reset? Anything changed since then is lost.\n\nThe UI reloads.", UndoReset)
+
+  function advanced:Update()
+    for _, check in ipairs(self.checks) do check:SetChecked(check.db[check.key] == true) end
+    self.undo:SetEnabled(TomzopoToolsCharDB.devBackup ~= nil)
+  end
+  function advanced:Arrange(wide)
+    local columns, width = wide and 3 or 2, wide and 252 or 188
+    for i, check in ipairs(self.checks) do
+      check:ClearAllPoints()
+      check:SetPoint("TOPLEFT", (i - 1) % columns * width - 3, -math.floor((i - 1) / columns) * 22)
+      check.label:SetWidth(width - 28)
+    end
+    local top = math.ceil(#self.checks / columns) * 22 + 5
+    columns, width = wide and 4 or 2, wide and 189 or 188
+    for i, b in ipairs(self.resets) do
+      b:ClearAllPoints()
+      b:SetPoint("TOPLEFT", (i - 1) % columns * (width + 1), -top - math.floor((i - 1) / columns) * 26)
+      b:SetWidth(width - 3)
+    end
+    return top + math.ceil(#self.resets / columns) * 26 + 7
+  end
+  return advanced
+end
 
 -- Called by Window.lua once the main window f exists. A child of it, so the two show and hide together.
 function ns.CreateDevWindow(f)
   local dev = CreateFrame("Frame", "TomzopoToolsDevFrame", f, "TooltipBackdropTemplate")
   f.dev = dev
-  dev:SetSize(400, HEIGHT)
-  dev:SetPoint("TOP", f, "BOTTOM", 0, -2)
+  dev:SetPoint("TOPLEFT", f, "BOTTOMLEFT", 0, -2)
+  dev:SetPoint("TOPRIGHT", f, "BOTTOMRIGHT", 0, -2)
   dev:EnableMouse(true)
-  f:SetClampRectInsets(0, ns.TabsWidth(), 0, -HEIGHT - 2) -- on screen with the main window and its tabs
 
   local function Line(y, font, text)
     local line = dev:CreateFontString(nil, "OVERLAY", font)
@@ -27,21 +212,86 @@ function ns.CreateDevWindow(f)
   dev.checkout = Line(-29, "GameFontNormalSmall", info and (info.worktree .. ", " .. (info.branch ~= "" and "on " .. info.branch or "no branch"))
     or "Run ./addon.sh dev, then restart the game")
   dev.asOf = Line(-47, "GameFontDisableSmall", info and "As of the last switch, " .. info.date or "")
+  dev.usage = Line(-65, "GameFontDisableSmall", "")
 
-  dev.reload = CreateFrame("Button", nil, dev, "UIPanelButtonTemplate")
-  dev.reload:SetSize(130, 22)
+  dev.reload = Button(dev, "Reload UI", function() ReloadUI() end)
+  dev.reload:SetWidth(130)
   dev.reload:SetPoint("TOPRIGHT", -12, -11)
-  dev.reload:SetText("Reload UI")
-  dev.reload:SetScript("OnClick", function() ReloadUI() end)
-
-  dev.reopen = CreateFrame("CheckButton", nil, dev, "UICheckButtonTemplate")
-  dev.reopen:SetSize(24, 24)
-  dev.reopen:SetPoint("TOPLEFT", dev.reload, "BOTTOMLEFT", -2, -4)
+  -- Not in the text, where it sits too high. Held by the text, so it moves with it when pressed; the two are centred together.
+  local text, icon = dev.reload:GetFontString(), dev.reload:CreateTexture(nil, "OVERLAY")
+  text:ClearAllPoints()
+  text:SetPoint("CENTER", 9, 0)
+  icon:SetTexture("Interface\\Buttons\\UI-RefreshButton")
+  icon:SetSize(14, 14)
+  icon:SetPoint("RIGHT", text, "LEFT", -4, -1)
+  dev.reopen = Check(dev, "Open after reload", function(on) TomzopoToolsDB.devReopen = on or nil end)
+  dev.reopen:SetPoint("TOPLEFT", dev.reload, "TOPLEFT", -2, -26)
   dev.reopen:SetChecked(TomzopoToolsDB.devReopen == true)
-  dev.reopen:SetScript("OnClick", function(self) TomzopoToolsDB.devReopen = self:GetChecked() and true or nil end)
-  local label = dev:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  label:SetPoint("LEFT", dev.reopen, "RIGHT", 1, 0)
-  label:SetText("Open after reload")
+  -- The game's own setting, so it's for every addon's errors, and stays on without this window.
+  dev.showErrors = Check(dev, "Show Lua errors", function(on) SetCVar("scriptErrors", on and "1" or "0") end)
+  dev.showErrors:SetPoint("TOPLEFT", dev.reload, "TOPLEFT", -2, -48)
+
+  local tools = CreateFrame("Frame", nil, dev)
+  tools:SetSize(TOOLS_W, TOOLS_H)
+  local function Tool(column, row, text, onClick)
+    local b = Button(tools, text, onClick)
+    b:SetPoint("TOPLEFT", (column - 1) * 127, -(row - 1) * 26)
+    return b
+  end
+  dev.frameStack = Tool(1, 1, "Frame Stack", ToggleFrameStack)
+  dev.eventTrace = Tool(2, 1, "Event Trace", ToggleEventTrace)
+  dev.inspect = Tool(3, 1, "Inspect", Inspect)
+  -- The game keeps errors even when it isn't showing them.
+  dev.errors = Tool(1, 2, "Errors", function() ScriptErrorsFrame:SetShown(not ScriptErrorsFrame:IsShown()) end)
+  dev.advanced = CreateAdvanced(dev)
+
+  -- The tools go between the text and Reload UI in the full window, and under them beside the sheet.
+  local function Arrange()
+    local wide, open = not ns.Docked(), TomzopoToolsDB.devAdvanced == true
+    local height = wide and 90 or 147
+    tools:ClearAllPoints()
+    if wide then tools:SetPoint("TOPRIGHT", -162, -11) else tools:SetPoint("TOPLEFT", 12, -88) end
+    dev.toggle:SetText(open and "Hide Advanced" or "Show Advanced")
+    dev.advanced:SetShown(open)
+    if open then
+      dev.advanced:ClearAllPoints()
+      dev.advanced:SetPoint("TOPLEFT", 12, -height)
+      dev.advanced:SetPoint("BOTTOMRIGHT", -12, 0)
+      height = height + dev.advanced:Arrange(wide)
+    end
+    dev:SetHeight(height)
+    f:SetClampRectInsets(0, ns.TabsWidth(), 0, -height - 2) -- on screen with the main window and its tabs
+  end
+
+  local memory, wait = 0, 0
+  local function Update()
+    local ms = Time()
+    dev.usage:SetText(("%.1f MB when opened"):format(memory) .. (ms and (", %.2f ms a frame"):format(ms) or ""))
+    local errors = ScriptErrorsFrame:GetCount()
+    dev.errors:SetText(errors > 0 and "Errors (" .. errors .. ")" or "Errors")
+    dev.errors:SetEnabled(errors > 0)
+    dev.showErrors:SetChecked(GetCVarBool("scriptErrors") == true) -- it can be changed elsewhere, as can the settings
+    dev.advanced:Update()
+  end
+  dev.toggle = Tool(2, 2, "", function()
+    TomzopoToolsDB.devAdvanced = not TomzopoToolsDB.devAdvanced or nil
+    Arrange()
+  end)
+  dev.toggle:SetWidth(249)
+
+  Arrange()
+  f:HookScript("OnSizeChanged", Arrange) -- from beside the sheet to the full window, or back
+  dev:SetScript("OnShow", function()
+    memory, wait = Memory(), 0
+    Arrange()
+    Update()
+  end)
+  dev:SetScript("OnUpdate", function(_, elapsed)
+    wait = wait + elapsed
+    if wait < 1 then return end
+    wait = 0
+    Update()
+  end)
 end
 
 -- After a /reload only: not on login, nor on a loading screen.
