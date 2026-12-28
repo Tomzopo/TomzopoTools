@@ -12,7 +12,7 @@ local M = {
  RegisterEvent=function(s,e) s.__ev=s.__ev or {}; s.__ev[e]=true end, SetValue=function(s,v) s.__v=v end,
 }
 local noop=function() end
-M.SetEnabled=function(s,v) assert(type(v)=='boolean'); s.__en=v end; M.SetHeight=function(s,h) s.__h=h end; M.SetWidth=function(s,w) s.__w=w end; M.SetVerticalScroll=function(s,v) s.__v=v end; M.GetVerticalScroll=function(s) return s.__v or 0 end; M.SetScale=function(s,v) assert(v>0); s.__scale=v end; M.GetScale=function(s) return s.__scale or 1 end; M.GetName=noop; M.GetChildren=function(s) return unpack(s.__children or {}) end
+M.SetAlpha=function(s,a) s.__alpha=a end; M.SetEnabled=function(s,v) assert(type(v)=='boolean'); s.__en=v end; M.SetHeight=function(s,h) s.__h=h end; M.SetWidth=function(s,w) s.__w=w end; M.SetVerticalScroll=function(s,v) s.__v=v end; M.GetVerticalScroll=function(s) return s.__v or 0 end; M.SetScale=function(s,v) assert(v>0); s.__scale=v end; M.GetScale=function(s) return s.__scale or 1 end; M.GetName=noop; M.GetChildren=function(s) return unpack(s.__children or {}) end
 M.HookScript=function(s,k,fn) local old=s.__s[k]; s.__s[k]=function(...) if old then old(...) end; fn(...) end end
 M.GetHeight=function(s) return s.__h or 424 end; M.GetEffectiveScale=function() return 1 end
 M.SetSize=function(s,w,h) s.__w,s.__h=w,h end; M.IsVisible=M.IsShown
@@ -22,12 +22,12 @@ M.GetFrameLevel=function() return 1 end; M.GetWidth=function(s) return s.__w or 
 M.SetChecked=function(s,v) s.__checked=v end
 M.SetCustomOnMouseUpHandler=function(s,fn) s.__up=fn end
 mt.__index=function(s,k) if M[k] then return M[k] end; if type(k)=="string" and k:match("^%u%l+%u") then return noop end end
-function CreateFrame(k,n,p,t) local o=new(k,n); o.__parent=p; if t=='LargeSideTabButtonTemplate' then o.Icon=new('t'); o.__l,o.__r=500,540 end; if t=='PortraitFrameTemplate' then o.CloseButton=new('b') end; return o end
+function CreateFrame(k,n,p,t) local o=new(k,n); o.__parent=p; if t=='LargeSideTabButtonTemplate' then o.Icon=new('t'); o.__l,o.__r=500,540 end; if t=='ModelWithControlsTemplate' then local c=new('f'); o.controlFrame=c; c.__children={}; for i=1,6 do c.__children[i]=new('b') end; local b=c.__children; b[1].zoomIn=true; b[2].zoomIn=false; c.panButton=b[3]; b[4].rotateDirection='left'; b[5].rotateDirection='right' end; if t=='PortraitFrameTemplate' then o.CloseButton=new('b') end; return o end
 UIParent=new("f"); Minimap=new("f"); Minimap.__w,Minimap.__h=190,190; Minimap.GetCenter=function() return 1000,800 end; GetCursorPosition=function() return unpack(mouse) end
 GameTooltip=setmetatable({},{__index=function() return noop end})
-wipe=function(t) for k in pairs(t) do t[k]=nil end end; tinsert=table.insert; UISpecialFrames={}; StaticPopupDialogs={}; SlashCmdList={}; SOUNDKIT={}
+wipe=function(t) for k in pairs(t) do t[k]=nil end end; tinsert=table.insert; CopyTable=function(t) local c={}; for k,v in pairs(t) do c[k]=type(v)=="table" and CopyTable(v) or v end; return c end; UISpecialFrames={}; StaticPopupDialogs={}; SlashCmdList={}; SOUNDKIT={}
 -- the game's windows, by the place it gives them
-panels,UIPanelWindows={},{}; GetUIPanel=function(k) return panels[k] end; ShowUIPanel=noop; UIParent.__r=1920
+panels,UIPanelWindows={},{}; GetUIPanel=function(k) return panels[k] end; ShowUIPanel=noop; HideUIPanel=function(w) for k,v in pairs(panels) do if v==w then panels[k]=nil end end; w:Hide() end; UIParent.__r=1920
 hooksecurefunc=function(name,fn) local old=_G[name]; _G[name]=function(...) old(...); fn(...) end end
 PlaySound=noop; HandleModifiedItemClick=noop; IsModifiedClick=function() return false end
 GetCursorInfo=function() if cursor then return "item",cursor end end; ClearCursor=function() cursor=nil end
