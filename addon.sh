@@ -6,7 +6,10 @@ REPO=$PWD NAME=TomzopoTools
 ALL=("$NAME" "${NAME}_Gear" "${NAME}_Consumables" "${NAME}_Export") # the core, then its modules; each is an addon to the game
 ADDONS=${WOW_ADDONS:-/Applications/World of Warcraft/_forever_/Interface/AddOns}
 TARGET=$ADDONS/$NAME # the core's; which version the game uses goes by this one
-PY=.venv/bin/python
+CARGO_TOML=tools/Cargo.toml
+
+need_cargo() { command -v cargo >/dev/null || { echo "The tools need Rust: see https://rustup.rs" >&2; exit 1; }; }
+tools() { cargo run -q --locked --manifest-path "$CARGO_TOML" -- "$@"; } # builds them first if they've changed
 
 latest() { git describe --tags --abbrev=0 --match 'v*' "$@" 2>/dev/null || echo none; } # betas too, unless excluded
 
@@ -83,15 +86,16 @@ L
 
 case "${1:-}" in
   setup)
-    [ -d .venv ] || python3 -m venv .venv
-    $PY -m pip install -q --disable-pip-version-check -r requirements-dev.txt ;;
+    need_cargo
+    cargo build -q --locked --manifest-path "$CARGO_TOML" ;;
   test)
-    [ -x $PY ] || { echo "Run ./addon.sh setup first." >&2; exit 1; }
-    $PY tools/test_addon.py "$REPO"
+    need_cargo
+    cargo test -q --locked --manifest-path "$CARGO_TOML" # the tools' own
+    tools test "$REPO"
     tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT # again as a release has it
     cp -R "${ALL[@]}" "$tmp/"
     finish_release "$tmp" v0.0.0
-    $PY tools/test_addon.py "$tmp" --release ;;
+    tools test "$tmp" --release ;;
   dev)
     if [ "${2:-}" = list ]; then
       used=$(readlink "$TARGET" || true)
@@ -147,11 +151,11 @@ case "${1:-}" in
     echo "Tagged $v and built dist/$NAME-$v.zip"
     echo "To send it to GitHub: git push origin main $v" ;;
   data)
-    [ -x $PY ] || { echo "Run ./addon.sh setup first." >&2; exit 1; }
+    need_cargo
     mkdir -p .cache
     if [ -d .cache/forever ]; then git -C .cache/forever pull -q --ff-only
     else git clone -q --depth 1 https://github.com/wowsims/forever.git .cache/forever; fi
-    $PY tools/build_data.py .cache/forever "$REPO"
+    tools data .cache/forever "$REPO"
     "$0" test
     git --no-pager diff --stat ;;
   status)
@@ -173,7 +177,7 @@ case "${1:-}" in
 ./addon.sh test            run the tests
 ./addon.sh data            refresh the gear lists and consumables from WowSims
 ./addon.sh tag vX          test, tag this commit as vX (like v1.2.3 or v1.2.3-beta1) and build a zip
-./addon.sh setup           install what the tests and data scripts need
+./addon.sh setup           build the tools for the tests and data; needs Rust. The others do it too if needed
 H
   ;;
 esac

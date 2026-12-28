@@ -4,14 +4,15 @@ Bug reports, ideas and pull requests are welcome. For anything big, open an issu
 
 ## Making a change
 
-1. Run `./addon.sh setup` once, for what the tests need.
+1. Install [Rust](https://rustup.rs), which the tests are written in, and run `./addon.sh setup` once. It also needs a C compiler,
+   for Lua: on a Mac, `xcode-select --install`.
 2. Run `./addon.sh dev` to point the game at your checkout. It expects the game in the usual place on a Mac; set `WOW_ADDONS`
    to your AddOns folder if yours is elsewhere. Then `/reload` after each change, or restart the game if you added files.
 3. Run `./addon.sh test` before you open a pull request. The tests can't show how things look, so check that in the game
    and add a screenshot if you changed it.
 
 `CLAUDE.md` describes how the code is laid out, how modules plug into the core, and the design choices so far.
-`Specs.lua` and `Data.lua` are generated: change `tools/build_data.py` instead.
+`Specs.lua` and `Data.lua` are generated: change `tools/src/build_data.rs` instead.
 
 ## Gear lists and other data
 
