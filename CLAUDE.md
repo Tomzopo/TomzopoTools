@@ -232,5 +232,9 @@ Consumables:
 Export:
 - Copy the whole character, with race and professions, as text for the site's Addon Import. WowSimsExporter does this already.
 
+Legacy (a new module):
+- Track the account's alts, starting with the basics: each one's level, and its professions with their levels and
+  specialisations, such as Gnomish or Goblin Engineering and Tribal Leatherworking.
+
 Whole addon:
 - Controller support.
