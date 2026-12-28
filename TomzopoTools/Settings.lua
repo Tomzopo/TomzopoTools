@@ -3,20 +3,8 @@ local _, ns = ...
 
 local category
 
-function ns.RegisterSettings()
-  if not (Settings and Settings.RegisterVerticalLayoutCategory and Settings.RegisterAddOnSetting) then return end
-  local layout
-  category, layout = Settings.RegisterVerticalLayoutCategory("Tomzopo Tools")
-
-  local function Header(text) layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(text)) end
-  -- The game reads and writes db[key] itself; every one of these is on by default.
-  local function Check(db, key, name, tooltip, onChange)
-    local variable = "TomzopoTools_" .. key
-    local setting = Settings.RegisterAddOnSetting(category, variable, key, db, Settings.VarType.Boolean, name, true)
-    Settings.SetOnValueChangedCallback(variable, function() onChange() end)
-    Settings.CreateCheckbox(category, setting, tooltip)
-  end
-
+-- Every setting, the modules' too: Header(text) and Check(db, key, name, tooltip, onChange) are called for each.
+function ns.ListSettings(Header, Check)
   Header("Minimap")
   Check(TomzopoToolsDB, "minimap", "Show the minimap button",
     "Click the button to open or close the full window, right-click it for these settings, or drag it around the minimap.", ns.ApplyMinimapSetting)
@@ -31,6 +19,23 @@ function ns.RegisterSettings()
     "Opens where the game's own windows do, and moves to the right of them, such as your professions, as they open "
     .. "and close. Without enough room, the newest window stays and the others close. Turn this off to drag it anywhere; it then opens where you left it.", ns.ApplyWindowSetting)
   ns.CallModules("Settings", Header, Check)
+end
+
+function ns.RegisterSettings()
+  if not (Settings and Settings.RegisterVerticalLayoutCategory and Settings.RegisterAddOnSetting) then return end
+  local layout
+  category, layout = Settings.RegisterVerticalLayoutCategory("Tomzopo Tools")
+
+  local function Header(text) layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(text)) end
+  -- The game reads and writes db[key] itself; every one of these is on by default.
+  local function Check(db, key, name, tooltip, onChange)
+    local variable = "TomzopoTools_" .. key
+    local setting = Settings.RegisterAddOnSetting(category, variable, key, db, Settings.VarType.Boolean, name, true)
+    Settings.SetOnValueChangedCallback(variable, function() onChange() end)
+    Settings.CreateCheckbox(category, setting, tooltip)
+  end
+
+  ns.ListSettings(Header, Check)
 
   Settings.RegisterAddOnCategory(category)
 end

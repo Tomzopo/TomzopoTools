@@ -14,6 +14,8 @@ ns.selected = {} -- class, spec and version, the last two from ns.Classes. Only 
 --   id, name, icon   its tab on the window's right edge, and the name its tab is saved under. None for no tab.
 --   order            the lowest is the top tab, and is called first
 --   credit           what its data is, for "<credit> from WowSims" in the header
+--   saved            which of its saved data isn't settings, for the dev window's resets: { ["SomeDB.key"] = "lists" }
+--                    for the player's changes to lists, or "collected"
 -- and any of these functions, called when there's something to do:
 --   Init()                          saved data has loaded
 --   Settings(Header, Check)         adds to the settings page
