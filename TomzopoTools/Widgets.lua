@@ -67,10 +67,12 @@ function ns.CornerMark(parent, icon)
 end
 
 -- An icon with a tick or cross, two lines of text, and a plus or minus (row.arrow) that shows on hover or while open.
-function ns.CreateRow(parent, i)
+-- height: for a list whose rows aren't the usual ROW_H.
+function ns.CreateRow(parent, i, height)
+  height = height or ROW_H
   local r = CreateFrame("Button", nil, parent)
-  r:SetHeight(ROW_H)
-  r:SetPoint("TOPLEFT", 0, -(i - 1) * ROW_H)
+  r:SetHeight(height)
+  r:SetPoint("TOPLEFT", 0, -(i - 1) * height)
   r:SetPoint("RIGHT")
   r.tint = r:CreateTexture(nil, "BACKGROUND")
   r.tint:SetAllPoints()
@@ -98,7 +100,9 @@ function ns.CreateRow(parent, i)
   r.source:SetPoint("RIGHT", r.arrow, "LEFT", -4, 0)
   r.source:SetJustifyH("LEFT")
   r.source:SetWordWrap(false)
-  r:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+  r.hover = r:CreateTexture(nil, "HIGHLIGHT")
+  r.hover:SetAllPoints()
+  ns.ListHighlight(r.hover, "Hover")
   r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   r:SetScript("OnLeave", function()
     GameTooltip:Hide()
@@ -123,7 +127,8 @@ function ns.SetRowOpen(r, canExpand, open)
 end
 
 -- A scrolling column of rows: list:SetLines({ line, ... }). create(parent, i) makes a row, fill(row, line) draws a line on it.
-function ns.CreateRowList(parent, create, fill)
+function ns.CreateRowList(parent, create, fill, height)
+  height = height or ROW_H
   local s = CreateFrame("ScrollFrame", nil, parent)
   s.child = CreateFrame("Frame", nil, s)
   s.child:SetSize(10, 10)
@@ -142,7 +147,7 @@ function ns.CreateRowList(parent, create, fill)
   end
   s:EnableMouseWheel(true)
   s:SetScript("OnMouseWheel", function(_, delta)
-    s:SetVerticalScroll(math.min(Limit(), math.max(0, (s:GetVerticalScroll() or 0) - delta * ROW_H * 2)))
+    s:SetVerticalScroll(math.min(Limit(), math.max(0, (s:GetVerticalScroll() or 0) - delta * height * 2)))
   end)
   function s:SetLines(lines)
     for i, line in ipairs(lines) do
@@ -157,10 +162,274 @@ function ns.CreateRowList(parent, create, fill)
       self.rows[i].entry = nil
       self.rows[i]:Hide()
     end
-    self.child:SetHeight(math.max(1, #lines * ROW_H))
+    self.child:SetHeight(math.max(1, #lines * height))
     if (self:GetVerticalScroll() or 0) > Limit() then self:SetVerticalScroll(Limit()) end
   end
   return s
+end
+
+-- The button art of the lists in the game's options. kind: "", "-hover" or "-selected".
+local BUTTON_COLOR = { [""] = 0.05, ["-hover"] = 0.12, ["-selected"] = 0.18 } -- without the art
+local function ListButtonArt(texture, kind)
+  if not ns.HasAtlas("common-button-list-small" .. kind) then return texture:SetColorTexture(1, 0.82, 0.4, BUTTON_COLOR[kind]) end
+  texture:SetAtlas("common-button-list-small" .. kind)
+  if texture.SetTextureSliceMargins then texture:SetTextureSliceMargins(12, 8, 12, 8) end -- so the corners aren't stretched
+end
+
+-- Makes a row look and act like a button: it lights up under the mouse and gives when pressed.
+-- Call it after setting the row's scripts. row.selected: draw it as the one in use.
+-- row.still: it does nothing when clicked, so it doesn't light up.
+function ns.MakeRowButton(r)
+  r.hover:SetAlpha(0) -- it would be drawn over the icon and text
+  r.line:Hide()
+  r.box = r:CreateTexture(nil, "BACKGROUND", nil, -1)
+  r.box:SetPoint("TOPLEFT", 0, -1)
+  r.box:SetPoint("BOTTOMRIGHT", 0, 1)
+  r.tint:ClearAllPoints()
+  r.tint:SetPoint("TOPLEFT", r.box, 2, -2)
+  r.tint:SetPoint("BOTTOMRIGHT", r.box, -2, 2)
+  function r:Light(on)
+    on = on and not self.still
+    ListButtonArt(self.box, on and "-hover" or self.selected and "-selected" or "")
+    if self.arrowButton then self.arrowButton:Light(on) end
+  end
+  function r:Press(down)
+    down = down and not self.still
+    self.box:SetAlpha(down and 0.6 or 1)
+    if self.arrowButton then self.arrowButton:Press(down) end
+  end
+  r:HookScript("OnEnter", function(self) self:Light(true) end)
+  r:HookScript("OnLeave", function(self) self:Light(false); self:Press(false) end)
+  r:HookScript("OnMouseDown", function(self) self:Press(true) end)
+  r:HookScript("OnMouseUp", function(self) self:Press(false) end)
+  r:Light(false)
+end
+
+-- The game's square arrow button, as part of a wider button that lights and presses it. way: "Next" or "Prev".
+function ns.ArrowButton(parent, way)
+  local art = "Interface\\Buttons\\UI-SpellbookIcon-" .. way .. "Page-"
+  local a = parent:CreateTexture(nil, "ARTWORK")
+  a:SetSize(24, 24)
+  a:SetTexture(art .. "Up")
+  local glow = parent:CreateTexture(nil, "OVERLAY")
+  glow:SetTexture("Interface\\Buttons\\UI-Common-MouseHilight")
+  glow:SetBlendMode("ADD")
+  glow:SetAllPoints(a)
+  glow:Hide()
+  local arrow = { texture = a, glow = glow }
+  function arrow:Light(on) glow:SetShown(on) end
+  function arrow:Press(down) a:SetTexture(art .. (down and "Down" or "Up")) end
+  function arrow:SetShown(on)
+    a:SetShown(on)
+    if not on then glow:Hide() end
+  end
+  return arrow
+end
+
+---------------------------------------------------------------- the character sheet's look
+-- A frame like the right side of the game's character sheet: brown, with ornaments in the corners.
+-- Keep what's in it about 10 from the edges.
+function ns.SidePane(parent)
+  local pane = CreateFrame("Frame", nil, parent)
+  local back = pane:CreateTexture(nil, "BACKGROUND")
+  back:SetAllPoints()
+  if ns.HasAtlas("UI-Character-Info-Stat-BG") then back:SetAtlas("UI-Character-Info-Stat-BG") else back:SetColorTexture(0.09, 0.06, 0.04, 1) end
+  if ns.HasAtlas("common-insideframe") then
+    local border = pane:CreateTexture(nil, "BORDER")
+    border:SetAllPoints()
+    border:SetAtlas("common-insideframe")
+  end
+  return pane
+end
+
+-- The sheet's brown metal divider, over where two panes meet (edges.divider), above them (edges.top) and below (edges.bottom).
+-- Call edges:Fit(width) when the width changes.
+function ns.PaneEdges(parent, left)
+  local edges = CreateFrame("Frame", nil, parent)
+  edges:SetFrameLevel(left:GetFrameLevel() + 20) -- over the panes and what's in them
+  local thick = ns.HasAtlas("common-framedivider") and 11 or 3
+  local function Divider(layer)
+    local line = edges:CreateTexture(nil, "OVERLAY", nil, layer)
+    if thick == 11 then line:SetAtlas("common-framedivider") else line:SetColorTexture(0.45, 0.35, 0.2, 1) end
+    line:SetWidth(thick)
+    return line
+  end
+  edges.divider = Divider(0)
+  edges.divider:SetPoint("TOP", left, "TOPRIGHT")
+  edges.divider:SetPoint("BOTTOM", left, "BOTTOMRIGHT")
+  -- the same art lying down, as in the game's group finder
+  edges.top, edges.bottom = Divider(1), Divider(1)
+  edges.top:SetPoint("CENTER", edges, "TOP")
+  edges.bottom:SetPoint("CENTER", edges, "BOTTOM")
+  edges.top:SetRotation(math.pi / 2)
+  edges.bottom:SetRotation(math.pi / 2)
+  function edges:Fit(width)
+    self.top:SetHeight(width)
+    self.bottom:SetHeight(width)
+  end
+  return edges
+end
+
+-- Gives a ModelWithControlsTemplate model's buttons the look of the ones on the character sheet. They stay the game's own
+-- buttons and work as before. The one for moving the model goes, as the sheet has none: dragging with the right button does that.
+function ns.ModernModelControls(model)
+  local bar = model.controlFrame
+  if not (bar and ns.HasAtlas("common-button-square-gray-up") and ns.HasAtlas("common-icon-zoomin")) then return end
+  local function HideArt(frame)
+    for _, region in ipairs({ frame:GetRegions() }) do region:SetAlpha(0) end
+  end
+  HideArt(bar)
+  local x = 0
+  for _, b in ipairs({ bar:GetChildren() }) do
+    if b == bar.panButton then
+      b:Hide()
+    else
+      local icon = b.zoomIn == true and "zoomin" or b.zoomIn == false and "zoomout"
+        or b.rotateDirection and "rotate" .. b.rotateDirection or "undo"
+      HideArt(b)
+      b:SetSize(32, 32)
+      b:SetHitRectInsets(4, 4, 4, 4)
+      b:ClearAllPoints()
+      b:SetPoint("LEFT", x, 0)
+      x = x + 26
+      local back = b:CreateTexture(nil, "BACKGROUND", nil, 1)
+      back:SetAllPoints()
+      back:SetAtlas("common-button-square-gray-up")
+      local art = b:CreateTexture(nil, "ARTWORK", nil, 1)
+      art:SetSize(16, 16)
+      art:SetPoint("CENTER")
+      art:SetAtlas("common-icon-" .. icon)
+      local glow = b:CreateTexture(nil, "HIGHLIGHT", nil, 1)
+      glow:SetAllPoints(art)
+      glow:SetAtlas("common-icon-" .. icon)
+      glow:SetBlendMode("ADD")
+      glow:SetAlpha(0.4)
+      b:HookScript("OnMouseDown", function()
+        back:SetAtlas("common-button-square-gray-down")
+        art:SetPoint("CENTER", 1, -1)
+      end)
+      b:HookScript("OnMouseUp", function()
+        back:SetAtlas("common-button-square-gray-up")
+        art:SetPoint("CENTER")
+      end)
+    end
+  end
+  bar:SetSize(x + 6, 32)
+  bar:SetPoint("TOP", 0, -4)
+end
+
+-- The bar behind the sheet's headings, like the ones over the stats.
+function ns.HeadingArt(texture)
+  if ns.HasAtlas("UI-Character-Info-Title") then texture:SetAtlas("UI-Character-Info-Title") else texture:SetColorTexture(0.45, 0.3, 0.1, 0.4) end
+end
+
+-- A button like New Set in the sheet's equipment manager: a green plus and green text.
+-- button:Setup(text, tooltip, onClick) says what it adds; without onClick it's greyed out.
+function ns.AddButton(parent)
+  local b = CreateFrame("Button", nil, parent)
+  b:SetSize(200, 32)
+  b:SetMotionScriptsWhileDisabled(true) -- for the tooltip
+  b.art = b:CreateTexture(nil, "BACKGROUND")
+  b.art:SetAllPoints()
+  local function Draw(state)
+    if not b.onClick then state = "disabled" end
+    if ns.HasAtlas("common-button-tertiary-" .. state) then b.art:SetAtlas("common-button-tertiary-" .. state)
+    else b.art:SetColorTexture(1, 1, 1, state == "hover" and 0.15 or 0.08) end
+  end
+  local plus = b:CreateTexture(nil, "ARTWORK")
+  plus:SetPoint("LEFT", 13, 0)
+  if ns.HasAtlas("UI-Character-Info-Icon-Add") then plus:SetAtlas("UI-Character-Info-Icon-Add", true)
+  else
+    plus:SetTexture("Interface\\PaperDollInfoFrame\\Character-Plus")
+    plus:SetSize(16, 16)
+  end
+  b.text = b:CreateFontString(nil, "OVERLAY", "GameFontGreen")
+  b.text:SetPoint("LEFT", 35, 0)
+  function b:Setup(text, tooltip, onClick)
+    self.label, self.tooltip, self.onClick = text, tooltip, onClick
+    self.text:SetText(text)
+    self.text:SetFontObject(onClick and "GameFontGreen" or "GameFontDisable")
+    plus:SetDesaturated(not onClick)
+    plus:SetAlpha(onClick and 1 or 0.5)
+    self:SetEnabled(onClick ~= nil)
+    Draw(self:IsMouseOver() and "hover" or "normal")
+  end
+  b:SetScript("OnClick", function(self) if self.onClick then self.onClick(self) end end)
+  b:SetScript("OnMouseDown", function() Draw("pressed") end)
+  b:SetScript("OnMouseUp", function(self) Draw(self:IsMouseOver() and "hover" or "normal") end)
+  b:SetScript("OnEnter", function(self)
+    Draw("hover")
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText(self.label)
+    GameTooltip:AddLine(self.tooltip, 0.6, 0.6, 0.6)
+    GameTooltip:Show()
+  end)
+  b:SetScript("OnLeave", function() Draw("normal"); GameTooltip:Hide() end)
+  return b
+end
+
+---------------------------------------------------------------- menus
+-- The background of the game's own dropdown menus, on a solid ground so what's under it doesn't show through.
+-- Returns its textures.
+function ns.MenuBackground(frame)
+  local parts = {}
+  local ground = frame:CreateTexture(nil, "BACKGROUND", nil, -2)
+  ground:SetPoint("TOPLEFT", 2, -2)
+  ground:SetPoint("BOTTOMRIGHT", -2, 2)
+  ground:SetColorTexture(0.05, 0.05, 0.06, 1)
+  parts[1] = ground
+  if not ns.HasAtlas("common-dropdown-bg") then return parts end
+  local art = frame:CreateTexture(nil, "BACKGROUND", nil, -1)
+  art:SetPoint("TOPLEFT", -10, 8) -- the art has a shadow around it
+  art:SetPoint("BOTTOMRIGHT", 10, -15)
+  art:SetAtlas("common-dropdown-bg")
+  parts[2] = art
+  return parts
+end
+
+-- The highlights of the lists in the game's options: "Hover" or "Active".
+function ns.ListHighlight(texture, kind)
+  if ns.HasAtlas("Options_List_" .. kind) then return texture:SetAtlas("Options_List_" .. kind) end
+  texture:SetColorTexture(1, 0.82, 0, kind == "Active" and 0.18 or 0.1)
+end
+
+-- A line of text to click, like one in the game's menus.
+function ns.MenuLine(parent, text, onClick)
+  local b = CreateFrame("Button", nil, parent)
+  b:SetHeight(20)
+  local hover = b:CreateTexture(nil, "HIGHLIGHT")
+  hover:SetAllPoints()
+  ns.ListHighlight(hover, "Hover")
+  b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  b.text:SetPoint("LEFT", 8, 0)
+  b.text:SetText(text)
+  b:SetScript("OnClick", onClick)
+  return b
+end
+
+-- A small icon with a tickbox after it: check.box:SetChecked(). Both are what's clicked.
+function ns.IconCheck(parent, icon, tooltip, onClick)
+  local b = CreateFrame("Button", nil, parent)
+  b:SetSize(46, 22)
+  local hover = b:CreateTexture(nil, "HIGHLIGHT")
+  hover:SetAllPoints()
+  ns.ListHighlight(hover, "Hover")
+  b.icon = b:CreateTexture(nil, "ARTWORK")
+  b.icon:SetSize(20, 20)
+  b.icon:SetPoint("LEFT", 2, 0)
+  b.icon:SetTexture(icon)
+  b.box = CreateFrame("CheckButton", nil, b, "UICheckButtonTemplate")
+  b.box:SetSize(22, 22)
+  b.box:SetPoint("RIGHT")
+  b.box:EnableMouse(false)
+  b:SetScript("OnClick", onClick)
+  b:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText(tooltip)
+    GameTooltip:Show()
+  end)
+  b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  return b
 end
 
 ---------------------------------------------------------------- buttons and dropdowns

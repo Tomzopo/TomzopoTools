@@ -1,8 +1,8 @@
 local _, ns = ...
 
 local CLASS_ORDER = { "DRUID", "HUNTER", "MAGE", "PALADIN", "PRIEST", "ROGUE", "SHAMAN", "WARLOCK", "WARRIOR" }
-local FULL_W, FULL_H, BESIDE_W, BESIDE_MIN_H = 780, 612, 410, 464
-local TOP, FOOT = 90, 28 -- heights of the header and footer around the tabs' own parts
+local FULL_W, FULL_H, BESIDE_W, BESIDE_MIN_H = 780, 588, 410, 464
+local TOP, FOOT = 90, 28 -- heights of the header, and on the sheet the footer, around the tabs' own parts
 ns.TOP, ns.FOOT, ns.BESIDE_W = TOP, FOOT, BESIDE_W
 
 local f                 -- main window
@@ -64,7 +64,9 @@ function ns.PlaceHeader()
   f.heading:ClearAllPoints()
   f.heading:SetPoint("TOPLEFT", 72, -64)
   f.heading:SetText(selected.version.name == "Standard" and "" or selected.version.name)
+  f.headerEnd = dropdown and f.dropdown or f.heading -- modules that add to the row set the last thing in it
   ns.CallModules("Header", docked)
+  if f.credit then f.credit:SetPoint("LEFT", f.headerEnd, "RIGHT", 10, 0) end -- cut off if there's little room
 end
 
 -- Unknown or missing names fall back to the first of each.
@@ -173,6 +175,34 @@ local function CreatePages()
   f:SetClampRectInsets(0, ns.TabsWidth(), 0, 0) -- the tabs stay on screen too
 end
 
+local Expand
+-- The game's own expand button, left of the cross. Only on the panel beside the sheet.
+local function CreateExpandButton()
+  local b = CreateFrame("Button", nil, f)
+  b:SetSize(24, 24)
+  if f.CloseButton then
+    b:SetPoint("RIGHT", f.CloseButton, "LEFT", 1, 0)
+    b:SetFrameLevel(f.CloseButton:GetFrameLevel()) -- over the window's border
+  else
+    b:SetPoint("TOPRIGHT", -24, 0)
+  end
+  b:SetNormalAtlas("RedButton-Expand")
+  b:SetPushedAtlas("RedButton-Expand-Pressed")
+  b:SetHighlightAtlas("RedButton-Highlight", "ADD")
+  b:SetScript("OnClick", function()
+    PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
+    GameTooltip:Hide()
+    Expand()
+  end)
+  b:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText("Open the full window")
+    GameTooltip:Show()
+  end)
+  b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  f.expand = b
+end
+
 local function CreateWindow()
   f = CreateFrame("Frame", "TomzopoToolsFrame", UIParent, "PortraitFrameTemplate")
   f:SetPortraitToAsset("Interface\\Icons\\INV_Sword_22") -- Teebu's Blazing Longsword
@@ -197,7 +227,16 @@ local function CreateWindow()
   if f.CloseButton then -- closing the panel keeps it closed; Escape or closing the sheet doesn't
     f.CloseButton:HookScript("OnClick", function() if Docked() then TomzopoToolsDB.dock = false end end)
   end
+  CreateExpandButton()
   tinsert(UISpecialFrames, "TomzopoToolsFrame")
+
+  -- plain stone behind the header, as on the character sheet, over the template's streaks
+  local strip = f:CreateTexture(nil, "BORDER", nil, 7)
+  strip:SetTexture("Interface\\FrameGeneral\\UI-Background-Rock", "REPEAT", "REPEAT")
+  strip:SetHorizTile(true)
+  strip:SetVertTile(true)
+  strip:SetPoint("TOPLEFT", 3, -21)
+  strip:SetPoint("BOTTOMRIGHT", f, "TOPRIGHT", -3, -TOP)
 
   CreateSelectors()
   CreatePages()
@@ -210,7 +249,9 @@ local function CreateWindow()
   ns.CallModules("Create", f)
 
   f.credit = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-  f.credit:SetPoint("BOTTOMLEFT", 14, 10)
+  f.credit:SetPoint("RIGHT", f, "TOPRIGHT", -14, -71) -- level with the second row of dropdowns
+  f.credit:SetJustifyH("RIGHT")
+  f.credit:SetWordWrap(false)
   f.source = CreateFrame("Button", nil, f)
   f.source:SetPoint("TOPLEFT", f.credit, -4, 4)
   f.source:SetPoint("BOTTOMRIGHT", f.credit, 4, -4)
@@ -248,6 +289,7 @@ function ns.ApplyLayout()
   end
   f:SetSize(w, h)
   ns.PlaceHeader()
+  f.expand:SetShown(docked)
   f.credit:SetShown(not docked)
   f.source:SetShown(not docked)
   f.settings:ClearAllPoints()
@@ -272,7 +314,7 @@ end
 ---------------------------------------------------------------- placing the window
 local tab           -- on the character sheet
 local watched = {}  -- the game's windows that already tell us when they close or change size
-local MIN_SCALE = 0.7
+local squeezed      -- the player opened it where there was too little room, so it stays until another window opens
 
 -- Where a window ends on the right, in screen pixels, with any tabs or panel attached to that side.
 local function RightEdge(window)
@@ -316,19 +358,31 @@ local function LastGameWindow()
   return last
 end
 
--- Right of the game's open windows, smaller if there's too little room. With none open, the panel goes beside the
--- character sheet, and the full window where the game's own windows open, or with besideWindows off, where it was
--- last dragged to.
-local function Place()
+local function Fits(window)
+  local room = (UIParent:GetRight() or 0) - RightEdge(window) / UIParent:GetEffectiveScale() - 4
+  return room >= f:GetWidth() + ns.TabsWidth()
+end
+
+-- Right of the game's open windows. Too little room goes as with the game's own windows, where the newest stays: opened
+-- by the player (mine) it closes the others, never the sheet it's beside, and otherwise it closes itself.
+-- With none open, the panel goes beside the character sheet, and the full window where the game's own windows open, or
+-- with besideWindows off, where it was last dragged to. Says whether it's still open.
+local function Place(mine)
   if not f then return end
   local window = LastGameWindow()
-  local scale = 1
-  if window then
-    local s = UIParent:GetEffectiveScale()
-    local room = (UIParent:GetRight() or 0) - RightEdge(window) / s - 4
-    scale = math.max(MIN_SCALE, math.min(1, room / (f:GetWidth() + ns.TabsWidth())))
+  if mine then
+    squeezed = nil
+    while window and not Fits(window) do
+      if InCombatLockdown() or (Docked() and window == CharacterFrame) then break end -- closing them is protected in combat
+      HideUIPanel(window)
+      if window:IsVisible() then break end
+      window = LastGameWindow()
+    end
+    squeezed = window ~= nil and not Fits(window)
+  elseif window and not squeezed and not Fits(window) then
+    f:Hide()
+    return false
   end
-  f:SetScale(scale)
   f:ClearAllPoints()
   window = window or Docked() and CharacterFrame
   if window then
@@ -343,6 +397,7 @@ local function Place()
     local p = TomzopoToolsDB.pos
     if p then f:SetPoint(p[1], UIParent, p[2], p[3], p[4]) else f:SetPoint("CENTER") end
   end
+  return true
 end
 
 -- A moment later, once the game has arranged its windows.
@@ -355,7 +410,12 @@ function ns.PlaceLater()
     if f:IsShown() then Place() end
   end)
 end
-if ShowUIPanel then hooksecurefunc("ShowUIPanel", ns.PlaceLater) end
+if ShowUIPanel then
+  hooksecurefunc("ShowUIPanel", function()
+    squeezed = nil
+    ns.PlaceLater()
+  end)
+end
 
 -- On login both the sheet and the full window start on the player's own spec, then stay where they're left, even
 -- through a /reload.
@@ -371,18 +431,28 @@ local function StartingPlace()
   return at
 end
 
-local function Open(newMode)
+-- auto: it opens along with the sheet, rather than by the player.
+local function Open(newMode, auto)
   if #ns.pages == 0 then
     return ns.Print("There's nothing to show. Turn on a module, such as TZT: Gear, in the game's AddOns list.")
   end
   if not f then CreateWindow() end
   mode = newMode
   ns.ApplyLayout()
-  Place()
+  if not Place(not auto) then return end
   f:Show()
   local at = StartingPlace()
   ns.Select(at.class, at.spec, at.version)
   ns.UpdateTab()
+end
+
+-- From the panel beside the sheet to the full window, on the same class, spec, version and list. The panel still opens
+-- with the sheet next time.
+function Expand()
+  TomzopoToolsCharDB.last = CopyTable(TomzopoToolsCharDB.sheet)
+  fresh.last = nil -- or the first time after login it would start on the player's own spec
+  ns.CallModules("Expand")
+  Open("float")
 end
 
 function ns.UpdateTab()
@@ -420,7 +490,9 @@ end
 local function OnSheetShown()
   if not TomzopoToolsDB.sheetTab then return end
   PlaceTab()
-  if TomzopoToolsDB.dock and not (f and f:IsShown()) then Open("beside") end
+  C_Timer.After(0, function() -- once the game has put the sheet in its place, to see if there's room
+    if TomzopoToolsDB.dock and CharacterFrame:IsShown() and not (f and f:IsShown()) then Open("beside", true) end
+  end)
   -- other addons place their tabs and panels a moment after the sheet opens
   C_Timer.After(0.1, function() PlaceTab(); ns.PlaceLater() end)
   C_Timer.After(0.5, ns.PlaceLater)
