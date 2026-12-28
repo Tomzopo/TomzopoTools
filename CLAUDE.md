@@ -25,7 +25,7 @@ Four addons in one repo and one download. The modules need the core and never ea
   - `Window.lua`: the window, its tabs, class, spec and version, the character sheet tab, and where it all goes.
   - `Minimap.lua`: the minimap button, drawn like LibDBIcon's but without the library. Its place is
     `TomzopoToolsDB.minimapAngle`.
-  - `Settings.lua`: the page in the game's options, under AddOns. Modules add to it.
+  - `Settings.lua`: the pages in the game's options, under AddOns: the core's, and one under it for each module with settings.
   - `Dev.lua`: the dev window under the main one. Not in releases. Its switches come from `ns.ListSettings`, and its resets go by
     each module's `saved`: anything not named there counts as a setting, so add new saved lists to it. `DevInfo.lua`, git-ignored, is
     what it shows about the checkout; `./addon.sh dev` writes it, so it's as of the last switch.
@@ -52,6 +52,7 @@ Four addons in one repo and one download. The modules need the core and never ea
   and `files` in `test_addon.rs`.
 - In a module, `ns` is its own and `core` is the core's. Gear's `f` is the core's window; the modules hang their frames on it.
 - Each has its own saved data: `TomzopoToolsDB`, `TomzopoToolsGearDB`, `TomzopoToolsConsumablesDB`, and `...CharDB` per character.
+  Its settings go there too, and on its own page of the options: the core's page has only what's in `TomzopoToolsDB`.
 - `core.selected` is the class, spec and version, from the core's `ns.Classes`. A module's own `ns.Classes` has its part
   of the same specs and versions, found by name. The tests check that they match.
 - The lists (Tier 1, Pre-Raid) are Gear's. With it on, its dropdowns show on every tab, so the header doesn't jump.
@@ -86,13 +87,17 @@ Four addons in one repo and one download. The modules need the core and never ea
 - Addons can't open a browser or use the clipboard (`LaunchURL` is restricted), so links are
   shown in a box to copy.
 - Shirt and tabard (slots 4 and 19) are per character, shared by all lists, shown only in
-  the dressing room, and never counted in the progress. The settings page turns them off as a whole;
+  the dressing room, and never counted in the progress. Gear's settings page turns them off as a whole;
   the window has no checkbox for it, since right-clicking a slot hides one on the model.
 - An enchant is ticked when the listed item itself has it (`ScanEnchants`), and never counted in the
   progress. Its icon is the game's
   own (item or spell), the same for most spells; icons picked by effect were tried and disliked.
-- The main lists' rows are compact (`TomzopoToolsDB.compactLists`, on by default): one line, with a short source, so
-  a full gear list fits without scrolling. Off, they have two lines and scroll. `ns.RowHeight` gives the height. A slot's page always has two lines.
+- The main lists' rows are compact, each tab with a setting of its own (`TomzopoToolsGearDB.compactGear` and
+  `TomzopoToolsConsumablesDB.compactConsumes`, on by default): one line, so a full gear list fits without scrolling. Off, they have
+  two lines and scroll. `list:RowHeight()` gives the height. A slot's page always has two lines.
+- In the full window, rows have a source column (`AddSourceColumn` and `SplitSource` in Widgets.lua): an icon for the kind, and who.
+- What a consumable does is the game's own description of its spell (`ns.ItemEffect`), so it's in the player's language and not in
+  the data. Until it loads, and where another pick covers some of the stats, it's the stats, the covered ones in grey.
 - A row in the item list turns green once the item and its enchant, if it has one, are both ticked.
 - `better` in build_data.rs swaps Boots - Minor Speed for Boots - Speed in every list.
 - Consumables: a slot is a set that replaces one another (WowSims' `groupName`, or its one flask, food and so on).
@@ -101,6 +106,8 @@ Four addons in one repo and one download. The modules need the core and never ea
   Tier 1, Pre-Raid and tier sets don't change them for now. Across slots, a stat elixirs and
   scrolls share counts once, at the larger amount (`ns.Overlap`). Rows are green with enough in the bags, yellow
   if some is in the bank, red if short. Nothing is remembered once used up.
+- db.json has sources for gear only. Consumables' come from the files WowSims builds it from (`Sources` in consumables.rs): its
+  AllTheThings, Questie and AtlasLoot extracts, and its spells' reagents for recipes. About 17 have none.
 - WowSims' holiday and ungrouped miscellaneous items are left out.
 - "Collected" covers equipped, bags and bank, and stays on after an item leaves.
 - `mode` is `"float"` (full window) or `"beside"` (next to the character sheet, own class
@@ -171,8 +178,10 @@ made-up lists. Leave that code in.
   dressing room in view there's no list, so they open beside it, like one of the game's dropdown menus.
   A hand-drawn box with red buttons, and options nested in the list, were disliked. Keep the crosses, grey icons and row colours:
   a list without crosses was tried and disliked.
-- Consumables has the same look: two `SidePane`s under the brown divider, headings over the sections, and a slot opens to a
-  page in place of its own column (`DrawPage` in its UI.lua), with an arrow back. It used to open in the list, with a plus and minus.
+- Consumables has the same look: the picks on the left, and a slot opens to a page in their place
+  (`DrawPage` in its UI.lua), with an arrow back. In the full window the
+  shopping list is on the right (`ns.ShoppingList`): what's missing and where to get it, then what to take from the bank. One full-width
+  list was too long and messy, and the picks without section headings were missed. Main lists' headings are slim (`line.slim`) to save room. It used to open in the list, with a plus and minus.
 - Rows of the list and the alternatives are buttons (`MakeRowButton` in Widgets.lua) with the art of the lists in the game's options:
   they light up under the mouse and give when pressed.
   An opened slot has sections: In use, Alternatives and Enchant, the last two ending in a button to add one. Adding enchants isn't built: it's greyed out. The main list has none. "Show on model" is an icon and a tickbox at the top,
@@ -246,7 +255,7 @@ In this order; the README has the details. Only the user does the first three.
 ### 3. Ideas, not started
 
 Gear:
-- Add or swap a slot's enchant: the button is there, greyed out.
+- Improve the page a slot opens to: a new header, better info on each item, and choosing the enchant (the button is there, greyed out).
 - BiS markers on the real gear slots of the character sheet.
 - Custom lists, made by the player, with import and export.
 - Ranked alternatives, for any spec, showing how each compares with the BiS item. The tools have to work out the rankings first.
@@ -259,6 +268,7 @@ Gear:
 Consumables:
 - Lists for each raid, with cheaper alternatives where a raid allows it, and what it calls for,
   such as protection potions.
+- Pop the shopping list out into a small window of its own, which can also attach to the auction house window.
 
 Export:
 - Copy the whole character, with race and professions, as text for the site's Addon Import. WowSimsExporter does this already.

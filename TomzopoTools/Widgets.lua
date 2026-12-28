@@ -2,14 +2,10 @@
 local _, ns = ...
 
 ns.CHECK, ns.CROSS = "Interface\\RaidFrame\\ReadyCheck-Ready", "Interface\\RaidFrame\\ReadyCheck-NotReady"
-ns.ROW_H, ns.TALL_ROW_H = 28, 36 -- a row with one line of text, and with two
+ns.ROW_H, ns.TALL_ROW_H, ns.HEADING_H = 28, 36, 20 -- a row with one line of text, one with two, and a slim heading
 ns.EDGE = 3 -- from the window's edge to the panes: its border covers the join
 ns.ROW_INSET = 1.25 -- the border's line runs just inside its texture and cuts the corners, so icons sit this far in
 local INSET = ns.ROW_INSET
-
--- The main lists' rows, which the player can have with one line of text or two. A slot's page always has two.
-function ns.Compact() return TomzopoToolsDB.compactLists end
-function ns.RowHeight() return ns.Compact() and ns.ROW_H or ns.TALL_ROW_H end
 
 function ns.HasAtlas(name) return C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(name) ~= nil end
 function ns.ClassName(c) return LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[c] or c end
@@ -74,7 +70,7 @@ end
 local TEXT_X, TEXT_GAP = 10, 10 -- from the icon to the text, and between the two on one line
 -- An icon with a tick or cross, and a name and a source: on two lines, or in a compact row on one, with the source at the right.
 -- row:EndText(x) says how far from the right the text ends. The list it's in calls row:Place and row:Fit.
--- row.columns: a module has placed the text itself, until it calls row:PlaceText.
+-- row.columns: the text is in columns (ns.AddSourceColumn), until row:PlaceText is called.
 function ns.CreateRow(parent)
   local r = CreateFrame("Button", nil, parent)
   r.tint = r:CreateTexture(nil, "BACKGROUND")
@@ -100,11 +96,11 @@ function ns.CreateRow(parent)
     if not self.compact then self.name:SetPoint("RIGHT", -x, 0) end
     self.source:SetPoint("RIGHT", -x, 0)
   end
-  function r:Place(i, height, compact)
+  function r:Place(y, height, compact)
     self.compact = compact
     self:SetHeight(height)
     self:ClearAllPoints()
-    self:SetPoint("TOPLEFT", 0, -(i - 1) * height)
+    self:SetPoint("TOPLEFT", 0, -y)
     self:SetPoint("RIGHT")
     self:PlaceText()
   end
@@ -141,15 +137,86 @@ function ns.CreateRow(parent)
   return r
 end
 
+---------------------------------------------------------------- where things come from
+local PROFESSION_ICON = {
+  Alchemy = "Trade_Alchemy", Blacksmithing = "Trade_BlackSmithing", Enchanting = "Trade_Engraving", Engineering = "Trade_Engineering",
+  Leatherworking = "INV_Misc_ArmorKit_17", Tailoring = "Trade_Tailoring", Cooking = "INV_Misc_Food_15",
+}
+-- Splits the first of an item's sources, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge", into
+-- who (with +1 for the others), place, kind ("Vendor") and an icon. The tooltip has all of it.
+function ns.SplitSource(src)
+  local first, rest = src:match("^([^;]+)(.*)$")
+  local _, more = rest:gsub(";", "")
+  more = more + (tonumber(src:match("%(%+(%d+) more%)$")) or 0)
+  local kind, who = first:match("^(%a+): (.+)$")
+  if kind ~= "Vendor" and kind ~= "Quest" and kind ~= "Crafted" and kind ~= "Conjured" then kind, who = nil, first end
+  local place
+  if kind ~= "Quest" and who:find(", ") then who, place = who:match("^(.*), ([^,]+)$") end -- a quest's name can have a comma
+  local icon = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8" -- a skull, for bosses
+  if kind == "Vendor" then icon = "Interface\\GossipFrame\\VendorGossipIcon"
+  elseif kind == "Quest" then icon = "Interface\\GossipFrame\\AvailableQuestIcon"
+  elseif kind == "Crafted" then icon = "Interface\\Icons\\" .. (PROFESSION_ICON[who] or "Trade_BlackSmithing")
+  elseif kind == "Conjured" then icon = "Interface\\Icons\\ClassIcon_" .. who
+  elseif who == "World Drop" then icon = "Interface\\Buttons\\UI-GroupLoot-Dice-Up"
+  elseif who == "PvP reward" then icon = "Interface\\Minimap\\Tracking\\BattleMaster"
+  elseif who:find("%(%a+%)$") then icon = "Interface\\Icons\\INV_Shirt_GuildTabard_01" end -- a reputation
+  if kind == "Crafted" then kind = nil end -- the profession says it
+  return more > 0 and who .. " +" .. more or who, place, kind, icon
+end
+
+-- Gives a row a column with an icon and who it's from, starting x from the left and ending stop from the right.
+-- Compact rows have just that; the others have where, or what kind of source it is, under it.
+function ns.AddSourceColumn(r, x, stop)
+  r.sourceIcon = r:CreateTexture(nil, "ARTWORK")
+  r.sourceIcon:SetSize(16, 16)
+  r.sourceIcon:SetPoint("LEFT", x, 0)
+  r.place = r:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  r.place:SetJustifyH("LEFT")
+  r.place:SetWordWrap(false)
+  r.place:SetPoint("BOTTOMLEFT", r, "LEFT", x + 22, -12) -- level with the foot of the item's icon
+  r.place:SetPoint("RIGHT", -stop, 0)
+  -- src: "" leaves the text that's there, without an icon. The name gets nameWidth.
+  function r:ShowSource(src, nameWidth)
+    local who, place, kind, icon
+    if src ~= "" then who, place, kind, icon = ns.SplitSource(src) end
+    self.columns = true
+    self.source:SetText(who or self.source:GetText())
+    self.place:SetText(place or kind or "")
+    self.name:ClearAllPoints()
+    self.name:SetPoint("LEFT", self.border, "RIGHT", 10, 0)
+    self.name:SetWidth(nameWidth)
+    self.source:ClearAllPoints()
+    self.source:SetJustifyH("LEFT")
+    self.source:SetAlpha(1)
+    if self.compact or not (place or kind) then self.source:SetPoint("LEFT", x + 22, 0)
+    else self.source:SetPoint("TOPLEFT", self, "LEFT", x + 22, 12) end
+    self.source:SetPoint("RIGHT", -stop, 0)
+    if icon then
+      self.sourceIcon:SetTexture(icon)
+      if icon:find("\\Icons\\") then self.sourceIcon:SetTexCoord(0.07, 0.93, 0.07, 0.93) else self.sourceIcon:SetTexCoord(0, 1, 0, 1) end
+    end
+    self.sourceIcon:SetShown(icon ~= nil)
+    self.place:SetShown(not self.compact)
+  end
+  -- Back to the name and source on one or two lines.
+  function r:HideSource()
+    if self.columns then self:PlaceText() end
+    self.sourceIcon:Hide()
+    self.place:Hide()
+  end
+end
+
 -- A scrolling column of rows: list:SetLines({ line, ... }). create(parent) makes a row, fill(row, line) draws a line on it.
--- height: for rows of two lines that stay that high. Without it they follow the player's setting (ns.RowHeight).
-function ns.CreateRowList(parent, create, fill, height)
+-- compact: a function that says whether the rows have one line, for a list with a setting for it. Without it they have two.
+-- list:RowHeight() is how high they are now. A line with slim is a heading, and lower.
+function ns.CreateRowList(parent, create, fill, compact)
   local s = CreateFrame("ScrollFrame", nil, parent)
   s.child = CreateFrame("Frame", nil, s)
   s.child:SetSize(10, 10)
   s:SetScrollChild(s.child)
   s:SetScript("OnSizeChanged", function(_, w) if w and w > 0 then s.child:SetWidth(w) end end)
   s.rows = {}
+  function s:RowHeight() return compact and compact() and ns.ROW_H or ns.TALL_ROW_H end
   local function Limit() return math.max(0, (s.child:GetHeight() or 0) - (s:GetHeight() or 0)) end
   local ok, bar = pcall(CreateFrame, "EventFrame", nil, parent, "MinimalScrollBar")
   if ok and ScrollUtil and ScrollUtil.InitScrollFrameWithScrollBar then
@@ -162,20 +229,28 @@ function ns.CreateRowList(parent, create, fill, height)
   end
   s:EnableMouseWheel(true)
   s:SetScript("OnMouseWheel", function(_, delta)
-    s:SetVerticalScroll(math.min(Limit(), math.max(0, (s:GetVerticalScroll() or 0) - delta * (height or ns.RowHeight()) * 2)))
+    s:SetVerticalScroll(math.min(Limit(), math.max(0, (s:GetVerticalScroll() or 0) - delta * s:RowHeight() * 2)))
   end)
+  function s:LinesHeight(lines)
+    local y = 0
+    for _, line in ipairs(lines) do y = y + (line.slim and ns.HEADING_H or self:RowHeight()) end
+    return y
+  end
   function s:SetLines(lines)
-    local rowHeight, compact = height or ns.RowHeight(), not height and ns.Compact()
+    local rowHeight, y = self:RowHeight(), 0
+    local short = rowHeight == ns.ROW_H
     for i, line in ipairs(lines) do
       local r = self.rows[i]
       if not r then
         r = create(self.child)
         self.rows[i] = r
       end
-      if r.height ~= rowHeight then -- new, or the setting changed
-        r.height = rowHeight
-        r:Place(i, rowHeight, compact)
+      local tall = line.slim and ns.HEADING_H or rowHeight
+      if r.y ~= y or r.height ~= tall or r.compact ~= short then -- new, or something above it or the setting changed
+        r.y, r.height = y, tall
+        r:Place(y, tall, short)
       end
+      y = y + tall
       fill(r, line)
       r:Fit()
     end
@@ -183,7 +258,7 @@ function ns.CreateRowList(parent, create, fill, height)
       self.rows[i].entry = nil
       self.rows[i]:Hide()
     end
-    self.child:SetHeight(math.max(1, #lines * rowHeight))
+    self.child:SetHeight(math.max(1, y))
     if (self:GetVerticalScroll() or 0) > Limit() then self:SetVerticalScroll(Limit()) end
   end
   return s
@@ -373,7 +448,9 @@ function ns.AddButton(parent)
   b.art:SetAllPoints()
   local function Draw(state)
     if not b.onClick then state = "disabled" end
-    if ns.HasAtlas("common-button-tertiary-" .. state) then b.art:SetAtlas("common-button-tertiary-" .. state)
+    if ns.HasAtlas("common-button-tertiary-" .. state) then
+      b.art:SetAtlas("common-button-tertiary-" .. state)
+      if b.art.SetTextureSliceMargins then b.art:SetTextureSliceMargins(12, 12, 12, 12) end -- so wide ones aren't stretched
     else b.art:SetColorTexture(1, 1, 1, state == "hover" and 0.15 or 0.08) end
   end
   local plus = b:CreateTexture(nil, "ARTWORK")

@@ -140,7 +140,8 @@ end
 local function CreateAdvanced(dev)
   local advanced = CreateFrame("Frame", nil, dev)
   advanced.checks, advanced.resets = {}, {}
-  ns.ListSettings(function() end, function(db, key, name, tooltip, onChange)
+  local function Skip() end -- no pages or headings here
+  ns.ListSettings(Skip, Skip, function(db, key, name, tooltip, onChange)
     local check = Check(advanced, name, function(on)
       db[key] = on
       onChange()
@@ -171,14 +172,14 @@ local function CreateAdvanced(dev)
     self.undo:SetEnabled(TomzopoToolsCharDB.devBackup ~= nil)
   end
   function advanced:Arrange(wide)
-    local columns, width = wide and 3 or 2, wide and 252 or 188
+    local columns, width = wide and 4 or 2, wide and 239 or 188
     for i, check in ipairs(self.checks) do
       check:ClearAllPoints()
       check:SetPoint("TOPLEFT", (i - 1) % columns * width - 3, -math.floor((i - 1) / columns) * 22)
       check.label:SetWidth(width - 28)
     end
     local top = math.ceil(#self.checks / columns) * 22 + 5
-    columns, width = wide and 4 or 2, wide and 189 or 188
+    width = wide and 238 or 188
     for i, b in ipairs(self.resets) do
       b:ClearAllPoints()
       b:SetPoint("TOPLEFT", (i - 1) % columns * (width + 1), -top - math.floor((i - 1) / columns) * 26)

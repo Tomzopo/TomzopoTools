@@ -36,7 +36,7 @@ dev.toggle.__s.OnClick(dev.toggle); assert(not adv:IsShown() and TomzopoToolsDB.
 dev.toggle.__s.OnClick(dev.toggle); core.Docked=docked
 -- its switches are the settings page's, and do the same
 local n,switch=0,{}; for k in pairs(options) do if k~="registered" then n=n+1 end end
-for _,c in ipairs(adv.checks) do switch[c.key]=c; assert(options["TomzopoTools_"..c.key].db==c.db) end; assert(#adv.checks==n and n>=5)
+for _,c in ipairs(adv.checks) do switch[c.key]=c; assert(option(c.key).db==c.db) end; assert(#adv.checks==n and n>=5)
 adv:Update(); local mini=switch.minimap; assert(mini:GetChecked()==TomzopoToolsDB.minimap)
 for _,on in ipairs({false,true}) do mini:SetChecked(on); mini.__s.OnClick(mini); assert(TomzopoToolsDB.minimap==on and TomzopoToolsMinimapButton:IsShown()==on) end
 -- resets: each asks first, takes only its own part and can be undone

@@ -18,7 +18,7 @@ ns.selected = {} -- class, spec and version, the last two from ns.Classes. Only 
 --                    for the player's changes to lists, or "collected"
 -- and any of these functions, called when there's something to do:
 --   Init()                          saved data has loaded
---   Settings(Header, Check)         adds to the settings page
+--   Settings(Header, Check)         fills its own page of settings, under the core's. Keep them in its own saved data
 --   Scan()                          bags, bank or worn gear changed, even with the window closed
 --   Create(f)                       builds its part of the window, once
 --   Select()                        ns.selected changed
@@ -138,7 +138,7 @@ end
 local function InitDB()
   TomzopoToolsDB = TomzopoToolsDB or {}
   TomzopoToolsCharDB = TomzopoToolsCharDB or {}
-  for _, key in ipairs({ "dock", "sheetTab", "besideWindows", "minimap", "compactLists" }) do
+  for _, key in ipairs({ "dock", "sheetTab", "besideWindows", "minimap" }) do
     if TomzopoToolsDB[key] == nil then TomzopoToolsDB[key] = true end
   end
 end
@@ -153,6 +153,17 @@ local function QueueRefresh(scan)
     if needScan then needScan = false; ns.CallModules("Scan") end
     ns.Refresh()
   end)
+end
+
+-- The game's description of a spell, or "" until it has loaded, which redraws.
+local describing = {}
+function ns.SpellText(id)
+  local text = C_Spell and C_Spell.GetSpellDescription and C_Spell.GetSpellDescription(id) or ""
+  if text == "" and not describing[id] and Spell and Spell.CreateFromSpellID then
+    describing[id] = true
+    Spell:CreateFromSpellID(id):ContinueOnSpellLoad(function() QueueRefresh(false) end)
+  end
+  return text
 end
 
 local ev = CreateFrame("Frame")
