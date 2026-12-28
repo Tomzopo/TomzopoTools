@@ -1,7 +1,7 @@
 local _, ns = ...
 
 local CLASS_ORDER = { "DRUID", "HUNTER", "MAGE", "PALADIN", "PRIEST", "ROGUE", "SHAMAN", "WARLOCK", "WARRIOR" }
-local FULL_W, FULL_H, BESIDE_W, BESIDE_MIN_H = 880, 588, 410, 464
+local FULL_W, FULL_H, BESIDE_W, BESIDE_MIN_H = 980, 588, 410, 464
 local TOP, FOOT = 90, 24 -- heights of the header, and on the sheet the footer, around the tabs' own parts
 ns.TOP, ns.FOOT, ns.BESIDE_W = TOP, FOOT, BESIDE_W
 

@@ -9,7 +9,7 @@ assert(f:IsShown() and f.specDropdown.__text:find("Balance") and f.classDropdown
 assert(f.progress.text.__text=="0 / 16 collected", f.progress.text.__text)
 -- the bar's colour goes by how much is there, and is green only when it's all of it
 do local seen={}; for i=0,16 do core.SetProgress(i,16,""); assert(f.progress.fill:IsShown()==(i>0) and f.progress.flare:IsShown()==(i>0 and i<16))
-    if i>0 then local fill=f.progress.fill; assert(math.abs(fill.__w-248*i/16)<0.01 and 5+fill.__w<=f.progress.__w-5 and fill.__coords[2]==i/32 and f.progress.flare.__w<=fill.__w,"the fill doesn't fit the bar") end; seen[i]=f.progress.fill.__color end
+    if i>0 then local fill=f.progress.fill; assert(math.abs(fill.__w-448*i/16)<0.01 and 5+fill.__w<=f.progress.__w-5 and fill.__coords[2]==i/32 and f.progress.flare.__w<=fill.__w,"the fill doesn't fit the bar") end; seen[i]=f.progress.fill.__color end
   assert(seen[0]==seen[5] and seen[5]~=seen[6] and seen[6]==seen[10] and seen[10]~=seen[11] and seen[11]==seen[15] and seen[15]~=seen[16] and seen[16]~=seen[0])
   core.SetProgress(0,0,""); assert(not f.progress.fill:IsShown() and f.progress.fill.__color==seen[0]); ns.Refresh() end
 assert(#tried==15, "ranged hidden, got "..#tried)
@@ -125,7 +125,12 @@ f.flyout.back.__s.OnClick(); assert(open(false) and not h.open:IsShown())
 r1.__s.OnClick(r1,"LeftButton"); opts()[1].__s.OnClick(opts()[1],"LeftButton"); assert(open(false) and r1.entry.id==first,"the item in use just goes back")
 r1.__s.OnClick(r1,"LeftButton"); local s5=sl(5); s5.__s.OnClick(s5,"LeftButton"); assert(open(true) and opts()[1].entry.slot==5,"didn't move to the other slot"); s5.__s.OnClick(s5,"LeftButton"); assert(open(false))
 r1.__s.OnClick(r1,"LeftButton"); opts()[2].__s.OnClick(opts()[2],"LeftButton"); assert(r1.entry.id==alt and open(false)); r1.__s.OnClick(r1,"LeftButton"); f.flyout.reset.__s.OnClick(); assert(r1.entry.id==first)
--- every slot's row ends with its enchant
+-- every slot's row ends with its enchant, with a short text in the full window
+do local c,en=r1.enchant,r1.entry.enchant; local was=en[1]; local function text(s) en[1]=s; ns.Refresh(); assert(c.effect:IsShown()); return c.effect.__text..(c.effect2:IsShown() and "|"..c.effect2.__text or "") end
+ assert(text("+9 Agility")=="+9 Agility"); assert(text("+1% Critical Strike Chance")=="+1% Crit"); assert(text("+8 Healing and Spell Damage")=="+8 Heal & Damage"); assert(text("+5 All Resistances")=="+5 All Resist")
+ assert(text("Scope (+7 Damage)")=="+7 Damage"); assert(text("Thorium Spike (20-30)")=="Thorium Spike"); assert(text("+6 Spell Power and +40 Armor")=="+6 SP, +40 Armor"); assert(text("+4 Defense and +10 Stamina")=="+4 Def, +10 Sta")
+ setOption("compactLists",false); assert(text("+6 Spell Power and +40 Armor")=="+6 Spell Power|+40 Armor"); assert(text("Crusader")=="Crusader"); setOption("compactLists",true); en[1]=was
+ for slot,all in pairs(ns.Enchants) do for _,x in pairs(all) do local t=text(x[1]); assert(#t<=17,t) end end; en[1]=was; ns.Refresh() end
 assert(r1.enchant:IsShown() and r1.enchant.icon.__tex==(r1.entry.enchant.item or "spell"..r1.entry.enchant.spell))
 r1.enchant.GetParent=function() return r1 end; r1.enchant.__s.OnEnter(r1.enchant); assert(r1.arrowButton.glow:IsShown()); r1.enchant.__s.OnLeave(r1.enchant); assert(not r1.arrowButton.glow:IsShown())
 -- enchants: ticked while on the item, worn or in the bags; kept while it's out of sight; dropped when replaced
@@ -200,7 +205,7 @@ assert(f.specDropdown:IsShown() and not f.classDropdown:IsShown() and not f.list
 assert(TomzopoToolsCharDB.sheet.class=="DRUID" and TomzopoToolsCharDB.last.class=="MAGE","sheet must use own class")
 pickSpec(2); local n2=0; versions(function(name,isSel,pick) n2=n2+1; pick(); assert(isSel()) end); assert(n2==2)
 f.viewButton.__s.OnClick(); assert(f.list:IsShown() and not f.left:IsShown() and f.edges:IsShown() and not f.edges.divider:IsShown()); 
-do local r=f.rows.rows[1]; assert(not r.columns and not r.sourceIcon:IsShown() and not r.place:IsShown() and r.textEnd==(r.entry.enchant and 68 or 38),"columns on the sheet")
+do local r=f.rows.rows[1]; assert(not r.columns and not r.sourceIcon:IsShown() and not r.place:IsShown() and not (r.enchant:IsShown() and r.enchant.effect:IsShown()) and r.textEnd==(r.entry.enchant and 68 or 38),"columns on the sheet")
  -- there the name comes first: the source goes without room for it, and a name too long is cut
  local name=r.name.__text; r.__w=400; local room=400-38-r.textEnd; r.name.__text="x"; r:Fit(); assert(r.name.__w==0 and r.source.__alpha==1)
  r.name.__text=("x"):rep(math.floor(room/6)); r:Fit(); assert(r.name.__w==0 and r.source.__alpha==0); r.name.__text=("x"):rep(90); r:Fit(); assert(r.name.__w==room); r.name.__text=name; r.__w=nil
@@ -211,7 +216,7 @@ do local s for _,x in ipairs(frames) do if x.empty and x.entry and x.entry.slot=
  assert(f.flyout:IsShown() and f.flyout.close:IsShown() and not f.flyout.back:IsShown() and f.flyout.__pt[2]==f.left,"no menu beside the dressing room"); f.flyout.close.__s.OnClick(); assert(not f.flyout:IsShown()) end
 tab.__up(tab,"LeftButton",true); assert(not f:IsShown() and tab.__checked==false)
 tab.__up(tab,"LeftButton",true); assert(f:IsShown())
-tab.__up(tab,"RightButton",true); menu["Open the full window"](); assert(f.__w==880); f:Hide(); tab.__up(tab,"LeftButton",true); assert(f.__w==410)
+tab.__up(tab,"RightButton",true); menu["Open the full window"](); assert(f.__w==980); f:Hide(); tab.__up(tab,"LeftButton",true); assert(f.__w==410)
 ClassCodexPanel:Show(); flush(); assert(f.__pt[4]==304,"not moved past Class Codex"); ClassCodexPanel:Hide(); flush(); assert(f.__pt[4]==44)
 sheet(false); assert(not f:IsShown()); sheet(true); assert(f:IsShown())
 tab.__up(tab,"LeftButton",true); sheet(false); sheet(true); assert(not f:IsShown(),"closed panel came back"); tab.__up(tab,"LeftButton",true)
@@ -221,7 +226,7 @@ tab.__up(tab,"LeftButton",true); tab.__up(tab,"LeftButton",true); assert(f:IsSho
 assert(f.budget.__pt[2]==f.specDropdown and 68+f.specDropdown.__w+4+f.budget.__w<=410-10-104,"budget under the view button")
 assert(f.rep.__pt[2]==f.dropdown and 68+f.dropdown.__w+6+f.rep.__w<=410-10-22-4-22,"reputation under the icons"); assert(f.rep.__text=="Alterac")
 UnitClass=druid; TomzopoToolsCharDB.sheet=kept; tab.__up(tab,"LeftButton",true); tab.__up(tab,"LeftButton",true)
-TomzopoTools_Toggle(); assert(f:IsShown() and f.__w==880 and f.list:IsShown() and f.left:IsShown() and f.classDropdown:IsShown() and f.classDropdown.__text:find("MAGE")); sheet(false); assert(f:IsShown(),"floating window closed with sheet")
+TomzopoTools_Toggle(); assert(f:IsShown() and f.__w==980 and f.list:IsShown() and f.left:IsShown() and f.classDropdown:IsShown() and f.classDropdown.__text:find("MAGE")); sheet(false); assert(f:IsShown(),"floating window closed with sheet")
 TomzopoTools_Toggle(); assert(not f:IsShown())
 assert(f.settings and f.export.icon.__tex:find("Export"))
 ---- with the game's art, which the rest of these checks do without: the model's buttons, and the pieces of the panes
@@ -262,7 +267,7 @@ close("right"); sheet(false); sheet(true); assert(f:IsShown(),"stayed off")
 -- the button beside the cross: the full window on the same spec, version and list. Without room for both, the sheet closes
 do local db=TomzopoToolsCharDB; local before=db.last; db.last={class="MAGE"}; pickSpec(1); assert(f.expand:IsShown()); local spec=db.sheet.spec; TomzopoToolsGearCharDB.list.sheet="PreBiS"; TomzopoToolsGearCharDB.list.last="BiS"
  CharacterFrame.GetName=function() return "CharacterFrame" end; CharacterFrame.__r=1300; panels.left=CharacterFrame; CharacterFrame.__s.OnHide=eye.__s.OnHide
- f.expand.__s.OnClick(f.expand); flush(); assert(f:IsShown() and f.__w==880 and not f.expand:IsShown() and not CharacterFrame:IsShown(),"didn't expand")
+ f.expand.__s.OnClick(f.expand); flush(); assert(f:IsShown() and f.__w==980 and not f.expand:IsShown() and not CharacterFrame:IsShown(),"didn't expand")
  assert(db.last.class=="DRUID" and db.last.spec==spec and db.last~=db.sheet and curList()==2 and TomzopoToolsDB.dock,"not the same list")
  CharacterFrame.__s.OnHide=nil; CharacterFrame.__r=nil; db.last=before; TomzopoToolsGearCharDB.list.last="BiS"; TomzopoToolsGearCharDB.list.sheet="BiS"; TomzopoTools_Toggle() end
 sheet(true); sheet(false)
@@ -275,7 +280,7 @@ sheet(true); assert(f:IsShown() and f.__w==410 and tab:IsShown())
 setOption("sheetTab",false); assert(not tab:IsShown() and not f:IsShown()); sheet(false); sheet(true); assert(not f:IsShown() and not tab:IsShown(),"sheet used with the tab off")
 setOption("sheetTab",true); flush(); assert(tab:IsShown() and f:IsShown())
 setOption("dock",false); assert(not f:IsShown() and tab:IsShown()); sheet(false); sheet(true); assert(not f:IsShown()); setOption("dock",true); flush(); assert(f:IsShown()); sheet(false)
-SlashCmdList.TOMZOPOTOOLS(""); assert(f:IsShown() and f.__w==880); setOption("sheetTab",false); assert(f:IsShown(),"full window closed with the tab"); setOption("sheetTab",true)
+SlashCmdList.TOMZOPOTOOLS(""); assert(f:IsShown() and f.__w==980); setOption("sheetTab",false); assert(f:IsShown(),"full window closed with the tab"); setOption("sheetTab",true)
 optionsPage=nil; f.settings.__s.OnEnter(f.settings); f.settings.__s.OnMouseDown(f.settings); f.settings.__s.OnMouseUp(f.settings); f.settings.__s.OnClick(f.settings); f.settings.__s.OnLeave(f.settings); assert(optionsPage=="Tomzopo Tools" and f:IsShown())
 TomzopoTools_Toggle(); assert(not f:IsShown())
 ---- minimap button: on by default, opens and closes the full window, drags round the edge, and has a setting
@@ -284,7 +289,7 @@ local function enterWorld() for _,x in ipairs(frames) do if x.__ev and x.__ev.PL
 enterWorld(); local mini=TomzopoToolsMinimapButton; assert(mini:IsShown() and mini.__parent==Minimap)
 local function near(x,y) local p=mini.__pt; return p[2]==Minimap and math.abs(p[4]-x)<0.01 and math.abs(p[5]-y)<0.01 end
 mini.__s.OnEnter(mini); mini.__s.OnLeave(mini)
-mini.__s.OnClick(mini,"LeftButton"); assert(f:IsShown() and f.__w==880); mini.__s.OnClick(mini,"LeftButton"); assert(not f:IsShown())
+mini.__s.OnClick(mini,"LeftButton"); assert(f:IsShown() and f.__w==980); mini.__s.OnClick(mini,"LeftButton"); assert(not f:IsShown())
 optionsPage=nil; mini.__s.OnClick(mini,"RightButton"); assert(optionsPage=="Tomzopo Tools" and not f:IsShown())
 mini.__s.OnDragStart(mini); mouse={1000,900}; mini.__s.OnUpdate(mini); assert(near(0,100) and TomzopoToolsDB.minimapAngle==90)
 mouse={700,800}; mini.__s.OnUpdate(mini); mini.__s.OnDragStop(mini); assert(near(-100,0) and not mini.__s.OnUpdate,"still follows the cursor")

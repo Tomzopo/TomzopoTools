@@ -156,8 +156,8 @@ made-up lists. Leave that code in.
 - Class and spec are dropdowns with icons, not icon rows or side tabs. The lists (Tier 1, Pre-Raid) are
   a dropdown left of the version (`ListLabel` in Gear's UI.lua picks the icons); bottom tabs and icon side tabs were replaced.
 - Don't open the wardrobe inside the character sheet: tried in 0.5.0, disliked, removed.
-- Slot icons in the item list were tried and disliked; so was the enchant as text, in the
-  row and in a box of its own beside it. Each row has its enchant's icon, ticked when the item has it. In the full window a row is one box with
+- Slot icons in the item list were tried and disliked; so was the enchant as text in
+  a box of its own beside the row. Each row has its enchant's icon, ticked when the item has it, and in the full window a short text (`ShortEffect`). In the full window a row is one box with
   columns: item, source, enchant, arrow (`FillSource` in Gear's UI.lua). The source has an icon for its kind in place of "Vendor:" and such.
 - Export and Settings are two small grey icons at the top right of the header. Export goes straight to the list's link, without
   a menu; worn gear has the same icon at the same place on the character sheet. A gear in the title bar,

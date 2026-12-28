@@ -7,7 +7,9 @@ local PICK_W, PICK_H, PICK_ROWS = 300, core.TALL_ROW_H, 9 -- the picker: its wid
 local TIER_W, BUDGET_W = 88, 72 -- the tier and budget dropdowns
 local REP_W, REP_BESIDE_W = 138, 102 -- the reputation dropdown, and on the sheet, where its label is shorter
 local EDGE = core.EDGE
-local NAME_W, SOURCE_X = 195, 245 -- the item list's columns in the full window: the width of the names, and where the sources start
+-- the item list's columns in the full window: the width of the names, where the sources start, and from the right,
+-- where they end and where the enchants' text starts and ends
+local NAME_W, SOURCE_X, SOURCE_END, EFFECT_X, EFFECT_END = 185, 235, 166, 122, 36
 local SLOT_INSET = 2 -- like ROW_INSET, for the bigger slots
 
 local module = { id = "gear", name = "Gear", icon = "Interface\\Icons\\INV_Chest_Plate16", order = 1, credit = "Gear sets", Init = ns.InitDB, Scan = ns.ScanAll }
@@ -211,7 +213,6 @@ end
 local function CreateEnchant(row)
   local b = CreateFrame("Frame", nil, row)
   b:SetSize(24, 24)
-  b:SetPoint("RIGHT", -34, 0) -- left of the arrow
   b:SetScript("OnEnter", EnchantEnter)
   b:SetScript("OnLeave", function() GameTooltip:Hide(); row:Light(false) end)
   b:SetMouseClickEnabled(false)
@@ -224,7 +225,49 @@ local function CreateEnchant(row)
   b.border:SetAllPoints()
   b.border:SetVertexColor(0.5, 0.5, 0.5)
   b.mark = core.CornerMark(b, b.border)
+  -- what it does, in the full window: two lines for the few that do two things
+  b.effect = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  b.effect2 = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  for _, text in ipairs({ b.effect, b.effect2 }) do
+    text:SetJustifyH("LEFT")
+    text:SetWordWrap(false)
+    text:SetWidth(EFFECT_X - EFFECT_END)
+  end
+  b.effect2:SetPoint("BOTTOMLEFT", b, "BOTTOMRIGHT", 10, 0)
   return b
+end
+
+local SHORT_STAT = { ["Spell Power"] = "SP", Stamina = "Sta", Intellect = "Int", Spirit = "Spi", Defense = "Def" }
+-- An enchant's effect short enough for its column, and the second one if it has two. The tooltip has it in full.
+local function ShortEffect(effect, compact)
+  effect = effect:gsub("Critical Strike Chance", "Crit"):gsub("Healing and Spell Damage", "Heal & Damage"):gsub("Resistances?", "Resist")
+    :gsub("Weapon Damage", "Damage"):gsub("^Scope %((.+)%)$", "%1"):gsub(" %(.+%)$", "")
+  local first, second = effect:match("^(.+) and (%+.+)$")
+  if not first then return effect end
+  if not compact then return first, second end
+  local function Short(s) return (s:gsub("(%d+%%?) (.+)", function(n, stat) return n .. " " .. (SHORT_STAT[stat] or stat) end)) end
+  return Short(first) .. ", " .. Short(second)
+end
+
+local function FillEnchant(b, e, compact)
+  local columns = not core.Docked()
+  b:SetShown(e.enchant ~= nil)
+  b:SetPoint("RIGHT", columns and -EFFECT_X - 10 or -34, 0) -- left of its text, or of the arrow
+  b:SetHitRectInsets(0, columns and EFFECT_END - EFFECT_X - 10 or 0, 0, 0) -- the text has the tooltip too
+  if not e.enchant then return end
+  b.icon:SetTexture(EnchantIcon(e.enchant))
+  b.icon:SetDesaturated(not e.enchanted)
+  b.mark:SetTexture(e.enchanted and CHECK or CROSS)
+  local first, second = ShortEffect(e.enchant[1], compact)
+  b.effect:SetText(first)
+  b.effect2:SetText(second or "")
+  b.effect:SetShown(columns)
+  b.effect2:SetShown(columns and second ~= nil)
+  b.effect:ClearAllPoints()
+  if second then b.effect:SetPoint("TOPLEFT", b, "TOPRIGHT", 10, 0) else b.effect:SetPoint("LEFT", b, "RIGHT", 10, 0) end
+  for _, text in ipairs({ b.effect, b.effect2 }) do
+    if e.enchanted then text:SetTextColor(0.12, 0.9, 0.12) else text:SetTextColor(0.6, 0.6, 0.6) end
+  end
 end
 
 local function CreateRow(parent)
@@ -237,7 +280,7 @@ local function CreateRow(parent)
   r.place:SetJustifyH("LEFT")
   r.place:SetWordWrap(false)
   r.place:SetPoint("BOTTOMLEFT", r, "LEFT", SOURCE_X + 22, -12) -- level with the foot of the item's icon
-  r.place:SetPoint("RIGHT", -68, 0)
+  r.place:SetPoint("RIGHT", -SOURCE_END, 0)
   r.arrowButton = core.ArrowButton(r, "Next")
   r.arrowButton.texture:SetPoint("RIGHT", -5, 0)
   r:SetScript("OnClick", RowClick)
@@ -311,7 +354,7 @@ local function FillSource(r, id)
     r.source:SetAlpha(1)
     if r.compact or not (place or kind) then r.source:SetPoint("LEFT", SOURCE_X + 22, 0)
     else r.source:SetPoint("TOPLEFT", r, "LEFT", SOURCE_X + 22, 12) end
-    r.source:SetPoint("RIGHT", -68, 0)
+    r.source:SetPoint("RIGHT", -SOURCE_END, 0)
     if icon then
       r.sourceIcon:SetTexture(icon)
       if icon:find("\\Icons\\") then r.sourceIcon:SetTexCoord(0.07, 0.93, 0.07, 0.93) else r.sourceIcon:SetTexCoord(0, 1, 0, 1) end
@@ -330,12 +373,7 @@ local function FillRow(r, line)
   r.icon:SetDesaturated(not e.status)
   r.mark:SetShown(e.id ~= nil)
   r.mark:SetTexture(e.status and CHECK or CROSS)
-  r.enchant:SetShown(e.enchant ~= nil)
-  if e.enchant then
-    r.enchant.icon:SetTexture(EnchantIcon(e.enchant))
-    r.enchant.icon:SetDesaturated(not e.enchanted)
-    r.enchant.mark:SetTexture(e.enchanted and CHECK or CROSS)
-  end
+  FillEnchant(r.enchant, e, r.compact)
   if e.id and e.status and (not e.enchant or e.enchanted) then r.tint:SetColorTexture(0.1, 0.8, 0.2, 0.18) -- complete
   else r.tint:SetColorTexture(1, 1, 1, 0) end
   r:Show()
