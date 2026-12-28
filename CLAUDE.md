@@ -162,9 +162,12 @@ made-up lists. Leave that code in.
   dressing room in view there's no list, so they open beside it, like one of the game's dropdown menus.
   A hand-drawn box with red buttons, and options nested in the list, were disliked. Keep the crosses, grey icons and row colours:
   a list without crosses was tried and disliked.
+- Consumables has the same look: two `SidePane`s under the brown divider, headings over the sections, and a slot opens to a
+  page in place of its own column (`DrawPage` in its UI.lua), with an arrow back. It used to open in the list, with a plus and minus.
 - Rows of the list and the alternatives are buttons (`MakeRowButton` in Widgets.lua) with the art of the lists in the game's options:
   they light up under the mouse and give when pressed.
-  An opened slot has sections: In use, Alternatives and Enchant, the last two ending in a button to add one. Adding enchants isn't built: it's greyed out. The main list has none. "Show on model" is an icon and a tickbox at the top.
+  An opened slot has sections: In use, Alternatives and Enchant, the last two ending in a button to add one. Adding enchants isn't built: it's greyed out. The main list has none. "Show on model" is an icon and a tickbox at the top,
+  left out for items with no look: necks, rings, trinkets and relics (`ns.HasLook`).
 - The list's side looks like the right side of the character sheet (`SidePane`, `HeadingArt`), and meets the dressing
   room under the sheet's brown metal divider, which also runs along the top (`PaneEdges`); a thin grey line there was disliked, and adding an item like its New Set button (`AddButton`).
   The small yellow menu arrow was disliked; the square arrow button (`ArrowButton`) is used instead.

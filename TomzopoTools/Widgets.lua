@@ -3,6 +3,7 @@ local _, ns = ...
 
 ns.CHECK, ns.CROSS = "Interface\\RaidFrame\\ReadyCheck-Ready", "Interface\\RaidFrame\\ReadyCheck-NotReady"
 ns.ROW_H = 28
+ns.EDGE = 3 -- from the window's edge to the panes: its border covers the join
 ns.ROW_INSET = 1.25 -- the border's line runs just inside its texture and cuts the corners, so icons sit this far in
 local ROW_H, INSET = ns.ROW_H, ns.ROW_INSET
 
@@ -66,7 +67,7 @@ function ns.CornerMark(parent, icon)
   return mark
 end
 
--- An icon with a tick or cross, two lines of text, and a plus or minus (row.arrow) that shows on hover or while open.
+-- An icon with a tick or cross, and two lines of text. row:EndText(x) says how far from the right the text ends.
 -- height: for a list whose rows aren't the usual ROW_H.
 function ns.CreateRow(parent, i, height)
   height = height or ROW_H
@@ -76,54 +77,31 @@ function ns.CreateRow(parent, i, height)
   r:SetPoint("RIGHT")
   r.tint = r:CreateTexture(nil, "BACKGROUND")
   r.tint:SetAllPoints()
-  r.line = r:CreateTexture(nil, "BORDER") -- between slots
-  r.line:SetPoint("TOPLEFT")
-  r.line:SetPoint("TOPRIGHT")
-  r.line:SetHeight(1)
-  r.line:SetColorTexture(1, 1, 1, 0.08)
   r.icon = r:CreateTexture(nil, "ARTWORK")
   r.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+  r.icon:SetPoint("LEFT", 4 + INSET, 0)
+  r.icon:SetSize(24 - 2 * INSET, 24 - 2 * INSET)
   r.border = r:CreateTexture(nil, "OVERLAY")
   r.border:SetTexture("Interface\\Common\\WhiteIconFrame")
   r.border:SetPoint("TOPLEFT", r.icon, -INSET, INSET)
   r.border:SetPoint("BOTTOMRIGHT", r.icon, INSET, -INSET)
   r.mark = ns.CornerMark(r, r.border)
-  r.arrow = r:CreateTexture(nil, "OVERLAY")
-  r.arrow:SetSize(14, 14)
   r.name = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   r.name:SetPoint("TOPLEFT", r.border, "TOPRIGHT", 10, 0)
-  r.name:SetPoint("RIGHT", r.arrow, "LEFT", -4, 0)
   r.name:SetJustifyH("LEFT")
   r.name:SetWordWrap(false)
   r.source = r:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
   r.source:SetPoint("BOTTOMLEFT", r.border, "BOTTOMRIGHT", 10, 0)
-  r.source:SetPoint("RIGHT", r.arrow, "LEFT", -4, 0)
   r.source:SetJustifyH("LEFT")
   r.source:SetWordWrap(false)
-  r.hover = r:CreateTexture(nil, "HIGHLIGHT")
-  r.hover:SetAllPoints()
-  ns.ListHighlight(r.hover, "Hover")
-  r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-  r:SetScript("OnLeave", function()
-    GameTooltip:Hide()
-    if r.canExpand then r.arrow:SetShown(r.open) end
-  end)
-  return r
-end
-
--- nested: under the slot it belongs to.
-function ns.PlaceRowIcon(r, nested)
-  r.icon:ClearAllPoints()
-  r.icon:SetPoint("LEFT", (nested and 24 or 4) + INSET, 0)
-  r.icon:SetSize(24 - 2 * INSET, 24 - 2 * INSET)
-end
-
-function ns.SetRowOpen(r, canExpand, open)
-  r.canExpand, r.open = canExpand or false, open or false
-  r.arrow:SetShown(r.canExpand and (r.open or r:IsMouseOver()) or false)
-  if r.canExpand then
-    r.arrow:SetTexture(r.open and "Interface\\Buttons\\UI-MinusButton-Up" or "Interface\\Buttons\\UI-PlusButton-Up")
+  function r:EndText(x)
+    self.name:SetPoint("RIGHT", -x, 0)
+    self.source:SetPoint("RIGHT", -x, 0)
   end
+  r:EndText(18)
+  r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  return r
 end
 
 -- A scrolling column of rows: list:SetLines({ line, ... }). create(parent, i) makes a row, fill(row, line) draws a line on it.
@@ -180,8 +158,6 @@ end
 -- Call it after setting the row's scripts. row.selected: draw it as the one in use.
 -- row.still: it does nothing when clicked, so it doesn't light up.
 function ns.MakeRowButton(r)
-  r.hover:SetAlpha(0) -- it would be drawn over the icon and text
-  r.line:Hide()
   r.box = r:CreateTexture(nil, "BACKGROUND", nil, -1)
   r.box:SetPoint("TOPLEFT", 0, -1)
   r.box:SetPoint("BOTTOMRIGHT", 0, 1)
@@ -217,13 +193,34 @@ function ns.ArrowButton(parent, way)
   glow:SetAllPoints(a)
   glow:Hide()
   local arrow = { texture = a, glow = glow }
-  function arrow:Light(on) glow:SetShown(on) end
+  function arrow:Light(on) glow:SetShown(on and a:IsShown()) end
   function arrow:Press(down) a:SetTexture(art .. (down and "Down" or "Up")) end
   function arrow:SetShown(on)
     a:SetShown(on)
     if not on then glow:Hide() end
   end
   return arrow
+end
+
+-- The top of a page that has taken a list's place: an arrow and the page's name (back.title), both going back.
+function ns.BackButton(parent, onClick)
+  local b = CreateFrame("Button", nil, parent)
+  b:SetPoint("TOPLEFT", 10, -5)
+  b:SetPoint("RIGHT", -10, 0)
+  b:SetHeight(24)
+  local hover = b:CreateTexture(nil, "HIGHLIGHT")
+  hover:SetAllPoints()
+  ns.ListHighlight(hover, "Hover")
+  local arrow = ns.ArrowButton(b, "Prev")
+  arrow.texture:SetPoint("LEFT", 2, 0)
+  b.title = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  b.title:SetPoint("LEFT", 30, 0)
+  b:SetScript("OnEnter", function() arrow:Light(true) end)
+  b:SetScript("OnLeave", function() arrow:Light(false); arrow:Press(false) end)
+  b:SetScript("OnMouseDown", function() arrow:Press(true) end)
+  b:SetScript("OnMouseUp", function() arrow:Press(false) end)
+  b:SetScript("OnClick", onClick)
+  return b
 end
 
 ---------------------------------------------------------------- the character sheet's look

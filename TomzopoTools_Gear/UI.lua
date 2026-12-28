@@ -6,7 +6,7 @@ local CHECK, CROSS, ROW_INSET = core.CHECK, core.CROSS, core.ROW_INSET
 local PICK_W, PICK_H, PICK_ROWS = 300, 36, 9 -- the picker: its width beside the model, a row, and how many before it scrolls
 local TIER_W, BUDGET_W = 88, 72 -- the tier and budget dropdowns
 local REP_W, REP_BESIDE_W = 138, 102 -- the reputation dropdown, and on the sheet, where its label is shorter
-local EDGE = 3 -- from the window's edge to the panes: its border covers the join
+local EDGE = core.EDGE
 local SLOT_INSET = 2 -- like ROW_INSET, for the bigger slots
 
 local module = { id = "gear", name = "Gear", icon = "Interface\\Icons\\INV_Chest_Plate16", order = 1, credit = "Gear sets", Init = ns.InitDB, Scan = ns.ScanAll }
@@ -116,7 +116,9 @@ local function OpenMenu(owner, e)
   MenuUtil.CreateContextMenu(owner, function(_, root)
     root:CreateTitle(ns.SLOT_INFO[e.slot][2])
     if e.id then
-      root:CreateButton(hidden[e.slot] and "Show on model" or "Hide on model", function() ToggleOnModel(e.slot) end)
+      if ns.HasLook(e.id) then
+        root:CreateButton(hidden[e.slot] and "Show on model" or "Hide on model", function() ToggleOnModel(e.slot) end)
+      end
       if e.status ~= "owned" then
         if e.status then
           root:CreateButton("Mark as not collected", function() ns.SetManual(e.id, false); core.Refresh() end)
@@ -224,8 +226,7 @@ local function CreateRow(parent, i)
   r.enchant = CreateEnchant(r)
   r.arrowButton = core.ArrowButton(r, "Next")
   r.arrowButton.texture:SetPoint("RIGHT", -5, 0)
-  r.arrow:Hide() -- only marks where the text ends
-  r.arrow:SetPoint("RIGHT", -64, 0)
+  r:EndText(82) -- before the enchant
   r:SetScript("OnClick", RowClick)
   r:SetScript("OnReceiveDrag", ReceiveCursor)
   r:SetScript("OnEnter", RowEnter)
@@ -254,7 +255,6 @@ end
 local function FillRow(r, line)
   local e = line.entry
   r.entry = e
-  core.PlaceRowIcon(r)
   FillItem(r, e.id, e.suffix, e.custom and "Added by you" or "Source unknown")
   r.icon:SetDesaturated(not e.status)
   r.mark:SetShown(e.id ~= nil)
@@ -319,7 +319,7 @@ local function OptionEnter(self)
   if not e then return end
   if not self.alt then return ItemTooltip(self, e.id, e.status, "In use. Right-click for options.", e.suffix, e.enchant) end
   ItemTooltip(self, self.alt, ns.GetStatus(self.alt), "Click to use this instead.")
-  if f.left:IsShown() then Dress(true, e.slot, self.alt); self.previewing = true end
+  if f.left:IsShown() and ns.HasLook(self.alt) then Dress(true, e.slot, self.alt); self.previewing = true end
 end
 
 local function OptionLeave(self)
@@ -328,8 +328,6 @@ end
 
 local function CreateOption(parent, i)
   local r = core.CreateRow(parent, i, PICK_H)
-  r.arrow:Hide()
-  r.arrow:SetPoint("RIGHT", 0, 0)
   r.band = r:CreateTexture(nil, "BACKGROUND")
   r.band:SetAllPoints()
   core.HeadingArt(r.band)
@@ -367,7 +365,6 @@ local function FillOption(r, line)
     else r.add:Setup("Add another enchant", "Not available yet.") end
   end
   if not plain then return r:Show() end
-  core.PlaceRowIcon(r)
   local status
   if enchanted then
     status = enchanted.enchanted
@@ -394,20 +391,7 @@ local function CreateFlyout()
   p:EnableMouse(true)
   p.background = core.MenuBackground(p)
   p.title = p:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  p.back = CreateFrame("Button", nil, p) -- the slot's name goes back too
-  p.back:SetPoint("TOPLEFT", 10, -5)
-  p.back:SetPoint("RIGHT", -64, 0)
-  p.back:SetHeight(24)
-  local hover = p.back:CreateTexture(nil, "HIGHLIGHT")
-  hover:SetAllPoints()
-  core.ListHighlight(hover, "Hover")
-  local arrow = core.ArrowButton(p.back, "Prev")
-  arrow.texture:SetPoint("LEFT", 2, 0)
-  p.back:SetScript("OnEnter", function() arrow:Light(true) end)
-  p.back:SetScript("OnLeave", function() arrow:Light(false); arrow:Press(false) end)
-  p.back:SetScript("OnMouseDown", function() arrow:Press(true) end)
-  p.back:SetScript("OnMouseUp", function() arrow:Press(false) end)
-  p.back:SetScript("OnClick", function() CloseFlyout(); core.Refresh() end)
+  p.back = core.BackButton(p, function() CloseFlyout(); core.Refresh() end)
   p.close = CreateFrame("Button", nil, p, "UIPanelCloseButtonNoScripts")
   p.close:SetSize(18, 18)
   p.close:SetPoint("TOPRIGHT", -8, -7)
@@ -463,7 +447,8 @@ local function DrawFlyout()
   p.title:SetText(ns.SLOT_INFO[e.slot][2])
   p.show.box:SetChecked(not hidden[e.slot])
   p.reset.text:SetText(e.cosmetic and "Use what I'm wearing" or "Restore original item")
-  p.show:SetShown(e.id ~= nil and f.left:IsShown())
+  p.show:SetShown(e.id ~= nil and ns.HasLook(e.id) and f.left:IsShown())
+  p.back:SetPoint("RIGHT", p.show:IsShown() and -64 or -10, 0)
   p.reset:SetShown(e.custom and (e.cosmetic or set.items[e.slot] ~= nil) and true or false)
 
   local side, top, foot = pane and 12 or 8, 34, p.reset:IsShown() and 34 or 12
@@ -783,7 +768,7 @@ function module.Refresh()
       local _, quality = ns.ItemText(e.id)
       b.icon:SetTexture(C_Item.GetItemIconByID(e.id))
       b.icon:SetDesaturated(not e.status)
-      b.icon:SetAlpha(hidden[e.slot] and 0.45 or 1)
+      b.icon:SetAlpha(hidden[e.slot] and ns.HasLook(e.id) and 0.45 or 1)
       b.border:SetVertexColor(core.QualityColor(quality))
       b.mark:SetTexture(e.status and CHECK or CROSS)
     end
