@@ -34,7 +34,7 @@ Four addons in one repo and one download. The modules need the core and never ea
   and `UI.lua`.
 - `TomzopoTools_Export/` ("TZT: Export"): `Export.lua` (wowsims.com links, the worn gear and the player's spec; no UI) and
   `UI.lua` (its two buttons).
-- `TomzopoTools/Specs.lua`, and `Data.lua` in Gear and Consumables: **generated**. Change `tools/build_data.py` and rebuild instead.
+- `TomzopoTools/Specs.lua`, and each module's `Data.lua`: **generated**. Change `tools/build_data.py` and rebuild instead.
 - `tools/consumables.py`: the consumables part of the data: slots, WowSims' picks and their options.
 - `tools/build_icon.py`: draws `TomzopoTools_Export/Media/Export.tga`, since the game has no export icon.
 - `tools/test_addon.py`: loads the addons in Lua 5.1 against a fake WoW API: all together, then each module alone.
@@ -53,6 +53,9 @@ Four addons in one repo and one download. The modules need the core and never ea
 - Export gets the open list through the core: `core.GearSet` asks the module that has `GearSet`, which is Gear. Without
   one there's no button in the window. The one on the character sheet needs no other module.
 - For worn gear, `ns.PlayerSpec` is the talent tree with the most points; `GetSpecialization` is 1 for everybody on this client.
+- The worn gear's link has the talents too (`?i=gt`), as a digit each in the order of `ns.Talents`, from WowSims' trees. Race
+  and professions are only named in the box: on the site they share a category (`m`) with reaction time, distance, weapon skills and
+  class options, and a link with that category resets all of them. Gear and talents have a category each.
 
 ## How it works
 

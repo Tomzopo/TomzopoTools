@@ -49,17 +49,17 @@ end
 
 -- spec: one of the core's, which know their page. gear: { [slotID] = { id, suffix = id, enchant = id } }. nil when there is nothing in it.
 -- settings: { start of the link, its checksum in two halves }, for lists that have them. The gear follows as a second player message, which
--- protobuf merges into the first.
-function ns.SimLink(spec, gear, start)
+-- protobuf merges into the first. talents: from ns.WornTalents, sent only without settings, which have their own.
+function ns.SimLink(spec, gear, start, talents)
   local items = ""
   for _, slot in ipairs(SIM_SLOTS) do
     local g = gear[slot]
     if g then items = items .. Message(1, Int(1, g[1]) .. Int(2, g.suffix) .. Int(3, g.enchant)) end
   end
   if items == "" then return nil end
-  local data = Message(3, Message(3, items))
+  local data = Message(3, Message(3, items) .. (not start and talents and Message(39, talents) or ""))
   if start then return core.SimPage(spec) .. "#" .. start[1] .. Base64(Finish(data, start[2], start[3])) end
-  return core.SimPage(spec) .. "?i=g#" .. Base64("\120\1" .. Finish(data, 1, 0))
+  return core.SimPage(spec) .. (talents and "?i=gt#" or "?i=g#") .. Base64("\120\1" .. Finish(data, 1, 0))
 end
 
 function ns.WornGear()
@@ -93,6 +93,57 @@ local function TreePoints()
     if i and currency then points[i] = currency.spent or 0 end
   end
   return points
+end
+
+-- The rank of every talent the player has points in: { [definitionID] = rank }.
+local function TalentRanks()
+  if not (C_ClassTalents and C_ClassTalents.GetActiveConfigID and C_Traits and C_Traits.GetTreeNodes and C_Traits.GetNodeInfo and C_Traits.GetEntryInfo) then return end
+  local config = C_ClassTalents.GetActiveConfigID()
+  local info = config and C_Traits.GetConfigInfo(config)
+  if not (info and info.treeIDs) then return end
+  local ranks = {}
+  for _, tree in ipairs(info.treeIDs) do
+    for _, id in ipairs(C_Traits.GetTreeNodes(tree) or {}) do
+      local node = C_Traits.GetNodeInfo(config, id)
+      local rank = node and (node.currentRank or node.ranksPurchased) or 0
+      local entry = rank > 0 and node.activeEntry and C_Traits.GetEntryInfo(config, node.activeEntry.entryID)
+      if entry and entry.definitionID then ranks[entry.definitionID] = rank end
+    end
+  end
+  return ranks
+end
+
+-- The player's talents as the sim writes them, "0500032-05-3": a digit for each talent in ns.Talents' order, without the
+-- zeroes and dashes at the end. nil with no points spent, or if some of them are in talents the data doesn't know:
+-- better none than a wrong build.
+function ns.WornTalents()
+  local trees = ns.Talents[core.PlayerClass()]
+  local ok, ranks = pcall(TalentRanks)
+  if not (ok and ranks and trees) then return nil end
+  local read, points = pcall(TreePoints)
+  local out = {}
+  for i, tree in ipairs(trees) do
+    local digits, sum = {}, 0
+    for k, id in ipairs(tree) do
+      digits[k] = ranks[id] or 0
+      sum = sum + digits[k]
+    end
+    if read and points and (points[i] or 0) > sum then return nil end
+    out[i] = table.concat(digits):gsub("0+$", "")
+  end
+  local talents = table.concat(out, "-"):gsub("%-+$", "")
+  return talents ~= "" and talents or nil
+end
+
+-- What a link can't set without resetting other things on the site (reaction time, distance, class options): the
+-- player's race and professions, by the game's names.
+function ns.RaceAndProfessions()
+  local list = { (UnitRace("player")) }
+  if GetProfessions then
+    local first, second = GetProfessions()
+    for _, index in pairs({ first, second }) do list[#list + 1] = (GetProfessionInfo(index)) end
+  end
+  return list
 end
 
 -- The spec with the most talent points. With none spent or a tie, the one last looked at in the window, or the first.

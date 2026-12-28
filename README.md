@@ -16,8 +16,9 @@ if you need more. Click a slot for what else fits it. A stat in grey is already
 covered by another elixir or scroll, so it doesn't add up.
 
 **Export** (the arrow icon at the top right) makes a link that opens the list you're looking at in
-[WowSims](https://www.wowsims.com/forever/). The same icon on your character sheet does it for the gear you're wearing.
-Choose **Import** when the site asks. It brings the gear only and leaves your other settings alone. Click the
+[WowSims](https://www.wowsims.com/forever/). The same icon on your character sheet does it for your own gear and talents.
+Choose **Import** when the site asks. Your other settings there stay as they are, so choose your race and professions on the
+site yourself; the box with the link says which. Click the
 source at the bottom of the window for a link to the spec's page on WowSims.
 
 It comes as four addons in one download. **Tomzopo Tools** is the window, minimap button and settings; **TZT: Gear**,
