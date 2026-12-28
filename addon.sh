@@ -25,6 +25,14 @@ finish_release() { # folder with the addons, tag. The packager does the same for
   rm -f "$1/$NAME/Dev.lua" "$1/$NAME/DevInfo.lua"
 }
 
+next_version() { # feature or fix. The next beta after the latest tag; the first number is only raised by hand.
+  local from; from=$(latest)
+  [[ $from =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)(-(alpha|beta))?$ ]] || {
+    echo "Can't count on from $from. Give the whole version this time, like v1.2.3-beta" >&2; return 1; }
+  if [ "$1" = feature ]; then echo "v${BASH_REMATCH[1]}.$((BASH_REMATCH[2] + 1)).0-beta"
+  else echo "v${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.$((BASH_REMATCH[3] + 1))-beta"; fi
+}
+
 export_release() { # tag, folder
   git archive "$1" "${ALL[@]}" | tar -x -C "$2"
   finish_release "$2" "$1"
@@ -135,9 +143,10 @@ case "${1:-}" in
     echo "Game now uses $tag." ;;
   tag)
     v=${2:-}
+    case $v in feature|fix) v=$(next_version "$v") ;; esac
     # The packager publishes anything that isn't an alpha or beta as a full release.
-    [[ $v =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta)[0-9]+)?$ ]] || {
-      echo "Usage: ./addon.sh tag v1.2.3, or v1.2.3-beta1 (latest is $(latest))" >&2; exit 1; }
+    [[ $v =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta))?$ ]] || {
+      echo "Usage: ./addon.sh tag feature, fix, or a version like v1.2.3 or v1.2.3-beta (latest is $(latest))" >&2; exit 1; }
     ! git rev-parse -q --verify "refs/tags/$v" >/dev/null || { echo "$v already exists." >&2; exit 1; }
     [ -z "$(git status --porcelain)" ] || { echo "Commit your changes first." >&2; exit 1; }
     "$0" test
@@ -176,7 +185,9 @@ case "${1:-}" in
 ./addon.sh status          which one is in use
 ./addon.sh test            run the tests
 ./addon.sh data            refresh the gear lists and consumables from WowSims
-./addon.sh tag vX          test, tag this commit as vX (like v1.2.3 or v1.2.3-beta1) and build a zip
+./addon.sh tag feature     test, tag this commit as the next beta and build a zip: v1.2.3 to v1.3.0-beta
+./addon.sh tag fix         the same for bug fixes and very minor features: v1.2.3 to v1.2.4-beta
+./addon.sh tag vX          the same with a version of your own, like v2.0.0 or v2.0.0-beta
 ./addon.sh setup           build the tools for the tests and data; needs Rust. The others do it too if needed
 H
   ;;
