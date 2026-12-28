@@ -269,6 +269,7 @@ Consumables:
 - Lists for each raid, with cheaper alternatives where a raid allows it, and what it calls for,
   such as protection potions.
 - Pop the shopping list out into a small window of its own, which can also attach to the auction house window.
+- A bar on the screen that tracks your consumables, such as what's active and what's running out, with buttons to use them.
 
 Export:
 - Copy the whole character, with race and professions, as text for the site's Addon Import. WowSimsExporter does this already.
