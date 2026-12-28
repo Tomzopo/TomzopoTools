@@ -141,9 +141,9 @@ local function PlaceProgress(point, x, y, w)
   f.progress.border:SetPoint("LEFT", -4 * sx - side, top / 2 - 1)
 end
 
--- The modules, as tabs on the right edge like the character sheet's own. Just one needs no tab.
+-- The modules that have one, as tabs on the right edge like the character sheet's own. Just one needs no tab.
 local PAGE_TABS_W = 44
-function ns.TabsWidth() return #ns.modules > 1 and PAGE_TABS_W or 0 end
+function ns.TabsWidth() return #ns.pages > 1 and PAGE_TABS_W or 0 end
 
 local function SelectPage(module)
   if module == page then return f.pages[page.id]:SetChecked(true) end
@@ -158,15 +158,15 @@ end
 
 local function CreatePages()
   f.pages = {}
-  page = ns.modules[1]
+  page = ns.pages[1]
   local above
-  for _, module in ipairs(ns.modules) do
+  for _, module in ipairs(ns.pages) do
     if module.id == TomzopoToolsCharDB.page then page = module end -- unless that one has been turned off
     local t = ns.MakeSideTab("TomzopoToolsPage" .. module.name, f, function(button) if button == "LeftButton" then SelectPage(module) end end)
     t.Icon:SetTexture(module.icon)
     t.tooltipText = module.name
     if above then t:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -2) else t:SetPoint("TOPLEFT", f, "TOPRIGHT", 0, -TOP) end
-    t:SetShown(#ns.modules > 1)
+    t:SetShown(#ns.pages > 1)
     f.pages[module.id], above = t, t
   end
   f:SetClampRectInsets(0, ns.TabsWidth(), 0, 0) -- the tabs stay on screen too
@@ -258,7 +258,7 @@ function ns.ApplyLayout()
     PlaceProgress("TOPLEFT", 450, -34, 258) -- between the spec dropdown and the icons
   end
   for _, module in ipairs(ns.modules) do
-    f.pages[module.id]:SetChecked(module == page)
+    if module.id then f.pages[module.id]:SetChecked(module == page) end
     if module.Layout then module.Layout(module == page, docked, w, h) end
   end
 end
@@ -357,7 +357,7 @@ end
 if ShowUIPanel then hooksecurefunc("ShowUIPanel", ns.PlaceLater) end
 
 local function Open(newMode)
-  if #ns.modules == 0 then
+  if #ns.pages == 0 then
     return ns.Print("There's nothing to show. Turn on a module, such as TZT: Gear, in the game's AddOns list.")
   end
   if not f then CreateWindow() end
@@ -413,7 +413,7 @@ local function OnSheetShown()
 end
 
 local function CreateTab()
-  if tab or not CharacterFrame or #ns.modules == 0 then return end
+  if tab or not CharacterFrame or #ns.pages == 0 then return end
   tab = ns.MakeSideTab("TomzopoToolsCharacterTab", CharacterFrame, OnTabClick)
   tab.Icon:SetTexture("Interface\\Icons\\INV_Chest_Plate16")
   tab.tooltipText = "Tomzopo Tools (right-click for options)"

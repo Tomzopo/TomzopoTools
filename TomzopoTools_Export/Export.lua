@@ -2,7 +2,7 @@ local _, ns = ...
 local core = TomzopoTools
 
 -- Links that open a gear set on wowsims.com. A sim link's hash is an IndividualSimSettings
--- protobuf, zlib-wrapped and base64-encoded. Lists with settings (ns.SimSettings) make a link with
+-- protobuf, zlib-wrapped and base64-encoded. Lists with settings make a link with
 -- everything: talents, rotation, consumables, buffs and boss. The rest carry only gear, and "i=g" makes
 -- the site leave its other settings alone.
 local SIM_SLOTS = { 1, 2, 3, 15, 5, 9, 10, 6, 7, 8, 11, 12, 13, 14, 16, 17, 18 }
@@ -48,30 +48,18 @@ local function Base64(data)
 end
 
 -- spec: one of the core's, which know their page. gear: { [slotID] = { id, suffix = id, enchant = id } }. nil when there is nothing in it.
--- settings: a list's number in ns.SimSettings. The gear follows as a second player message, which
+-- settings: { start of the link, its checksum in two halves }, for lists that have them. The gear follows as a second player message, which
 -- protobuf merges into the first.
-function ns.SimLink(spec, gear, settings)
+function ns.SimLink(spec, gear, start)
   local items = ""
   for _, slot in ipairs(SIM_SLOTS) do
     local g = gear[slot]
     if g then items = items .. Message(1, Int(1, g[1]) .. Int(2, g.suffix) .. Int(3, g.enchant)) end
   end
   if items == "" then return nil end
-  local data, start = Message(3, Message(3, items)), ns.SimSettings[settings]
+  local data = Message(3, Message(3, items))
   if start then return core.SimPage(spec) .. "#" .. start[1] .. Base64(Finish(data, start[2], start[3])) end
   return core.SimPage(spec) .. "?i=g#" .. Base64("\120\1" .. Finish(data, 1, 0))
-end
-
--- A list with the player's own changes.
-function ns.ListGear(key, set)
-  local gear = {}
-  for _, slot in ipairs(SIM_SLOTS) do
-    local id, custom = ns.GetSlotItem(key, set, slot)
-    if id then
-      gear[slot] = { id, suffix = not custom and set.suffixID and set.suffixID[slot] or nil, enchant = ns.SlotEnchant(set, slot, id, custom) }
-    end
-  end
-  return gear
 end
 
 function ns.WornGear()
@@ -86,4 +74,41 @@ function ns.WornGear()
     end
   end
   return gear
+end
+
+-- Points spent in each talent tree, left to right, or nil if the game can't say yet. The game's own GetSpecialization
+-- is 1 for everybody on this client.
+local function TreePoints()
+  if not (C_ClassTalents and C_ClassTalents.GetActiveConfigID and C_Traits and C_Traits.GetGroupDisplayInfoByTreeID and C_Traits.GetGroupCurrencyInfo) then return end
+  local config = C_ClassTalents.GetActiveConfigID()
+  local info = config and C_Traits.GetConfigInfo(config)
+  local tree = info and info.treeIDs and info.treeIDs[1]
+  local groups = tree and C_Traits.GetGroupDisplayInfoByTreeID(tree)
+  if not groups then return end
+  local ids, at, points = {}, {}, {}
+  for i, group in ipairs(groups) do ids[i], at[group.groupID], points[i] = group.groupID, i, 0 end
+  for _, group in ipairs(C_Traits.GetGroupCurrencyInfo(config, ids) or {}) do
+    local currency = group.currencyInfos and group.currencyInfos[1]
+    local i = at[group.traitNodeGroupID]
+    if i and currency then points[i] = currency.spent or 0 end
+  end
+  return points
+end
+
+-- The spec with the most talent points. With none spent or a tie, the one last looked at in the window, or the first.
+-- Cats and bears share a tree, so for those it's the one last looked at too.
+function ns.PlayerSpec()
+  local class = core.PlayerClass()
+  local specs, last = core.Classes[class], core.LastSpec(class)
+  local ok, points = pcall(TreePoints)
+  local best, most, tie = nil, 0, false
+  for i, n in ipairs(ok and points or {}) do
+    if n > most then best, most, tie = i, n, false elseif n == most then tie = true end
+  end
+  if not best or tie then return last or specs[1] end
+  if class == "DRUID" then
+    if best == 2 and last == specs[3] then return last end
+    if best == 3 then best = 4 end
+  end
+  return specs[best] or last or specs[1]
 end

@@ -17,7 +17,7 @@ change doesn't show up in game.
 
 ## Layout
 
-Three addons in one repo and one download. The modules need the core and never each other; the core does nothing alone.
+Four addons in one repo and one download. The modules need the core and never each other; the core does nothing alone.
 
 - `TomzopoTools/`: the core.
   - `Core.lua`: the global `TomzopoTools` that modules use, module registration, saved data and events. No UI.
@@ -28,13 +28,15 @@ Three addons in one repo and one download. The modules need the core and never e
   - `Settings.lua`: the page in the game's options, under AddOns. Modules add to it.
   - `Dev.lua`: the dev window under the main one. Not in releases. `DevInfo.lua`, git-ignored, is
     what it shows about the checkout; `./addon.sh dev` writes it, so it's as of the last switch.
-- `TomzopoTools_Gear/` ("TZT: Gear"): `Gear.lua` (slots, collected status, alternatives; no UI), `Export.lua`
-  (wowsims.com links from a list or from worn gear; no UI) and `UI.lua` (model, flyout, item list, the lists' dropdowns).
+- `TomzopoTools_Gear/` ("TZT: Gear"): `Gear.lua` (slots, collected status, alternatives; no UI)
+  and `UI.lua` (model, flyout, item list, the lists' dropdowns).
 - `TomzopoTools_Consumables/` ("TZT: Consumables"): `Consumables.lua` (picks, their options and what overlaps; no UI)
   and `UI.lua`.
-- `TomzopoTools/Specs.lua` and each module's `Data.lua`: **generated**. Change `tools/build_data.py` and rebuild instead.
+- `TomzopoTools_Export/` ("TZT: Export"): `Export.lua` (wowsims.com links, the worn gear and the player's spec; no UI) and
+  `UI.lua` (its two buttons).
+- `TomzopoTools/Specs.lua`, and `Data.lua` in Gear and Consumables: **generated**. Change `tools/build_data.py` and rebuild instead.
 - `tools/consumables.py`: the consumables part of the data: slots, WowSims' picks and their options.
-- `tools/build_icon.py`: draws `TomzopoTools_Gear/Media/Export.tga`, since the game has no export icon.
+- `tools/build_icon.py`: draws `TomzopoTools_Export/Media/Export.tga`, since the game has no export icon.
 - `tools/test_addon.py`: loads the addons in Lua 5.1 against a fake WoW API: all together, then each module alone.
 
 ## Modules
@@ -42,12 +44,15 @@ Three addons in one repo and one download. The modules need the core and never e
 - A module is a table given to `TomzopoTools.RegisterModule`; the top of `Core.lua` lists its fields and the functions
   the core calls. A new one shouldn't need changes to the core, only its folder in `ALL` in `addon.sh`, `.pkgmeta`
   and `FILES` in the tests.
-- In a module, `ns` is its own and `core` is the core's. Gear's `f` is the core's window; both modules hang their frames on it.
+- In a module, `ns` is its own and `core` is the core's. Gear's `f` is the core's window; the modules hang their frames on it.
 - Each has its own saved data: `TomzopoToolsDB`, `TomzopoToolsGearDB`, `TomzopoToolsConsumablesDB`, and `...CharDB` per character.
 - `core.selected` is the class, spec and version, from the core's `ns.Classes`. A module's own `ns.Classes` has its part
   of the same specs and versions, found by name. The tests check that they match.
 - The lists (Tier 1, Pre-Raid) are Gear's. With it on, its dropdowns show on every tab, so the header doesn't jump.
-- With one module on there are no tabs on the window's edge.
+- With one tab there are no tabs on the window's edge. A module without an `id` has none: Export only adds buttons.
+- Export gets the open list through the core: `core.GearSet` asks the module that has `GearSet`, which is Gear. Without
+  one there's no button in the window. The one on the character sheet needs no other module.
+- For worn gear, `ns.PlayerSpec` is the talent tree with the most points; `GetSpecialization` is 1 for everybody on this client.
 
 ## How it works
 
@@ -67,7 +72,7 @@ Three addons in one repo and one download. The modules need the core and never e
 - A sim link is `<spec page>#<hash>`: an IndividualSimSettings protobuf in zlib and base64. Field
   numbers come from `proto/` in wowsims/forever. The site asks what to import, then replaces it.
   WowSims lists, and worn gear, are gear only (`?i=g`) and leave the other settings alone. Another site's list can carry
-  everything (talents, rotation, consumables, buffs, boss): the site's own link without its gear is stored as an unfinished zlib stream (`ns.SimSettings`), and Export.lua
+  everything (talents, rotation, consumables, buffs, boss): the site's own link without its gear is stored as an unfinished zlib stream (Gear's `ns.SimSettings`), and Export.lua
   adds the gear.
 - Addons can't open a browser or use the clipboard (`LaunchURL` is restricted), so links are
   shown in a box to copy.
@@ -138,7 +143,8 @@ made-up lists. Leave that code in.
 - Don't open the wardrobe inside the character sheet: tried in 0.5.0, disliked, removed.
 - Slot icons in the item list were tried and disliked; so was the enchant as text; each row
   ends with its enchant's icon, ticked when the item has it.
-- Export and Settings are two small grey icons at the top right of the header. A gear in the title bar,
+- Export and Settings are two small grey icons at the top right of the header. Export goes straight to the list's link, without
+  a menu; worn gear has the same icon at the same place on the character sheet. A gear in the title bar,
   brown and then red like the close cross, was tried and disliked.
 - Clicking a slot opens its alternatives; hovering over one previews it on the model.
 

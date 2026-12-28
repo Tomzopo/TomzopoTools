@@ -11,8 +11,8 @@ ns.selected = {} -- class, spec and version, the last two from ns.Classes. Only 
 
 ---------------------------------------------------------------- modules
 -- A module is a table with
---   id, name, icon   its tab on the window's right edge, and the name its tab is saved under
---   order            the lowest is the top tab
+--   id, name, icon   its tab on the window's right edge, and the name its tab is saved under. None for no tab.
+--   order            the lowest is the top tab, and is called first
 --   credit           what its data is, for "<credit> from WowSims" at the foot of the window
 -- and any of these functions, called when there's something to do:
 --   Init()                          saved data has loaded
@@ -25,11 +25,17 @@ ns.selected = {} -- class, spec and version, the last two from ns.Classes. Only 
 --   Show(), Hide()                  its tab was opened or left, or the window was with it open
 --   Refresh()                       draws its tab
 --   Credit(), Source()              for data that isn't from WowSims: the text, and a name and link
+--   GearSet()                       the gear set it shows, to export: its name, { [slotID] = { id, suffix, enchant } }
+--                                   and the sim settings that go with it, if any
 --   VersionMenu(root, version)      splits versions further, in the one dropdown there is on the sheet
 ns.modules = {}
+ns.pages = {} -- the ones with a tab
 function ns.RegisterModule(module)
   table.insert(ns.modules, module)
-  table.sort(ns.modules, function(a, b) return a.order < b.order end)
+  if module.id then table.insert(ns.pages, module) end
+  local function Earlier(a, b) return a.order < b.order end
+  table.sort(ns.modules, Earlier)
+  table.sort(ns.pages, Earlier)
 end
 
 function ns.CallModules(name, ...)
@@ -37,6 +43,13 @@ function ns.CallModules(name, ...)
     if module[name] then module[name](...) end
   end
 end
+
+-- Modules don't know each other: this is how one gets the gear another shows.
+local function GearModule()
+  for _, module in ipairs(ns.modules) do if module.GearSet then return module end end
+end
+function ns.HasGearSet() return GearModule() ~= nil end
+function ns.GearSet() return GearModule().GearSet() end
 
 ---------------------------------------------------------------- helpers
 -- What the window title starts with: [Dev], or [v0.8.0 Beta 1] for v0.8.0-beta1. Nothing in a full release.
@@ -53,6 +66,14 @@ function ns.Print(msg) print("|cffffd100Tomzopo Tools:|r " .. msg) end
 function ns.Named(list, name)
   for i, item in ipairs(list) do if item.name == name then return item, i end end
   return list[1], 1
+end
+
+-- The spec of a class last looked at, beside the sheet or in the full window, or nil.
+function ns.LastSpec(class)
+  for _, key in ipairs({ "sheet", "last" }) do
+    local place = TomzopoToolsCharDB[key]
+    if place and place.class == class then return (ns.Named(ns.Classes[class], place.spec)) end
+  end
 end
 
 -- The spec's page on WowSims.

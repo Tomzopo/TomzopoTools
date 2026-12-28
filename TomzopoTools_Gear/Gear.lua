@@ -214,6 +214,18 @@ function ns.SlotEnchant(set, slot, id, custom)
   return enchant
 end
 
+-- A list with the player's own changes, for export: { [slotID] = { id, suffix = id, enchant = id } }.
+function ns.ListGear(key, set)
+  local gear = {}
+  for _, slot in ipairs(ns.SLOT_ORDER) do
+    local id, custom = ns.GetSlotItem(key, set, slot)
+    if id and not ns.COSMETIC[slot] then
+      gear[slot] = { id, suffix = not custom and set.suffixID and set.suffixID[slot] or nil, enchant = ns.SlotEnchant(set, slot, id, custom) }
+    end
+  end
+  return gear
+end
+
 -- Everything the UI needs to draw a set, in slot order.
 function ns.BuildEntries(key, set)
   local entries, copies, enchants, have, total = {}, {}, {}, 0, 0

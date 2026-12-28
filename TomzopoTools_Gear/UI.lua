@@ -98,25 +98,6 @@ local function Source()
   return (version.credit or "WowSims"):match("from (.-) by ") or "WowSims", set.url or core.SimPage(core.selected.spec)
 end
 
-local function ExportGear(what, gear, settings)
-  local url = ns.SimLink(core.selected.spec, gear, settings)
-  if not url then return core.Print("There are no items to export.") end
-  core.ShowLink("WowSims: " .. what, url)
-end
-local function OpenExportMenu(owner)
-  MenuUtil.CreateContextMenu(owner, function(_, root)
-    root:CreateTitle("Export to WowSims")
-    root:CreateButton("This list", function()
-      ExportGear(spec.name .. ", " .. (version.name == "Standard" and "" or version.name .. ", ") .. ns.ListName(set), ns.ListGear(key, set), set.settings)
-    end)
-    if class == core.PlayerClass() then
-      root:CreateButton("What I'm wearing", function() ExportGear("your gear as " .. spec.name, ns.WornGear()) end)
-    end
-    root:CreateTitle("Where this list is from")
-    root:CreateButton((Source()), function() core.ShowLink(Source()) end)
-  end)
-end
-
 local function OnLinkInserted(link)
   local _, dialog = StaticPopup_Visible("TOMZOPOTOOLS_SET_ITEM")
   if dialog and type(link) == "string" and link:find("item:") then
@@ -542,6 +523,12 @@ end
 function module.Credit() return version.credit end
 module.Source = Source
 
+-- For the export module.
+function module.GearSet()
+  local name = spec.name .. ", " .. (version.name == "Standard" and "" or version.name .. ", ") .. ns.ListName(set)
+  return name, ns.ListGear(key, set), ns.SimSettings[set.settings]
+end
+
 local function CreateSelectors()
   f.lists = core.CreateDropdown(f, 170)
   f.lists:SetPoint("TOPLEFT", 68, -58)
@@ -584,12 +571,6 @@ function module.Create(window)
     core.Refresh()
   end)
   f.viewButton:SetPoint("TOPRIGHT", -10, -30)
-  f.export = core.IconButton(f, "Export", function(t)
-    t:SetTexture("Interface\\AddOns\\TomzopoTools_Gear\\Media\\Export")
-    t:SetVertexColor(0.45, 0.45, 0.45) -- white art, brought down to the gear's own grey
-  end, function(self) OpenExportMenu(self) end)
-  f.export:SetPoint("RIGHT", f.settings, "LEFT", -4, 0)
-
   local left = CreateFrame("Frame", nil, f, "InsetFrameTemplate")
   f.left = left
   left:SetPoint("TOPLEFT", 10, -core.TOP)

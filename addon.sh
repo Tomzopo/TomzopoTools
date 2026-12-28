@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 REPO=$PWD NAME=TomzopoTools
-ALL=("$NAME" "${NAME}_Gear" "${NAME}_Consumables") # the core, then its modules; each is an addon to the game
+ALL=("$NAME" "${NAME}_Gear" "${NAME}_Consumables" "${NAME}_Export") # the core, then its modules; each is an addon to the game
 ADDONS=${WOW_ADDONS:-/Applications/World of Warcraft/_forever_/Interface/AddOns}
 TARGET=$ADDONS/$NAME # the core's; which version the game uses goes by this one
 PY=.venv/bin/python
