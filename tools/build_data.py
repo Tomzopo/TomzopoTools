@@ -207,7 +207,15 @@ left = json.load(open(os.path.join(repo, "assets/database/leftover_db.json"), en
 cosmetic = {i["id"]: i["name"] for d in (left, db) for i in d["items"] if re.search(r"shirt|tabard", i["name"], re.I)}
 L += ["ns.CosmeticNames = {"] + ["  [%d] = %s," % (i, q(cosmetic[i])) for i in sorted(cosmetic)] + ["}"]
 print("shirt and tabard candidates", len(cosmetic))
-for path, part in (("TomzopoTools/Specs.lua", CORE + ["}"]), ("TomzopoTools_Gear/Data.lua", L),
+# The sim writes talents as a digit each, in the order of its own trees. definitionId is the game's ID for a talent.
+TALENTS = HEAD + ["-- class = { its three trees, each the game's IDs of its talents in the sim's order }", "ns.Talents = {"]
+for cls in CLASSES:
+    trees = json.load(open(os.path.join(repo, "ui/sim/talents/trees/%s.json" % cls.lower()), encoding="utf-8"))
+    assert len(trees) == 3 and all(t["maxPoints"] < 10 for tree in trees for t in tree["talents"]), cls
+    TALENTS.append("  %s = {" % cls)
+    TALENTS += ["    { %s }, -- %s" % (", ".join(str(t["definitionId"]) for t in tree["talents"]), tree["name"]) for tree in trees]
+    TALENTS.append("  },")
+for path, part in (("TomzopoTools/Specs.lua", CORE + ["}"]), ("TomzopoTools_Gear/Data.lua", L), ("TomzopoTools_Export/Data.lua", TALENTS + ["}"]),
                    ("TomzopoTools_Consumables/Data.lua", CONS + ["}"] + CONSUMES.lua(q, PROF))):
     open(os.path.join(out, path), "w", encoding="utf-8").write("\n".join(part) + "\n")
 print("sets", nsets, "gear files", len(files - {None}), "blank", blank, "items", len(used), "missing from db", sorted(missing), "without source", nosrc)

@@ -37,7 +37,7 @@ panels,UIPanelWindows={},{}; GetUIPanel=function(k) return panels[k] end; ShowUI
 hooksecurefunc=function(name,fn) local old=_G[name]; _G[name]=function(...) old(...); fn(...) end end
 PlaySound=noop; HandleModifiedItemClick=noop; IsModifiedClick=function() return false end
 GetCursorInfo=function() if cursor then return "item",cursor end end; ClearCursor=function() cursor=nil end
-GetInventorySlotInfo=function(n) return 1,"tex" end; UnitClass=function() return "Druid","DRUID" end
+GetInventorySlotInfo=function(n) return 1,"tex" end; UnitClass=function() return "Druid","DRUID" end; UnitRace=function() return "Troll","Troll",8 end
 local function lists(fn) local i=0; TomzopoToolsFrame.lists.__gen(nil,{CreateRadio=function(_,name,isSel,pick) i=i+1; fn(i,name,isSel,pick) end}); return i end
 function numLists() return lists(noop) end
 function curList() local hit; lists(function(i,_,isSel) if isSel() then assert(not hit,"two lists selected"); hit=i end end); return hit end
@@ -68,7 +68,7 @@ FILES = {
     CORE: ["Specs.lua", "Core.lua", "Widgets.lua", "Window.lua", "Minimap.lua", "Settings.lua"] + ([] if release else ["DevInfo.lua", "Dev.lua"]),
     GEAR: ["Data.lua", "Gear.lua", "UI.lua"],
     CONS: ["Data.lua", "Consumables.lua", "UI.lua"],
-    EXPORT: ["Export.lua", "UI.lua"],
+    EXPORT: ["Data.lua", "Export.lua", "UI.lua"],
 }
 for addon, want in FILES.items():
     toc = read(addon, addon + ".toc")
@@ -379,8 +379,17 @@ local function export(...) local points={...}; popup=nil
   C_ClassTalents={GetActiveConfigID=function() return 7 end}
   C_Traits={GetConfigInfo=function(c) assert(c==7); return {treeIDs={70}} end, GetGroupDisplayInfoByTreeID=function() return {{groupID=30},{groupID=10},{groupID=20}} end,
     GetGroupCurrencyInfo=function(c,ids) assert(#ids==3); return {{traitNodeGroupID=10,currencyInfos={{spent=points[2]}}},{traitNodeGroupID=20,currencyInfos={{spent=points[3]}}},{traitNodeGroupID=30,currencyInfos={{spent=points[1]}}}} end}
-  worn.__s.OnClick(worn); return popup:match("/forever/(.-)/%?i=g#") end
+  worn.__s.OnClick(worn); return popup:match("/forever/(.-)/%?i=gt?#") end
 pickClass("MAGE"); local place=TomzopoToolsCharDB.sheet
+-- its talents: a digit each in the sim's order, left out if there are none or some aren't known
+do local trees=ns.Talents.DRUID; local nodes={[1]={trees[1][1],5},[2]={trees[1][3],2},[3]={trees[3][2],1},[4]={trees[2][1],0}}; local spent={7,0,1}
+  local function talents(extra) assert(export(unpack(spent))=="druid/balance"); C_Traits.GetTreeNodes=function(t) assert(t==70); return {1,2,3,4,extra} end
+    C_Traits.GetNodeInfo=function(c,id) local n=nodes[id] or {999,1}; return {currentRank=n[2],activeEntry=n[2]>0 and {entryID=n[1]*10} or nil} end
+    C_Traits.GetEntryInfo=function(c,id) return {definitionID=id/10} end; worn.__s.OnClick(worn); return ns.WornTalents() end
+  UnitRace=function() return "Tauren","Tauren",6 end; GetProfessions=function() return nil,7 end; GetProfessionInfo=function(i) assert(i==7); return "Engineering" end
+  assert(talents()=="502--01",ns.WornTalents()); talentLink=popup; assert(popup:find("/druid/balance/?i=gt#",1,true) and popupTitle:find("^WowSims: your gear and talents as Balance\n.*Tauren, Engineering"),popupTitle)
+  spent={8,0,1}; assert(talents(5)==nil and popup:find("?i=g#",1,true) and popupTitle:find("^WowSims: your gear as Balance\n"),"a talent the data doesn't know"); spent={7,0,1}
+  for i=1,3 do nodes[i][2]=0 end; assert(talents()==nil and popup:find("?i=g#",1,true)); GetProfessions=nil end
 TomzopoToolsCharDB.sheet={class="DRUID",spec="Feral Bear"}; assert(export(40,5,0)=="druid/balance" and export(0,40,5)=="druid/feralbear" and export(1,2,40)=="druid/restoration")
 assert(export(0,0,0)=="druid/feralbear" and export(20,20,0)=="druid/feralbear","no clear spec: the last one looked at")
 TomzopoToolsCharDB.sheet={class="DRUID",spec="Restoration"}; assert(export(0,40,5)=="druid/feralcat")
@@ -557,5 +566,7 @@ local said; print=function(t) said=t end; login(); enter(); TomzopoTools_Toggle(
 assert(said:find("Turn on a module") and TomzopoToolsFrame==nil and TomzopoToolsCharacterTab==nil and options.registered=="Tomzopo Tools")
 ''')
 print("each module works alone")
+top = list(fields(zlib.decompress(base64.b64decode(g.talentLink.split("#")[1], validate=True))))
+assert [n for n, _ in top] == [3] and [n for n, _ in fields(top[0][1])] == [3, 39] and dict(fields(top[0][1]))[39] == b"502--01", top
 print("sim links decoded:", len(links), "| longest:", max(len(l) for l, _ in links))
 if "--links" in sys.argv: print(g.retLink); print(g.wornLink)

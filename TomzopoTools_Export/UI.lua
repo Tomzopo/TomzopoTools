@@ -2,8 +2,8 @@
 local _, ns = ...
 local core = TomzopoTools
 
-local function ShowExport(what, spec, gear, settings)
-  local url = ns.SimLink(spec, gear, settings)
+local function ShowExport(what, spec, gear, settings, talents)
+  local url = ns.SimLink(spec, gear, settings, talents)
   if not url then return core.Print("There are no items to export.") end
   core.ShowLink("WowSims: " .. what, url)
 end
@@ -14,8 +14,11 @@ function ns.ExportShown()
 end
 
 function ns.ExportWorn()
-  local spec = ns.PlayerSpec()
-  ShowExport("your gear as " .. spec.name, spec, ns.WornGear())
+  local spec, talents = ns.PlayerSpec(), ns.WornTalents()
+  local what = (talents and "your gear and talents as " or "your gear as ") .. spec.name
+  local mine = table.concat(ns.RaceAndProfessions(), ", ")
+  if mine ~= "" then what = what .. "\n\nThe link can't set these, so choose them on the site: |cffffffff" .. mine .. "|r" end
+  ShowExport(what, spec, ns.WornGear(), nil, talents)
 end
 
 local function Draw(t)
@@ -39,7 +42,7 @@ local loader = CreateFrame("Frame")
 loader:RegisterEvent("PLAYER_ENTERING_WORLD")
 loader:SetScript("OnEvent", function()
   if button or not CharacterFrame then return end
-  button = core.IconButton(PaperDollFrame or CharacterFrame, "Export your gear to WowSims", Draw, ns.ExportWorn)
+  button = core.IconButton(PaperDollFrame or CharacterFrame, "Export your gear and talents to WowSims", Draw, ns.ExportWorn)
   button:SetPoint("TOPRIGHT", CharacterFrame, "TOPRIGHT", -10, -31)
   button:SetFrameLevel(CharacterFrame:GetFrameLevel() + 10)
   ns.wornButton = button
