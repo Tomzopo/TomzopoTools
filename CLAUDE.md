@@ -192,8 +192,8 @@ made-up lists. Leave that code in.
   list was too long and messy, and the picks without section headings were missed. Main lists' headings are slim (`line.slim`) to save room. It used to open in the list, with a plus and minus.
 - Rows of the list and the alternatives are buttons (`MakeRowButton` in Widgets.lua) with the art of the lists in the game's options:
   they light up under the mouse and give when pressed.
-  An opened slot has its icon (the game's empty slot) and its name large on a dark band over the metal divider (`PageBand`), then two sections, Gear and Enchants. Gear ends in a
-  button to add an item. The enchant's row says Swap at its right end (`SwapMark`), and without an enchant there's a button to add one in its place. The alternatives are under a small label with a gold line (`AddDivider`), as in the professions' recipe list; a heading of their own was disliked. Both of the enchant's open a list of every one for the slot (`flyout.choosing`), the ones the spec's
+  An opened slot has its icon (the game's empty slot) and its name large on a dark band over the metal divider (`PageBand`), then two sections, Gear and Enchant. Gear ends in a
+  button to add an item. The enchant's row says Swap at its right end (`SwapMark`), and in the list of them the one in use says In use: lighting it up like the item in use was disliked. Without an enchant there's a button to add one in its place. The alternatives are under a small label with a gold line (`AddDivider`), as in the professions' recipe list; a heading of their own was disliked. Both of the enchant's open a list of every one for the slot (`flyout.choosing`), the ones the spec's
   lists use first; keeping added enchants as alternatives was disliked. The main list has none. "Show on model" is an icon and a tickbox at the top,
   left out for items with no look: necks, rings, trinkets and relics (`ns.HasLook`).
 - The list's side looks like the right side of the character sheet (`SidePane`, `HeadingArt`), and meets the dressing

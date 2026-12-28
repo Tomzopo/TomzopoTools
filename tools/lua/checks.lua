@@ -81,11 +81,11 @@ local function add(what) for _,r in ipairs(f.flyout.list.rows) do if r:IsShown()
 -- flyout: open a slot, preview an option, use it, restore
 local h=sl(1); local first=h.entry.id; h.__s.OnEnter(h); h.__s.OnClick(h,"LeftButton")
 assert(f.flyout:IsShown() and h.open:IsShown());
-assert(headings()=="Gear,Enchants",headings())
+assert(headings()=="Gear,Enchant",headings())
 do local e for _,r in ipairs(f.flyout.list.rows) do if r.enchanted then e=r end end; assert(e.enchanted==h.entry and e.name.__text==h.entry.enchant[2] and e.source.__text==h.entry.enchant[1] and e.mark.__tex:find("NotReady"))
  assert(e.selected and not e.still); e.__s.OnEnter(e); e.__s.OnLeave(e); end
 do local art=f.flyout.icon.__tex; assert(art and art==h.empty.__tex); local rows=f.flyout.list.rows; assert(rows[2].selected and rows[3].divider.__text=="Alternatives" and rows[3].divider:IsShown() and rows[3].__h==20 and not rows[3].band:IsShown() and rows[4].alt and not rows[4].divider:IsShown(),"no divider over the alternatives") end
-assert(opts()[1].entry.id==first and not opts()[1].alt and opts()[2].alt and opts()[2].alt~=first)
+assert(opts()[1].selected and not opts()[1].unlit and not opts()[1].inUse:IsShown()); assert(opts()[1].entry.id==first and not opts()[1].alt and opts()[2].alt and opts()[2].alt~=first)
 local function on(id) for _,l in ipairs(tried) do if l:match("^item:(%d+)")==tostring(id) then return true end end end
 local alt=opts()[2].alt; opts()[2].__s.OnEnter(opts()[2]); assert(on(alt) and not on(first),"no preview"); opts()[2].__s.OnLeave(opts()[2]); assert(on(first) and not on(alt),"preview stuck")
 assert(not f.flyout.reset:IsShown(),"nothing to restore yet")
@@ -96,22 +96,24 @@ h.__s.OnClick(h,"LeftButton"); add("item").__s.OnClick(add("item")); assert(popu
 do local db,p=TomzopoToolsGearDB,f.flyout; local own=h.entry.enchantID; assert(own and next(db.enchants)==nil)
  local function row(id) for _,r in ipairs(p.list.rows) do if r:IsShown() and r.enchanted and r.enchantID==id then return r end end end
  local function count() local n=0; for _,r in ipairs(p.list.rows) do if r:IsShown() and r.enchanted then n=n+1 end end; return n end
- local function button(text) for _,r in ipairs(p.list.rows) do if r:IsShown() and r.add:IsShown() and r.add.label==text then return r.add end end end
- local function all(b) b=b or button("Change enchant"); b.__s.OnClick(b,"LeftButton"); assert(p.choosing and #opts()==0 and not add("item") and p.back:IsShown() and not p.reset:IsShown() and not p.show:IsShown()) end
+ local function button(text) for _,r in ipairs(p.list.rows) do if r:IsShown() then if r.add:IsShown() and r.add.label==text then return r.add end; if text=="Swap" and r.arrowButton.text:IsShown() then return r end end end end
+ local function all(b) b=b or button("Swap"); b.__s.OnClick(b,"LeftButton"); assert(p.choosing and #opts()==0 and not add("item") and p.back:IsShown() and not p.reset:IsShown() and not p.show:IsShown()) end
  local function pick(id) local r=row(id); r.__s.OnEnter(r); r.__s.OnClick(r,"LeftButton"); assert(h.entry.enchantID==id and p:IsShown() and not p.choosing and count()==1 and row(id).selected,"picking one should replace it") end
  local function right(id) menu={}; row(id).__s.OnClick(row(id),"RightButton"); return menu end
  local function exported() return ns.ListGear(next(db.enchants),mut[1])[1].enchant end
  local total=0; for _ in pairs(ns.Enchants[1]) do total=total+1 end
- all(); assert(count()==total and headings()=="Used in this spec's lists,All others" and row(own).selected and p.title.__text=="Head: enchants",headings())
+ local function changing() local r=button("Swap"); assert(r and r.enchanted and r.selected and r.unlit and not r.inUse:IsShown() and r.arrowButton.icon:IsShown() and r.arrowButton.text.__text=="Swap" and r.textEnd==r.arrowButton.width and not button("Add enchant"),"it should be on the enchant's row"); r.__s.OnEnter(r); r.__s.OnLeave(r) end
+ changing()
+ all(); assert(not button("Swap") and count()==total and headings()=="Used in this spec's lists,All others" and row(own).selected and p.title.__text=="Head: enchants",headings())
  p.back.__s.OnClick(); assert(p:IsShown() and not p.choosing and count()==1 and opts()[1].entry==h.entry,"back goes to the slot first")
  local other={}; for id in pairs(ns.Enchants[1]) do if id~=own then other[#other+1]=id end end; local a,b=other[1],other[2]
- all(row(own)); assert(next(right(a))==nil); pick(a); all(); pick(b); assert(exported()==b,"the pick isn't exported")
+ all(row(own)); for _,r in ipairs(p.list.rows) do if r:IsShown() then assert(r.inUse:IsShown()==(r.enchanted~=nil and r.enchantID==own),"In use on the wrong row") end end; assert(row(own).unlit and next(right(a))==nil); pick(a); all(); pick(b); assert(exported()==b,"the pick isn't exported")
  TomzopoToolsGearCharDB.enchanted[h.entry.id]={[a]=1}; all(); assert(row(a).mark.__tex==core.CHECK and row(b).mark.__tex==core.CROSS); TomzopoToolsGearCharDB.enchanted[h.entry.id]=nil; p.back.__s.OnClick()
  right(b)["Restore original enchant"](); assert(h.entry.enchantID==own and next(db.enchants)==nil and not right(own)["Restore original enchant"])
- menu["Remove enchant"](); assert(h.entry.enchant==nil and h.entry.enchantID==nil and count()==0 and exported()==nil and not button("Change enchant"))
- all(button("Add an enchant")); pick(own); assert(next(db.enchants)==nil,"the list's own is saved as a change")
+ menu["Remove enchant"](); assert(h.entry.enchant==nil and h.entry.enchantID==nil and count()==0 and exported()==nil and not button("Swap"))
+ all(button("Add enchant")); assert(not button("Swap")); pick(own); changing(); assert(next(db.enchants)==nil,"the list's own is saved as a change")
  -- another slot starts on its page, not on the enchants; slots that take none have no section
- all(); sl(5).__s.OnClick(sl(5),"LeftButton"); assert(p.slot==5 and not p.choosing); sl(11).__s.OnClick(sl(11),"LeftButton"); assert(headings()=="Gear" and not button("Add an enchant"),headings()); h.__s.OnClick(h,"LeftButton") end
+ all(); sl(5).__s.OnClick(sl(5),"LeftButton"); assert(p.slot==5 and not p.choosing); sl(11).__s.OnClick(sl(11),"LeftButton"); assert(headings()=="Gear" and not button("Add enchant"),headings()); h.__s.OnClick(h,"LeftButton") end
 -- weapons have their enchant on the model, also while previewing one or another weapon; other slots don't pass theirs
 do local p=f.flyout; local m=sl(16); local own=m.entry.enchantID; assert(own and glows.MAINHANDSLOT==own and tried[1]:match("^item:%d+$"),"no enchant on the weapon")
  local function options() local t={}; for _,r in ipairs(p.list.rows) do if r:IsShown() and r.enchanted then t[#t+1]=r end end; return t end
