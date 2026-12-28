@@ -191,7 +191,6 @@ the thread in it. Don't create worktrees yourself.
 
 In this order; the README has the details.
 
-- [ ] Create the public GitHub repo.
 - [ ] Create the CurseForge project and an API token.
 - [ ] Add the token to the GitHub repo as the secret `CF_API_TOKEN`.
 - [ ] Last, since it turns publishing on: add the project's ID as the variable `CURSEFORGE_PROJECT_ID`.

@@ -72,6 +72,6 @@ The tests run against a fake WoW API: they check logic, not how things look.
 
 Copyright (C) 2026 Tomzopo and contributors. Tomzopo Tools is free software under the GNU General Public License,
 version 3 or later: see `LICENSE`. You can use, change and share it, and build on it, as long as what you release stays
-under the same licence, with its source. Contributions are accepted under that licence too.
+under the same licence, with its source. Contributions are accepted under that licence too: see `CONTRIBUTING.md`.
 
 The gear data comes from WowSims and stays under its own MIT licence: see `THIRD_PARTY.md`.
