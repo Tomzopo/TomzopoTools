@@ -7,10 +7,15 @@ TomzopoTools_Toggle()
 local f=TomzopoToolsFrame
 assert(f:IsShown() and f.specDropdown.__text:find("Balance") and f.classDropdown:IsShown() and not f.dropdown:IsShown(), f.specDropdown.__text)
 assert(f.progress.text.__text=="0 / 16 collected", f.progress.text.__text)
+-- the bar's colour goes by how much is there, and is green only when it's all of it
+do local seen={}; for i=0,16 do core.SetProgress(i,16,""); assert(f.progress.fill:IsShown()==(i>0) and f.progress.flare:IsShown()==(i>0 and i<16))
+    if i>0 then local fill=f.progress.fill; assert(math.abs(fill.__w-248*i/16)<0.01 and 5+fill.__w<=f.progress.__w-5 and fill.__coords[2]==i/32 and f.progress.flare.__w<=fill.__w,"the fill doesn't fit the bar") end; seen[i]=f.progress.fill.__color end
+  assert(seen[0]==seen[5] and seen[5]~=seen[6] and seen[6]==seen[10] and seen[10]~=seen[11] and seen[11]==seen[15] and seen[15]~=seen[16] and seen[16]~=seen[0])
+  core.SetProgress(0,0,""); assert(not f.progress.fill:IsShown() and f.progress.fill.__color==seen[0]); ns.Refresh() end
 assert(#tried==15, "ranged hidden, got "..#tried)
 -- owning an item marks it, and it stays marked after it leaves the bags
-owned[278457]=1; ev.__s.OnEvent(ev,"BAG_UPDATE_DELAYED"); flush(); assert(f.progress.__v==1)
-owned[278457]=nil; ev.__s.OnEvent(ev,"BAG_UPDATE_DELAYED"); flush(); assert(f.progress.__v==1)
+owned[278457]=1; ev.__s.OnEvent(ev,"BAG_UPDATE_DELAYED"); flush(); assert(f.progress.text.__text:find("^1 /"))
+owned[278457]=nil; ev.__s.OnEvent(ev,"BAG_UPDATE_DELAYED"); flush(); assert(f.progress.text.__text:find("^1 /"))
 assert(ns.GetStatus(278457)=="seen"); ns.SetManual(278457,false); assert(ns.GetStatus(278457)==nil)
 -- the second copy of an item needs two
 local s={name="x",items={[11]=5,[12]=5}}; owned[5]=1; local _,h,t=ns.BuildEntries("k",s); assert(h==1 and t==2)
@@ -151,7 +156,7 @@ assert(f.progress.text.__text:find("Blank"))
 local head for _,x in ipairs(frames) do if x.empty and x.entry and x.entry.slot==1 then head=x end end
 cursor=777; head.__s.OnReceiveDrag(head); assert(f.progress.text.__text=="0 / 1 collected",f.progress.text.__text)
 equip[888]="INVTYPE_FEET"; cursor=888; head.__s.OnReceiveDrag(head); assert(head.entry.id==777)
-head.__s.OnClick(head,"RightButton"); menu["Mark as collected"](); assert(f.progress.__v==1)
+head.__s.OnClick(head,"RightButton"); menu["Mark as collected"](); assert(f.progress.fill:IsShown() and not f.progress.flare:IsShown() and f.progress.fill.__color=="0.25,1,0.35","complete is green")
 head.__s.OnEnter(head)
 head.__s.OnClick(head,"RightButton"); menu["Clear slot"](); assert(f.progress.text.__text:find("Blank")); assert(next(TomzopoToolsGearDB.custom)==nil)
 pickList(1)
@@ -355,9 +360,9 @@ assert(walked>=35,walked)
 pickClass("WARRIOR"); pickSpec(2); pickList(1)
 assert(rows(1)[1].heading.__text=="Flask" and rows(1)[2].entry.slot=="flask" and rows(2)[1].heading.__text=="Weapons")
 local total=f.progress.text.__text:match("^0 / (%d+) ready$"); assert(total,f.progress.text.__text)
-owned[18262]=1; ns.Refresh(); assert(row("mh_imbue").entry.status=="ready" and row("oh_imbue").entry.status=="short" and f.progress.__v==1)
+owned[18262]=1; ns.Refresh(); assert(row("mh_imbue").entry.status=="ready" and row("oh_imbue").entry.status=="short" and f.progress.text.__text:find("^1 /"))
 row("oh_imbue").__s.OnEnter(row("oh_imbue"))
-owned[18262]=5; ns.Refresh(); assert(row("oh_imbue").entry.status=="ready" and row("oh_imbue").count.__text==5 and f.progress.__v==2)
+owned[18262]=5; ns.Refresh(); assert(row("oh_imbue").entry.status=="ready" and row("oh_imbue").count.__text==5 and f.progress.text.__text:find("^2 /"))
 -- wanted amounts: typed in, saved for the character and spec; green in the bags, yellow with the bank, red short
 local function want(slot,t) local b=row(slot).want; b:SetText(t); b.__s.OnTextChanged(b,true); b.__s.OnEditFocusLost(b); return b.__text end
 local function look(slot) return row(slot).entry.status..":"..row(slot).tint.__col end
@@ -374,7 +379,7 @@ click(row("Strength"),"RightButton"); menu["Restore recommended"]()
 -- typing isn't overwritten by a redraw
 local b=row("flask").want; b.HasFocus=function() return true end; b.__text=""; ns.Refresh(); assert(b.__text=="",b.__text); b.HasFocus=nil
 assert(want("flask","")=="1" and want("flask","0")=="1" and want("mh_imbue","1")=="1" and next(TomzopoToolsConsumablesCharDB.wants)==nil); owned[274274]=nil; banked[274274]=nil
-owned[18262]=nil; ns.Refresh(); assert(row("mh_imbue").entry.status=="short" and f.progress.__v==0,"a used up stone still counted")
+owned[18262]=nil; ns.Refresh(); assert(row("mh_imbue").entry.status=="short" and f.progress.text.__text:find("^0 /"),"a used up stone still counted")
 -- a slot opens to its options; picking one replaces it, saves it for every list of the version, and can be undone
 assert(row("Strength").entry.id==12451); local str=row("Strength"); assert(str.arrowButton.texture:IsShown() and str.box:IsShown() and not str.selected)
 str.__s.OnEnter(str); assert(str.arrowButton.glow:IsShown()); str.__s.OnLeave(str); assert(not str.arrowButton.glow:IsShown())
@@ -411,7 +416,7 @@ f.source.__s.OnClick(f.source); assert(popup=="https://www.wowsims.com/forever/w
 madeUp("ROGUE",1); f.source.__s.OnClick(f.source); assert(popup=="https://www.wowsims.com/forever/rogue/dps/" and f.credit.__text:find("WowSims"))
 -- one column beside the sheet, the tab kept there, and back to the gear
 f:Hide(); sheet(false); sheet(true); if not f:IsShown() then tab.__up(tab,"LeftButton",true) end
-assert(f.__w==410 and f.consumes[1]:IsShown() and not f.consumes[2]:IsShown() and not f.viewButton:IsShown() and row("mh_imbue"))
+do local bar=f.progress; assert(bar.__w==398 and bar.__h==21,"not a strip on the sheet"); core.SetProgress(1,1,""); assert(bar.fill.__w==398 and bar.fill.__h==21); core.SetProgress(1,2,""); assert(bar.fill.__w==199); ns.Refresh() end; assert(f.__w==410 and f.consumes[1]:IsShown() and not f.consumes[2]:IsShown() and not f.viewButton:IsShown() and row("mh_imbue"))
 assert(not f.consumeEdges.divider:IsShown() and f.consumeEdges.bottom:IsShown()); click(row("mh_imbue")); assert(paged(1) and f.consumes[1].page.back.title.__text=="Main hand stone or oil"); f.consumes[1].page.back.__s.OnClick(); assert(not paged(1) and row("flask"))
 gearTab.__up(gearTab,"LeftButton",true); assert(f.left:IsShown() and not f.consumes[1]:IsShown() and f.viewButton:IsShown() and f.progress.text.__text:find("collected"))
 sheet(false); TomzopoTools_Toggle(); assert(f.left:IsShown() and f.list:IsShown() and f.credit.__text:find("Some Guide"))
