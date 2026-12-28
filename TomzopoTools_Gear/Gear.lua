@@ -206,6 +206,10 @@ end
 
 local function EquipLoc(id) return (select(4, C_Item.GetItemInfoInstant(id))) end
 
+-- Whether an item shows on the character. By item, since the ranged slot has both bows and relics.
+local NO_LOOK = { INVTYPE_NECK = true, INVTYPE_FINGER = true, INVTYPE_TRINKET = true, INVTYPE_RELIC = true }
+function ns.HasLook(id) return not NO_LOOK[EquipLoc(id)] end
+
 -- The list's enchant for a slot. A swapped item keeps it if it's the same kind of item, so a
 -- two-handed enchant doesn't end up on a dagger.
 function ns.SlotEnchant(set, slot, id, custom)

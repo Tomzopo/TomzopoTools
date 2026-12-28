@@ -88,6 +88,14 @@ f.flyout.reset.__s.OnClick(); assert(h.entry.id==first and next(TomzopoToolsGear
 h.__s.OnClick(h,"LeftButton"); add("item").__s.OnClick(add("item")); assert(popup==1); popup=nil; assert(add("item").__en and add("enchant").__en==false); add("enchant").__s.OnClick(add("enchant")); assert(popup==nil and f.flyout:IsShown(),"adding enchants isn't there yet"); cursor=777; add("item").__s.OnReceiveDrag(add("item")); assert(h.entry.id==777); f.flyout.reset.__s.OnClick(); h.__s.OnClick(h,"LeftButton")
 local box=f.flyout.show.box; assert(box.__checked==true); f.flyout.show.__s.OnClick(); assert(not on(first) and box.__checked==false); f.flyout.show.__s.OnClick(); assert(on(first) and box.__checked==true)
 h.__s.OnClick(h,"LeftButton"); assert(not f.flyout:IsShown() and not h.open:IsShown())
+-- jewellery and relics can't be shown or hidden, and a relic isn't dimmed or previewed in place of the weapons
+do local function toggles(b) menu={}; b.__s.OnClick(b,"RightButton"); return (menu["Show on model"] or menu["Hide on model"])~=nil end
+ assert(toggles(h)); for slot,loc in pairs({[2]="INVTYPE_NECK",[11]="INVTYPE_FINGER",[13]="INVTYPE_TRINKET",[18]="INVTYPE_RELIC"}) do
+  local b=sl(slot); local id=b.entry.id; local was=equip[id]; equip[id]="INVTYPE_RANGED"; ns.Refresh(); assert(toggles(b)); local dim=b.icon.__alpha
+  equip[id]=loc; ns.Refresh(); assert(not toggles(b),loc); if slot==18 then assert(dim==0.45 and b.icon.__alpha==1,"relic dimmed") end
+  b.__s.OnClick(b,"LeftButton"); assert(f.flyout:IsShown() and not f.flyout.show:IsShown(),loc)
+  local o=opts()[2]; if o and o.alt then local w=equip[o.alt]; equip[o.alt]=loc; o.__s.OnEnter(o); assert(not o.previewing); o.__s.OnLeave(o); equip[o.alt]=w end
+  b.__s.OnClick(b,"LeftButton"); equip[id]=was end; ns.Refresh() end
 -- item list: a slot's options take the list's place, whether opened from its row or the dressing room
 local function lines() local n=0; for _,r in ipairs(f.rows.rows) do if r:IsShown() then n=n+1 end end; return n end
 local function open(yes) return f.flyout:IsShown()==yes and f.rowsPane:IsShown()==not yes and f.flyout.back:IsShown() and not f.flyout.close:IsShown() end
@@ -323,7 +331,8 @@ end end end end end
 ---- consumables tab
 faction='Horde'; wornLinks={}; if not f:IsShown() then TomzopoTools_Toggle() end
 local gearTab,conTab=f.pages.gear,f.pages.consumes
-local function rows(i) local t={} for _,r in ipairs(f.consumes[i].rows.rows) do if r:IsShown() then t[#t+1]=r end end; return t end
+local function paged(i) return f.consumes[i].page:IsShown() end
+local function rows(i) local t={} for _,r in ipairs((paged(i) and f.consumes[i].page.list or f.consumes[i].rows).rows) do if r:IsShown() then t[#t+1]=r end end; return t end
 local function row(slot,alt) for i=1,2 do for _,r in ipairs(rows(i)) do if r.entry and r.entry.slot==slot and (r.alt or false)==(alt or false) then return r end end end end
 local function click(r,b) r.__s.OnClick(r,b or "LeftButton") end
 pickClass("WARRIOR"); pickSpec(2); pickList(1)
@@ -367,10 +376,24 @@ local b=row("flask").want; b.HasFocus=function() return true end; b.__text=""; n
 assert(want("flask","")=="1" and want("flask","0")=="1" and want("mh_imbue","1")=="1" and next(TomzopoToolsConsumablesCharDB.wants)==nil); owned[274274]=nil; banked[274274]=nil
 owned[18262]=nil; ns.Refresh(); assert(row("mh_imbue").entry.status=="short" and f.progress.__v==0,"a used up stone still counted")
 -- a slot opens to its options; picking one replaces it, saves it for every list of the version, and can be undone
-assert(row("Strength").entry.id==12451); click(row("Strength")); local fer=assert(row("Strength",250350),"no Ferocity")
+assert(row("Strength").entry.id==12451); local str=row("Strength"); assert(str.arrowButton.texture:IsShown() and str.box:IsShown() and not str.selected)
+str.__s.OnEnter(str); assert(str.arrowButton.glow:IsShown()); str.__s.OnLeave(str); assert(not str.arrowButton.glow:IsShown())
+str.want.__s.OnEnter(str.want); assert(str.arrowButton.glow:IsShown(),"the amount isn't part of the row"); str.want.__s.OnLeave(str.want); assert(not str.arrowButton.glow:IsShown())
+click(str); assert(paged(1) and not paged(2) and not f.consumes[1].main:IsShown() and f.consumes[2].main:IsShown())
+local page=f.consumes[1].page
+assert(page.back.title.__text=="Strength" and rows(1)[1].heading.__text=="In use" and rows(1)[1].band:IsShown() and rows(1)[2].selected and rows(1)[3].heading.__text=="Alternatives" and not page.reset:IsShown())
+rows(1)[2].__s.OnEnter(rows(1)[2]); assert(not rows(1)[2].arrowButton.glow:IsShown()); assert(want("Strength","3")=="3" and paged(1)); want("Strength","1")
+page.back.__s.OnClick(page.back); assert(not paged(1) and f.consumes[1].main:IsShown())
+click(row("Strength")); click(rows(1)[2]); assert(not paged(1),"clicking the one in use doesn't go back")
+click(row("Strength")); pickSpec(1); assert(not paged(1),"still open for another spec"); pickSpec(2); pickList(1)
+click(row("Strength")); gearTab.__up(gearTab,"LeftButton",true); assert(not f.consumeEdges:IsShown()); conTab.__up(conTab,"LeftButton",true); assert(not paged(1) and f.consumeEdges:IsShown() and f.consumeEdges.divider:IsShown())
+click(row("mh_imbue")); assert(paged(2) and not paged(1)); click(rows(2)[2])
+click(row("Strength")); local fer=assert(row("Strength",250350),"no Ferocity")
 assert(fer.covered.Agility==13452 and not fer.covered.Strength,"overlap with the Mongoose missed"); fer.__s.OnEnter(fer)
-click(fer); assert(row("Strength").entry.id==250350 and row("Strength",12451),"the recommended one isn't offered")
-assert(row("Strength",12451).source.__text:find("Recommended"))
+click(fer); assert(not paged(1) and row("Strength").entry.id==250350)
+click(row("Strength")); assert(row("Strength",12451),"the recommended one isn't offered"); assert(row("Strength",12451).source.__text:find("Recommended"))
+assert(page.reset:IsShown()); page.reset.__s.OnClick(page.reset); assert(not paged(1) and row("Strength").entry.id==12451 and next(TomzopoToolsConsumablesDB.picks)==nil)
+click(row("Strength")); click(row("Strength",250350))
 pickList(2); assert(row("Strength").entry.id==250350,"the list changed the consumables"); pickList(1); assert(row("Strength").entry.id==250350)
 click(row("Strength"),"RightButton"); menu["Restore recommended"](); assert(row("Strength").entry.id==12451 and next(TomzopoToolsConsumablesDB.picks)==nil)
 click(row("Strength"),"RightButton"); menu["Clear slot"](); assert(row("Strength").entry.id==nil and f.progress.text.__text:find("/ "..(total-1).." ready"))
@@ -389,6 +412,7 @@ madeUp("ROGUE",1); f.source.__s.OnClick(f.source); assert(popup=="https://www.wo
 -- one column beside the sheet, the tab kept there, and back to the gear
 f:Hide(); sheet(false); sheet(true); if not f:IsShown() then tab.__up(tab,"LeftButton",true) end
 assert(f.__w==410 and f.consumes[1]:IsShown() and not f.consumes[2]:IsShown() and not f.viewButton:IsShown() and row("mh_imbue"))
+assert(not f.consumeEdges.divider:IsShown() and f.consumeEdges.bottom:IsShown()); click(row("mh_imbue")); assert(paged(1) and f.consumes[1].page.back.title.__text=="Main hand stone or oil"); f.consumes[1].page.back.__s.OnClick(); assert(not paged(1) and row("flask"))
 gearTab.__up(gearTab,"LeftButton",true); assert(f.left:IsShown() and not f.consumes[1]:IsShown() and f.viewButton:IsShown() and f.progress.text.__text:find("collected"))
 sheet(false); TomzopoTools_Toggle(); assert(f.left:IsShown() and f.list:IsShown() and f.credit.__text:find("Some Guide"))
 print("all checks passed, sets walked: "..n)
