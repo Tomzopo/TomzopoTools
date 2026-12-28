@@ -13,7 +13,7 @@ ns.selected = {} -- class, spec and version, the last two from ns.Classes. Only 
 -- A module is a table with
 --   id, name, icon   its tab on the window's right edge, and the name its tab is saved under. None for no tab.
 --   order            the lowest is the top tab, and is called first
---   credit           what its data is, for "<credit> from WowSims" at the foot of the window
+--   credit           what its data is, for "<credit> from WowSims" in the header
 -- and any of these functions, called when there's something to do:
 --   Init()                          saved data has loaded
 --   Settings(Header, Check)         adds to the settings page
@@ -24,6 +24,8 @@ ns.selected = {} -- class, spec and version, the last two from ns.Classes. Only 
 --   Layout(shown, docked, w, h)     shows, hides and places its part; shown is whether its tab is open
 --   Show(), Hide()                  its tab was opened or left, or the window was with it open
 --   Refresh()                       draws its tab
+--   Expand()                        the panel beside the sheet is about to become the full window: anything saved under
+--                                   "sheet" (ns.PlaceKey) should go under "last" too, so it shows the same
 --   Credit(), Source()              for data that isn't from WowSims: the text, and a name and link
 --   GearSet()                       the gear set it shows, to export: its name, { [slotID] = { id, suffix, enchant } }
 --                                   and the sim settings that go with it, if any

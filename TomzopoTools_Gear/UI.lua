@@ -2,10 +2,11 @@ local _, ns = ...
 local core = TomzopoTools
 
 local LEFT, RIGHT, BOTTOM = { 1, 2, 3, 15, 5, 4, 19, 9 }, { 10, 6, 7, 8, 11, 12, 13, 14 }, { 16, 17, 18 }
-local CHECK, CROSS, ROW_H, ROW_INSET = core.CHECK, core.CROSS, core.ROW_H, core.ROW_INSET
-local FLYOUT_ROWS = 11
+local CHECK, CROSS, ROW_INSET = core.CHECK, core.CROSS, core.ROW_INSET
+local PICK_W, PICK_H, PICK_ROWS = 300, 36, 9 -- the picker: its width beside the model, a row, and how many before it scrolls
 local TIER_W, BUDGET_W = 88, 72 -- the tier and budget dropdowns
 local REP_W, REP_BESIDE_W = 138, 102 -- the reputation dropdown, and on the sheet, where its label is shorter
+local EDGE = core.EDGE
 local SLOT_INSET = 2 -- like ROW_INSET, for the bigger slots
 
 local module = { id = "gear", name = "Gear", icon = "Interface\\Icons\\INV_Chest_Plate16", order = 1, credit = "Gear sets", Init = ns.InitDB, Scan = ns.ScanAll }
@@ -14,9 +15,9 @@ local class, spec, version, set, key       -- current selection; spec and versio
 local listed                               -- the list picked; set is this, or its tier, cheap or reputation version
 local entries = {}
 local hidden = {}                          -- slots taken off the model
-local expanded = {}                        -- slots opened in the item list
 local slotButtons = {}
 local redress                              -- an item the model needs has loaded
+local CloseFlyout, OpenFlyout
 
 local function CosmeticKey()
   local k = ""
@@ -115,7 +116,9 @@ local function OpenMenu(owner, e)
   MenuUtil.CreateContextMenu(owner, function(_, root)
     root:CreateTitle(ns.SLOT_INFO[e.slot][2])
     if e.id then
-      root:CreateButton(hidden[e.slot] and "Show on model" or "Hide on model", function() ToggleOnModel(e.slot) end)
+      if ns.HasLook(e.id) then
+        root:CreateButton(hidden[e.slot] and "Show on model" or "Hide on model", function() ToggleOnModel(e.slot) end)
+      end
       if e.status ~= "owned" then
         if e.status then
           root:CreateButton("Mark as not collected", function() ns.SetManual(e.id, false); core.Refresh() end)
@@ -162,49 +165,34 @@ local function ReceiveCursor(self)
   return true
 end
 
----------------------------------------------------------------- rows, for the item list and the flyout
--- A row shows a slot (row.entry), one of its other options (row.entry and row.alt),
--- or "choose another item" (row.action). In the item list a slot's row ends with its
--- enchant, and the plus shows on hover. Ticks and crosses sit on the icon they are about.
+---------------------------------------------------------------- the item list's rows
+-- A row shows a slot (row.entry) and ends with its enchant.
+-- Ticks and crosses sit on the icon they are about. The arrow says that a row opens: its slot's options take the list's place.
 local function RowClick(self, button)
   local e = self.entry
-  if not e or ReceiveCursor(self) or core.LinkClicked(self.alt or e.id) then return end
-  if self.action then return AskForItem(e.slot) end
-  if self.alt then
-    if button == "LeftButton" then SetSlot(e.slot, self.alt) end
-    return
-  end
+  if not e or ReceiveCursor(self) or core.LinkClicked(e.id) then return end
   if button == "RightButton" then return OpenMenu(self, e) end
-  if self.inFlyout then return end
-  expanded[e.slot] = not expanded[e.slot] or nil
-  core.Refresh()
+  OpenFlyout(e)
 end
 
 local function RowEnter(self)
   local e = self.entry
-  if self.canExpand then self.arrow:Show() end
-  if not e or self.action then return end
-  if self.alt then
-    ItemTooltip(self, self.alt, ns.GetStatus(self.alt), "Click to use this instead.")
-    if f.left:IsShown() then Dress(true, e.slot, self.alt); self.previewing = true end
-  elseif e.id then
-    ItemTooltip(self, e.id, e.status, self.inFlyout and "Right-click for options." or "Click for alternatives. Right-click for options.", e.suffix, e.enchant)
-  end
+  if e and e.id then ItemTooltip(self, e.id, e.status, "Click for alternatives. Right-click for options.", e.suffix, e.enchant) end
 end
 
-local function RowLeave(self)
-  if self.previewing then self.previewing = nil; Dress(true) end
-end
-
-local function EnchantEnter(self)
-  local e = self:GetParent().entry
-  if not (e and e.enchant) then return end
-  GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+local function EnchantTooltip(owner, e)
+  GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
   GameTooltip:SetText(e.enchant[2])
   GameTooltip:AddLine(e.enchant[1], 0.12, 0.9, 0.12, true)
   if e.enchanted then GameTooltip:AddLine("Your " .. ns.ItemText(e.id) .. " has it", 0.1, 1, 0.1)
   else GameTooltip:AddLine("Not on your " .. ns.ItemText(e.id) .. " yet", 1, 0.25, 0.25) end
   GameTooltip:Show()
+end
+local function EnchantEnter(self)
+  local row = self:GetParent()
+  if not (row.entry and row.entry.enchant) then return end
+  row:Light(true) -- the mouse has left the row for this
+  EnchantTooltip(self, row.entry)
 end
 
 -- The game's own icon, which is the same for most enchanting spells.
@@ -217,9 +205,9 @@ end
 local function CreateEnchant(row)
   local b = CreateFrame("Frame", nil, row)
   b:SetSize(24, 24)
-  b:SetPoint("RIGHT", -8, 0)
+  b:SetPoint("RIGHT", -34, 0) -- left of the arrow
   b:SetScript("OnEnter", EnchantEnter)
-  b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  b:SetScript("OnLeave", function() GameTooltip:Hide(); row:Light(false) end)
   b:SetMouseClickEnabled(false)
   b.icon = b:CreateTexture(nil, "ARTWORK")
   b.icon:SetPoint("TOPLEFT", ROW_INSET, -ROW_INSET)
@@ -236,121 +224,244 @@ end
 local function CreateRow(parent, i)
   local r = core.CreateRow(parent, i)
   r.enchant = CreateEnchant(r)
+  r.arrowButton = core.ArrowButton(r, "Next")
+  r.arrowButton.texture:SetPoint("RIGHT", -5, 0)
+  r:EndText(82) -- before the enchant
   r:SetScript("OnClick", RowClick)
   r:SetScript("OnReceiveDrag", ReceiveCursor)
   r:SetScript("OnEnter", RowEnter)
-  r:HookScript("OnLeave", RowLeave)
-  return r
-end
-local function CreateFlyoutRow(parent, i)
-  local r = CreateRow(parent, i)
-  r.inFlyout = true
+  core.MakeRowButton(r)
   return r
 end
 
--- line: { entry, alt, action, canExpand }.
+-- An item's icon, name and source, or an empty slot. fallback: said when the source isn't known.
+local function FillItem(r, id, suffix, fallback)
+  r.icon:SetShown(id ~= nil)
+  r.border:SetShown(id ~= nil)
+  if not id then
+    r.name:SetText(ns.SLOT_INFO[r.entry.slot][2])
+    r.name:SetTextColor(0.5, 0.5, 0.5)
+    r.source:SetText("Empty")
+    return
+  end
+  local name, quality, src = ns.ItemText(id)
+  r.icon:SetTexture(C_Item.GetItemIconByID(id))
+  r.border:SetVertexColor(core.QualityColor(quality))
+  r.name:SetText(suffix and (name .. " " .. suffix) or name)
+  r.name:SetTextColor(core.QualityColor(quality))
+  r.source:SetText(src ~= "" and src or fallback)
+end
+
 local function FillRow(r, line)
-  local e, alt, action = line.entry, line.alt, line.action
-  r.entry, r.alt, r.action = e, alt, action
-  local id = not action and (alt or e.id) or nil
-  local status = id and (alt and ns.GetStatus(alt) or not alt and e.status) or nil
-  local nested = (alt or action) and not r.inFlyout
-  core.PlaceRowIcon(r, nested)
-  local slotRow = not r.inFlyout and not nested
-  local enchant = slotRow and e.enchant or nil
-  r.enchant:SetShown(enchant ~= nil)
-  if enchant then
-    r.enchant.icon:SetTexture(EnchantIcon(enchant))
+  local e = line.entry
+  r.entry = e
+  FillItem(r, e.id, e.suffix, e.custom and "Added by you" or "Source unknown")
+  r.icon:SetDesaturated(not e.status)
+  r.mark:SetShown(e.id ~= nil)
+  r.mark:SetTexture(e.status and CHECK or CROSS)
+  r.enchant:SetShown(e.enchant ~= nil)
+  if e.enchant then
+    r.enchant.icon:SetTexture(EnchantIcon(e.enchant))
     r.enchant.icon:SetDesaturated(not e.enchanted)
     r.enchant.mark:SetTexture(e.enchanted and CHECK or CROSS)
   end
-  r.arrow:SetPoint("RIGHT", slotRow and -40 or 10, 0) -- text ends at the plus; rows without one get the room
-  r.line:SetShown(slotRow and e.slot ~= ns.SLOT_ORDER[1])
-  if nested then r.tint:SetColorTexture(0.35, 0.6, 1, 0.08)
-  elseif slotRow and status and (not enchant or e.enchanted) then r.tint:SetColorTexture(0.1, 0.8, 0.2, 0.18) -- complete
-  elseif r.inFlyout and not alt and not action then r.tint:SetColorTexture(1, 0.82, 0, 0.12)
-  else r.tint:SetColorTexture(1, 1, 1, r.inFlyout and 0.03 or 0) end
-  r.icon:SetShown(id ~= nil or action ~= nil)
-  r.border:SetShown(id ~= nil)
-  r.mark:SetShown(id ~= nil)
-  core.SetRowOpen(r, line.canExpand, expanded[e.slot])
-  if id then
-    local name, quality, src = ns.ItemText(id)
-    r.icon:SetTexture(C_Item.GetItemIconByID(id))
-    r.icon:SetDesaturated(not status)
-    r.name:SetText(not alt and e.suffix and (name .. " " .. e.suffix) or name)
-    r.name:SetTextColor(core.QualityColor(quality))
-    r.border:SetVertexColor(core.QualityColor(quality))
-    if src == "" then
-      src = e.cosmetic and (status and "Collected" or "Not collected") or not alt and e.custom and "Added by you" or "Source unknown"
-    end
-    r.source:SetText(src)
-    r.mark:SetTexture(status and CHECK or CROSS)
-  elseif action then
-    r.icon:SetTexture("Interface\\PaperDollInfoFrame\\Character-Plus")
-    r.icon:SetDesaturated(false)
-    r.name:SetText("Choose another item...")
-    r.name:SetTextColor(0.4, 0.75, 1)
-    r.source:SetText("By link or item ID")
-  else
-    r.name:SetText(ns.SLOT_INFO[e.slot][2])
-    r.name:SetTextColor(0.5, 0.5, 0.5)
-    r.source:SetText("Empty")
-  end
+  if e.id and e.status and (not e.enchant or e.enchanted) then r.tint:SetColorTexture(0.1, 0.8, 0.2, 0.18) -- complete
+  else r.tint:SetColorTexture(1, 1, 1, 0) end
   r:Show()
 end
 
----------------------------------------------------------------- flyout: a slot's options, beside the dressing room
-local function CloseFlyout()
-  if f.flyout then f.flyout.slot = nil; f.flyout:Hide() end
+---------------------------------------------------------------- the picker: a slot's options
+-- With the item list in view it takes the list's place, with an arrow back. On the sheet with the dressing room
+-- in view there's no list, so it's a menu beside it. It has a section each for the item in use
+-- (row.entry), the alternatives (row.alt) and the enchant (row.enchanted), the last two with a button to add one.
+function CloseFlyout()
+  f.flyout.slot = nil
+  f.flyout:Hide()
+  f.rowsPane:Show()
+end
+
+-- The same slot again closes it.
+function OpenFlyout(e)
+  local p = f.flyout
+  if p.slot == e.slot then
+    CloseFlyout()
+  elseif not e.id and #OptionsFor(e) == 0 then
+    return AskForItem(e.slot)
+  else
+    p.slot = e.slot
+    p.list:SetVerticalScroll(0)
+  end
+  PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
+  core.Refresh()
+end
+
+local function Pick(slot, id)
+  CloseFlyout()
+  SetSlot(slot, id)
+end
+
+local function OptionClick(self, button)
+  local e = self.entry
+  if not e or ReceiveCursor(self) or core.LinkClicked(self.alt or e.id) then return end
+  if button == "RightButton" then
+    if not self.alt then OpenMenu(self, e) end
+  elseif self.alt then
+    Pick(e.slot, self.alt)
+  else -- already in use
+    CloseFlyout()
+    core.Refresh()
+  end
+end
+
+local function OptionEnter(self)
+  if self.enchanted then return EnchantTooltip(self, self.enchanted) end
+  local e = self.entry
+  if not e then return end
+  if not self.alt then return ItemTooltip(self, e.id, e.status, "In use. Right-click for options.", e.suffix, e.enchant) end
+  ItemTooltip(self, self.alt, ns.GetStatus(self.alt), "Click to use this instead.")
+  if f.left:IsShown() and ns.HasLook(self.alt) then Dress(true, e.slot, self.alt); self.previewing = true end
+end
+
+local function OptionLeave(self)
+  if self.previewing then self.previewing = nil; Dress(true) end
+end
+
+local function CreateOption(parent, i)
+  local r = core.CreateRow(parent, i, PICK_H)
+  r.band = r:CreateTexture(nil, "BACKGROUND")
+  r.band:SetAllPoints()
+  core.HeadingArt(r.band)
+  r.heading = r:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  r.heading:SetPoint("CENTER", 0, 1)
+  r:SetScript("OnClick", OptionClick)
+  r:SetScript("OnReceiveDrag", ReceiveCursor)
+  r:SetScript("OnEnter", OptionEnter)
+  r:HookScript("OnLeave", OptionLeave)
+  core.MakeRowButton(r)
+  r.add = core.AddButton(r)
+  r.add:SetPoint("CENTER")
+  r.add:SetScript("OnReceiveDrag", function(self) if self.onClick then ReceiveCursor(self) end end)
+  return r
+end
+
+local function AddItem(self)
+  if not ReceiveCursor(self) then AskForItem(self.entry.slot) end
+end
+
+-- line: { heading }, { enchanted = entry }, { entry, alt }, or { add = "item" or "enchant", to = entry }.
+local function FillOption(r, line)
+  local e, alt, enchanted = line.entry, line.alt, line.enchanted
+  r.entry, r.alt, r.enchanted = e, alt, enchanted
+  r.selected, r.still = e ~= nil and not alt, e == nil
+  local plain = line.heading == nil and line.add == nil
+  r:EnableMouse(plain)
+  r.heading:SetText(line.heading or "")
+  r.band:SetShown(line.heading ~= nil)
+  r.add:SetShown(line.add ~= nil)
+  for _, part in ipairs({ r.box, r.icon, r.border, r.mark, r.name, r.source }) do part:SetShown(plain) end
+  if line.add then
+    r.add.entry = line.to -- for an item dropped on it
+    if line.add == "item" then r.add:Setup("Add another item", "Drop an item here, or click to enter its link or ID.", AddItem)
+    else r.add:Setup("Add another enchant", "Not available yet.") end
+  end
+  if not plain then return r:Show() end
+  local status
+  if enchanted then
+    status = enchanted.enchanted
+    r.icon:SetTexture(EnchantIcon(enchanted.enchant))
+    r.border:SetVertexColor(0.5, 0.5, 0.5)
+    r.name:SetText(enchanted.enchant[2])
+    r.name:SetTextColor(1, 1, 1)
+    r.source:SetText(enchanted.enchant[1])
+  else
+    status = e.status
+    if alt then status = ns.GetStatus(alt) end
+    FillItem(r, alt or e.id, not alt and e.suffix or nil,
+      e.cosmetic and (status and "Collected" or "Not collected") or not alt and e.custom and "Added by you" or "Source unknown")
+  end
+  r:Light(r:IsMouseOver() or false)
+  r.icon:SetDesaturated(not status)
+  r.mark:SetTexture(status and CHECK or CROSS)
+  r:Show()
 end
 
 local function CreateFlyout()
   local p = CreateFrame("Frame", nil, f)
   p:Hide()
-  p:SetWidth(290)
-  p:SetFrameStrata("DIALOG")
   p:EnableMouse(true)
-  p:SetClampedToScreen(true)
-  local edge = p:CreateTexture(nil, "BACKGROUND", nil, -2)
-  edge:SetPoint("TOPLEFT", -1, 1)
-  edge:SetPoint("BOTTOMRIGHT", 1, -1)
-  edge:SetColorTexture(0.55, 0.45, 0.2, 1)
-  local bg = p:CreateTexture(nil, "BACKGROUND", nil, -1)
-  bg:SetAllPoints()
-  bg:SetColorTexture(0.06, 0.06, 0.08, 1)
+  p.background = core.MenuBackground(p)
   p.title = p:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  p.title:SetPoint("TOPLEFT", 10, -9)
-  p.close = CreateFrame("Button", nil, p, "UIPanelCloseButton")
-  p.close:SetPoint("TOPRIGHT", 0, 0)
+  p.back = core.BackButton(p, function() CloseFlyout(); core.Refresh() end)
+  p.close = CreateFrame("Button", nil, p, "UIPanelCloseButtonNoScripts")
+  p.close:SetSize(18, 18)
+  p.close:SetPoint("TOPRIGHT", -8, -7)
   p.close:SetScript("OnClick", function() CloseFlyout(); core.Refresh() end)
-  p.list = core.CreateRowList(p, CreateFlyoutRow, FillRow)
-  p.list:SetPoint("TOPLEFT", 6, -28)
-  p.list:SetPoint("BOTTOMRIGHT", -20, 34)
-  p.show = core.TextButton(p, 130, function() if p.slot then ToggleOnModel(p.slot) end end)
-  p.show:SetPoint("BOTTOMLEFT", 8, 8)
-  p.reset = core.TextButton(p, 130, function() if p.slot then SetSlot(p.slot, nil) end end)
-  p.reset:SetPoint("BOTTOMRIGHT", -8, 8)
+  p.list = core.CreateRowList(p, CreateOption, FillOption, PICK_H)
+  p.show = core.IconCheck(p, "Interface\\Minimap\\Tracking\\Transmogrifier", "Show on model",
+    function() if p.slot then ToggleOnModel(p.slot) end end)
+  p.reset = core.MenuLine(p, "", function() if p.slot then Pick(p.slot, nil) end end)
   f.flyout = p
+end
+
+-- pane: in the item list's place.
+local function PlaceFlyout(pane, height)
+  local p = f.flyout
+  for _, part in ipairs(p.background) do part:SetShown(not pane) end
+  p.back:SetShown(pane)
+  p.close:SetShown(not pane)
+  p.show:SetPoint("TOPRIGHT", pane and -12 or -30, -6)
+  p.title:SetPoint("TOPLEFT", pane and 40 or 14, -11)
+  p:SetClampedToScreen(not pane)
+  p:SetFrameStrata(pane and f:GetFrameStrata() or "DIALOG")
+  p:SetFrameLevel(f.list:GetFrameLevel() + 10)
+  p:ClearAllPoints()
+  if pane then return p:SetAllPoints(f.list) end
+  -- clear of the model, so previews stay visible, and of the tabs; level with its slot if it fits
+  p:SetSize(PICK_W, height)
+  local x, y = EDGE + 6 + core.TabsWidth(), slotButtons[p.slot].y
+  if y and height - y <= f.left:GetHeight() then p:SetPoint("TOPLEFT", f.left, "TOPRIGHT", x, y)
+  else p:SetPoint("BOTTOMLEFT", f.left, "BOTTOMRIGHT", x, 4) end
 end
 
 local function DrawFlyout()
   local p = f.flyout
   local e
   for _, entry in ipairs(entries) do if entry.slot == p.slot then e = entry end end
-  if not e or not f.left:IsShown() then return CloseFlyout() end
-  local lines = { { entry = e } }
+  if not e then return CloseFlyout() end
+  local pane = f.list:IsShown()
+  local lines = {}
+  if e.id then
+    lines[1] = { heading = "In use" }
+    lines[2] = { entry = e }
+  end
+  lines[#lines + 1] = { heading = e.cosmetic and "Other choices" or "Alternatives" }
+  local add = { add = "item", to = e }
+  if e.cosmetic then lines[#lines + 1] = add end -- above the many shirts and tabards
   for _, id in ipairs(OptionsFor(e)) do lines[#lines + 1] = { entry = e, alt = id } end
-  lines[#lines + 1] = { entry = e, action = true }
-  p.title:SetText(ns.SLOT_INFO[e.slot][2] .. (#lines > 2 and "  |cff808080" .. (#lines - 2) .. (e.cosmetic and " others" or " alternatives") .. "|r" or ""))
-  p.show:SetText(hidden[e.slot] and "Show on model" or "Hide on model")
-  p.show:SetEnabled(e.id ~= nil)
-  p.reset:SetText(e.cosmetic and "Use worn" or "Restore original")
-  p.reset:SetEnabled(e.custom and (e.cosmetic or set.items[e.slot] ~= nil) and true or false)
-  p:SetHeight(math.min(#lines, FLYOUT_ROWS) * ROW_H + 64)
-  p:ClearAllPoints()
-  -- clear of the model, so previews stay visible
-  p:SetPoint("TOPLEFT", f.left, "TOPRIGHT", 16, 0)
+  if not e.cosmetic then lines[#lines + 1] = add end
+  if ns.Enchants[e.slot] then
+    lines[#lines + 1] = { heading = "Enchant" }
+    if e.enchant then lines[#lines + 1] = { enchanted = e } end
+    lines[#lines + 1] = { add = "enchant", to = e }
+  end
+  p.title:SetText(ns.SLOT_INFO[e.slot][2])
+  p.show.box:SetChecked(not hidden[e.slot])
+  p.reset.text:SetText(e.cosmetic and "Use what I'm wearing" or "Restore original item")
+  p.show:SetShown(e.id ~= nil and ns.HasLook(e.id) and f.left:IsShown())
+  p.back:SetPoint("RIGHT", p.show:IsShown() and -64 or -10, 0)
+  p.reset:SetShown(e.custom and (e.cosmetic or set.items[e.slot] ~= nil) and true or false)
+
+  local side, top, foot = pane and 12 or 8, 34, p.reset:IsShown() and 34 or 12
+  local want = #lines * PICK_H
+  local room = pane and f.list:GetHeight() - top - foot or PICK_ROWS * PICK_H
+  local rows = math.max(1, math.min(want, room))
+  p.list:SetPoint("TOPLEFT", side, -top)
+  p.list:SetPoint("RIGHT", want > room and -24 or -side, 0) -- room for the scroll bar
+  p.list:SetHeight(rows)
+  p.reset:SetPoint("BOTTOMLEFT", side, 10)
+  p.reset:SetPoint("RIGHT", -side, 0)
+  PlaceFlyout(pane, top + rows + foot)
+  f.rowsPane:SetShown(not pane)
   p.list:SetLines(lines)
   p:Show()
 end
@@ -360,15 +471,7 @@ local function SlotClick(self, button)
   local e = self.entry
   if not e or ReceiveCursor(self) or core.LinkClicked(e.id) then return end
   if button == "RightButton" then return OpenMenu(self, e) end
-  if f.flyout.slot == e.slot then
-    CloseFlyout()
-  elseif not e.id and #OptionsFor(e) == 0 then
-    return AskForItem(e.slot)
-  else
-    f.flyout.slot = e.slot
-    f.flyout.list:SetVerticalScroll(0)
-  end
-  core.Refresh()
+  OpenFlyout(e)
 end
 
 local function SlotEnter(self)
@@ -397,7 +500,7 @@ local function CreateSlot(parent, slot)
   b.border = b:CreateTexture(nil, "OVERLAY")
   b.border:SetTexture("Interface\\Common\\WhiteIconFrame")
   b.border:SetAllPoints()
-  b.open = b:CreateTexture(nil, "OVERLAY", nil, 6) -- glow while its flyout is open
+  b.open = b:CreateTexture(nil, "OVERLAY", nil, 6) -- glow while its picker is open
   b.open:SetTexture("Interface\\Buttons\\CheckButtonHilight")
   b.open:SetBlendMode("ADD")
   b.open:SetAllPoints()
@@ -450,6 +553,7 @@ function module.Header(docked)
     f.dropdown:SetPoint("TOPLEFT", 246, -58)
     f.heading:SetPoint("TOPLEFT", 250, -64)
   end
+  f.tier:SetShown(tier) -- before placing them, since each looks at whether the one before is shown
   f.budget:SetShown(cheap ~= nil)
   core.SetDropdownText(f.budget, isCheap and cheapName or "Max")
   f.rep:SetShown(rep)
@@ -468,7 +572,7 @@ function module.Header(docked)
     f.budget:SetPoint("LEFT", f.specDropdown, "RIGHT", 4, 0)
   elseif cheap then Place(f.budget) end
   if rep then Place(f.rep) end
-  f.tier:SetShown(tier)
+  if after:IsShown() then f.headerEnd = after end
   core.SetDropdownText(f.tier, TomzopoToolsGearCharDB.tier and "Tier set" or "No tier")
   f.lists:SetShown(not docked)
   core.SetDropdownText(f.lists, ListLabel(listed))
@@ -478,7 +582,7 @@ function module.Header(docked)
   end
 end
 
--- i: its place in ns.BaseLists. keep: another version of the same list, so leave the model and open slots as they are.
+-- i: its place in ns.BaseLists. keep: another version of the same list, so leave the model and an open picker as they are.
 local function UseList(i, keep)
   local lists = ns.BaseLists(version)
   listed = lists[i] or lists[1]
@@ -488,7 +592,6 @@ local function UseList(i, keep)
   TomzopoToolsGearCharDB.list[core.PlaceKey()] = listed.name
   if not keep then
     ResetHidden()
-    wipe(expanded)
     CloseFlyout()
   end
   entries = ns.BuildEntries(key, set)
@@ -520,6 +623,7 @@ function module.VersionMenu(root, v)
   end
 end
 
+function module.Expand() TomzopoToolsGearCharDB.list.last = TomzopoToolsGearCharDB.list.sheet end
 function module.Credit() return version.credit end
 module.Source = Source
 
@@ -571,41 +675,51 @@ function module.Create(window)
     core.Refresh()
   end)
   f.viewButton:SetPoint("TOPRIGHT", -10, -30)
-  local left = CreateFrame("Frame", nil, f, "InsetFrameTemplate")
+  local left = CreateFrame("Frame", nil, f)
   f.left = left
-  left:SetPoint("TOPLEFT", 10, -core.TOP)
-  left:SetPoint("BOTTOMLEFT", 10, core.FOOT)
+  left:SetPoint("TOPLEFT", EDGE, -core.TOP)
   f.modelBG = left:CreateTexture(nil, "BACKGROUND", nil, 2)
-  f.modelBG:SetPoint("TOPLEFT", 4, -4)
-  f.modelBG:SetPoint("BOTTOMRIGHT", -4, 4)
+  f.modelBG:SetAllPoints()
   f.model = CreateFrame("DressUpModel", nil, left, "ModelWithControlsTemplate")
   f.model:SetPoint("TOPLEFT", 54, -8)
   f.model:SetPoint("BOTTOMRIGHT", -54, 58)
+  core.ModernModelControls(f.model)
   for _, column in ipairs({ LEFT, RIGHT, BOTTOM }) do
     for _, slot in ipairs(column) do CreateSlot(left, slot) end
   end
   CreateFlyout()
 
-  local list = CreateFrame("Frame", nil, f, "InsetFrameTemplate")
+  local list = core.SidePane(f)
   f.list = list
-  f.rows = core.CreateRowList(list, CreateRow, FillRow)
-  f.rows:SetPoint("TOPLEFT", 6, -6)
-  f.rows:SetPoint("BOTTOMRIGHT", -20, 6)
+  f.edges = core.PaneEdges(f, left)
+  f.edges:SetPoint("TOPLEFT", EDGE, -core.TOP)
+  f.rowsPane = CreateFrame("Frame", nil, list) -- the rows and their scroll bar, hidden while a slot is open
+  f.rowsPane:SetAllPoints()
+  f.rows = core.CreateRowList(f.rowsPane, CreateRow, FillRow)
+  f.rows:SetPoint("TOPLEFT", 10, -9)
+  f.rows:SetPoint("BOTTOMRIGHT", -22, 8)
 end
 
 -- Full window: dressing room and list side by side. On the sheet: one at a time.
 function module.Layout(shown, docked, w, h)
   local listOnly = docked and TomzopoToolsGearDB.dockView == "list"
-  f.left:SetWidth(docked and w - 20 or 390)
+  local foot = docked and core.FOOT or EDGE -- the full window has no footer
+  f.left:SetPoint("BOTTOMLEFT", EDGE, foot)
+  f.edges:SetPoint("BOTTOMRIGHT", -EDGE, foot)
+  f.left:SetWidth(docked and w - 2 * EDGE or 397)
+  f.edges:SetShown(shown)
+  f.edges.divider:SetShown(not docked)
+  f.edges.bottom:SetShown(docked) -- above the progress bar; the full window ends there
+  f.edges:Fit(w - 2 * EDGE)
   f.viewButton:SetShown(docked and shown)
   f.viewButton:SetText(listOnly and "Dressing room" or "Item list")
   f.left:SetShown(shown and not listOnly)
   f.list:SetShown(shown and (listOnly or not docked))
   f.list:ClearAllPoints()
-  if docked then f.list:SetPoint("TOPLEFT", 10, -core.TOP) else f.list:SetPoint("TOPLEFT", f.left, "TOPRIGHT", 6, 0) end
-  f.list:SetPoint("BOTTOMRIGHT", -10, core.FOOT)
+  if docked then f.list:SetPoint("TOPLEFT", EDGE, -core.TOP) else f.list:SetPoint("TOPLEFT", f.left, "TOPRIGHT") end
+  f.list:SetPoint("BOTTOMRIGHT", -EDGE, foot)
 
-  local step = math.min(50, math.floor((h - core.TOP - core.FOOT - 14) / 8))
+  local step = math.min(50, math.floor((h - core.TOP - foot - 14) / 8))
   local size, top = math.min(38, step - 3), step < 50 and -8 or -14
   local n = 0
   for _, slot in ipairs(LEFT) do
@@ -615,7 +729,8 @@ function module.Layout(shown, docked, w, h)
     b:SetSize(size, size)
     b:ClearAllPoints()
     if show then
-      b:SetPoint("TOPLEFT", 12, top - n * step)
+      b.y = top - n * step -- for the picker
+      b:SetPoint("TOPLEFT", 12, b.y)
       n = n + 1
     end
   end
@@ -623,7 +738,8 @@ function module.Layout(shown, docked, w, h)
     local b = slotButtons[slot]
     b:SetSize(size, size)
     b:ClearAllPoints()
-    b:SetPoint("TOPRIGHT", -12, top - (i - 1) * step)
+    b.y = top - (i - 1) * step
+    b:SetPoint("TOPRIGHT", -12, b.y)
   end
   for i, slot in ipairs(BOTTOM) do
     local b = slotButtons[slot]
@@ -652,19 +768,14 @@ function module.Refresh()
       local _, quality = ns.ItemText(e.id)
       b.icon:SetTexture(C_Item.GetItemIconByID(e.id))
       b.icon:SetDesaturated(not e.status)
-      b.icon:SetAlpha(hidden[e.slot] and 0.45 or 1)
+      b.icon:SetAlpha(hidden[e.slot] and ns.HasLook(e.id) and 0.45 or 1)
       b.border:SetVertexColor(core.QualityColor(quality))
       b.mark:SetTexture(e.status and CHECK or CROSS)
     end
-    if not e.cosmetic then
-      local options = OptionsFor(e)
-      lines[#lines + 1] = { entry = e, canExpand = true }
-      if expanded[e.slot] then
-        for _, id in ipairs(options) do lines[#lines + 1] = { entry = e, alt = id } end
-        lines[#lines + 1] = { entry = e, action = true }
-      end
-    end
+    if not e.cosmetic then lines[#lines + 1] = { entry = e } end
   end
+  -- the room for the scroll bar only when there is one
+  f.rows:SetPoint("BOTTOMRIGHT", #lines * core.ROW_H > f.rows:GetHeight() and -22 or -10, 8)
   f.rows:SetLines(lines)
   if f.flyout.slot then DrawFlyout() end
 

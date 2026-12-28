@@ -19,7 +19,7 @@ covered by another elixir or scroll, so it doesn't add up.
 [WowSims](https://www.wowsims.com/forever/). The same icon on your character sheet does it for your own gear and talents.
 Choose **Import** when the site asks. Your other settings there stay as they are, so choose your race and professions on the
 site yourself; the box with the link says which. Click the
-source at the bottom of the window for a link to the spec's page on WowSims.
+source at the top right of the window for a link to the spec's page on WowSims.
 
 It comes as four addons in one download. **Tomzopo Tools** is the window, minimap button and settings; **TZT: Gear**,
 **TZT: Consumables** and **TZT: Export** are modules that need it. Turn off a module you don't want in the game's AddOns list.
