@@ -33,9 +33,6 @@ jobs:
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
         run: '[ -n "$CF_API_TOKEN" ] || { echo "::error::Add the CF_API_TOKEN secret"; exit 1; }'
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
       - run: ./addon.sh setup
       - run: ./addon.sh test
 

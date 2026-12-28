@@ -10,7 +10,6 @@ move-folders:
 ignore:
   - tools
   - addon.sh
-  - requirements-dev.txt
   - CLAUDE.md
   - README.md
   - CONTRIBUTING.md

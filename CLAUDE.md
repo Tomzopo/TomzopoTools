@@ -5,7 +5,7 @@ player's character, with collected tracking, and the consumables to go with them
 
 ## Commands
 
-- `./addon.sh setup`: once per checkout; makes `.venv` for the tests and data scripts
+- `./addon.sh setup`: builds the tools, which are in Rust. Optional: `test` and `data` build them too when needed
 - `./addon.sh test`: run after every change to the Lua or the tools
 - `./addon.sh dev [worktree or branch]` / `dev list` / `release [vX|beta]` / `status`: which version the game loads
 - `./addon.sh data`: refresh the gear lists; review the diff before committing
@@ -34,16 +34,19 @@ Four addons in one repo and one download. The modules need the core and never ea
   and `UI.lua`.
 - `TomzopoTools_Export/` ("TZT: Export"): `Export.lua` (wowsims.com links, the worn gear and the player's spec; no UI) and
   `UI.lua` (its two buttons).
-- `TomzopoTools/Specs.lua`, and each module's `Data.lua`: **generated**. Change `tools/build_data.py` and rebuild instead.
-- `tools/consumables.py`: the consumables part of the data: slots, WowSims' picks and their options.
-- `tools/build_icon.py`: draws `TomzopoTools_Export/Media/Export.tga`, since the game has no export icon.
-- `tools/test_addon.py`: loads the addons in Lua 5.1 against a fake WoW API: all together, then each module alone.
+- `TomzopoTools/Specs.lua`, and each module's `Data.lua`: **generated**. Change `tools/src/build_data.rs` and run `./addon.sh data` instead.
+- `tools/`: a Rust crate, one program with `test`, `data` and `icon` commands (`src/main.rs`). Its build goes in `tools/target`, git-ignored.
+- `tools/src/consumables.rs`: the consumables part of the data: slots, WowSims' picks and their options.
+- `tools/src/build_icon.rs`: draws `TomzopoTools_Export/Media/Export.tga`, since the game has no export icon:
+  `cargo run --manifest-path tools/Cargo.toml -- icon out.tga [preview.png]`.
+- `tools/src/test_addon.rs`: loads the addons in Lua 5.1 against a fake WoW API (`tools/lua/api.lua`): all together
+  (`checks.lua`), then each module alone (`alone*.lua`). The checks are Lua, built into the program.
 
 ## Modules
 
 - A module is a table given to `TomzopoTools.RegisterModule`; the top of `Core.lua` lists its fields and the functions
   the core calls. A new one shouldn't need changes to the core, only its folder in `ALL` in `addon.sh`, `.pkgmeta`
-  and `FILES` in the tests.
+  and `files` in `test_addon.rs`.
 - In a module, `ns` is its own and `core` is the core's. Gear's `f` is the core's window; the modules hang their frames on it.
 - Each has its own saved data: `TomzopoToolsDB`, `TomzopoToolsGearDB`, `TomzopoToolsConsumablesDB`, and `...CharDB` per character.
 - `core.selected` is the class, spec and version, from the core's `ns.Classes`. A module's own `ns.Classes` has its part
@@ -86,7 +89,7 @@ Four addons in one repo and one download. The modules need the core and never ea
   progress. Its icon is the game's
   own (item or spell), the same for most spells; icons picked by effect were tried and disliked.
 - A row in the item list turns green once the item and its enchant, if it has one, are both ticked.
-- `BETTER` in build_data.py swaps Boots - Minor Speed for Boots - Speed in every list.
+- `better` in build_data.rs swaps Boots - Minor Speed for Boots - Speed in every list.
 - Consumables: a slot is a set that replaces one another (WowSims' `groupName`, or its one flask, food and so on).
   Picks (`TomzopoToolsConsumablesDB.picks`) and wanted amounts (`TomzopoToolsConsumablesCharDB.wants`) are saved per class,
   spec and version (`ns.ConsumeKey`), as is what's recommended (`consumes`, its number in `ns.ConsumeSets`).
@@ -162,7 +165,7 @@ the thread in it. Don't create worktrees yourself.
   the work, like `settings-page`. Don't edit other checkouts.
 - If new work is asked for in the main checkout, or in a worktree that's for something else, say so and
   ask before editing.
-- Run `./addon.sh setup` if the worktree has no `.venv`.
+- A new worktree builds the tools on its first `./addon.sh test`, which takes a little longer.
 - A new worktree has only what's committed. If the work builds on uncommitted changes elsewhere, say so
   and ask, rather than stashing, moving or committing them.
 - The game loads one checkout at a time. `./addon.sh dev` points it at the checkout it's run from, so
@@ -201,7 +204,7 @@ Take finished items out, rather than ticking them. Anything new goes under the p
 - [ ] Look at the panel beside the character sheet on a hunter: Survival, Melee weave, Pre-Raid, Max.
   Check that the budget dropdown fits and whether the list name is cut off; shorten its label if so.
 - [ ] Try a release in the game (`./addon.sh release beta`), as players get it, without the dev window.
-- [ ] Update the actions in `release.yml` that GitHub warns about: `checkout`, `setup-python` and `upload-artifact`.
+- [ ] Update the actions in `release.yml` that GitHub warns about: `checkout` and `upload-artifact`.
 - [ ] Take screenshots for the CurseForge page: the full window, the panel beside the sheet, and Consumables.
 - [ ] Write the CurseForge description.
 
