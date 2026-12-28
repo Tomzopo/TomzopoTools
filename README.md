@@ -15,14 +15,15 @@ you want of each: a row is green with enough in your bags, yellow if some of it 
 if you need more. Click a slot for what else fits it. A stat in grey is already
 covered by another elixir or scroll, so it doesn't add up.
 
-**Export** (the arrow icon) makes a link that opens the list, or the gear you're wearing, in WowSims:
-choose **Import** when the site asks. It brings the gear only and leaves your other settings alone. Click the
+**Export** (the arrow icon at the top right) makes a link that opens the list you're looking at in
+[WowSims](https://www.wowsims.com/forever/). The same icon on your character sheet does it for the gear you're wearing.
+Choose **Import** when the site asks. It brings the gear only and leaves your other settings alone. Click the
 source at the bottom of the window for a link to the spec's page on WowSims.
 
-It comes as three addons in one download. **Tomzopo Tools** is the window, minimap button and settings; **TZT: Gear** and
-**TZT: Consumables** are modules that need it. Turn off a module you don't want in the game's AddOns list.
+It comes as four addons in one download. **Tomzopo Tools** is the window, minimap button and settings; **TZT: Gear**,
+**TZT: Consumables** and **TZT: Export** are modules that need it. Turn off a module you don't want in the game's AddOns list.
 
-- `TomzopoTools/`, `TomzopoTools_Gear/`, `TomzopoTools_Consumables/`: the addons, exactly as the game loads them.
+- `TomzopoTools/`, `TomzopoTools_Gear/`, `TomzopoTools_Consumables/`, `TomzopoTools_Export/`: the addons, exactly as the game loads them.
   `Specs.lua` and `Data.lua` are generated.
 - `tools/`: scripts that build the data, and the tests.
 - `addon.sh`: everything else. Run it without arguments for the list of commands.
@@ -74,4 +75,4 @@ Copyright (C) 2026 Tomzopo and contributors. Tomzopo Tools is free software unde
 version 3 or later: see `LICENSE`. You can use, change and share it, and build on it, as long as what you release stays
 under the same licence, with its source. Contributions are accepted under that licence too: see `CONTRIBUTING.md`.
 
-The gear data comes from WowSims and stays under its own MIT licence: see `THIRD_PARTY.md`.
+The gear data comes from [WowSims](https://github.com/wowsims/forever) and stays under its own MIT licence: see `THIRD_PARTY.md`.

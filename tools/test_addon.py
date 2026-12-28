@@ -24,7 +24,7 @@ M.GetHeight=function(s) return s.__h or 424 end; M.GetEffectiveScale=function() 
 M.SetSize=function(s,w,h) s.__w,s.__h=w,h end; M.IsVisible=M.IsShown
 M.GetRight=function(s) return s.__r or 500 end; M.GetLeft=function(s) return s.__l or 0 end
 M.SetPoint=function(s,...) s.__pt={...} end; M.GetPoint=function() return "CENTER",nil,"CENTER",1,2 end
-M.GetWidth=function(s) return s.__w or 40 end
+M.GetFrameLevel=function() return 1 end; M.GetWidth=function(s) return s.__w or 40 end
 M.SetChecked=function(s,v) s.__checked=v end
 M.SetCustomOnMouseUpHandler=function(s,fn) s.__up=fn end
 mt.__index=function(s,k) if M[k] then return M[k] end; if type(k)=="string" and k:match("^%u%l+%u") then return noop end end
@@ -62,12 +62,13 @@ function setOption(key,v) local s=options["TomzopoTools_"..key]; assert(s.row); 
 function flush() local t=timers; timers={}; for _,fn in ipairs(t) do fn() end end
 '''
 release = "--release" in sys.argv
-CORE, GEAR, CONS = "TomzopoTools", "TomzopoTools_Gear", "TomzopoTools_Consumables"
+CORE, GEAR, CONS, EXPORT = "TomzopoTools", "TomzopoTools_Gear", "TomzopoTools_Consumables", "TomzopoTools_Export"
 def read(*path): return open(os.path.join(d, *path), encoding="utf-8").read()
 FILES = {
     CORE: ["Specs.lua", "Core.lua", "Widgets.lua", "Window.lua", "Minimap.lua", "Settings.lua"] + ([] if release else ["DevInfo.lua", "Dev.lua"]),
-    GEAR: ["Data.lua", "Gear.lua", "Export.lua", "UI.lua"],
+    GEAR: ["Data.lua", "Gear.lua", "UI.lua"],
     CONS: ["Data.lua", "Consumables.lua", "UI.lua"],
+    EXPORT: ["Export.lua", "UI.lua"],
 }
 for addon, want in FILES.items():
     toc = read(addon, addon + ".toc")
@@ -95,8 +96,8 @@ def start(*modules, after={}):
     g = L.globals()
     g.core, g.con = spaces[CORE], spaces.get(CONS)
     # ns finds what's in any of them, the gear's first
-    g.ns = L.eval("function(...) local all={...}; return setmetatable({},{__index=function(_,k) for i=1,3 do local v=all[i] and all[i][k]; if v~=nil then return v end end end}) end")(
-        spaces.get(GEAR, False), spaces.get(CONS, False), spaces[CORE])
+    g.ns = L.eval("function(...) local all={...}; return setmetatable({},{__index=function(_,k) for i=1,4 do local v=all[i] and all[i][k]; if v then return v end end end}) end")(
+        spaces.get(GEAR, False), spaces.get(CONS, False), spaces.get(EXPORT, False), spaces[CORE])
     L.execute("for _,x in ipairs(frames) do if x.__ev and x.__ev.PLAYER_LOGIN then ev=x end end; function login() ev.__s.OnEvent(ev,'PLAYER_LOGIN') end")
     return L
 
@@ -130,7 +131,7 @@ def make_up(L, spaces): L.eval(MAKE_UP)(spaces[GEAR], spaces[CORE], base64.b64en
 def make_up_consumes(L, spaces):
     L.eval(r'''function(ns) for class,i in pairs({ROGUE=1,PALADIN=3,HUNTER=3}) do
       local v=ns.Classes[class][i].versions; v[#v+1]={name="Made up",consumes=v[#v].consumes} end end''')(spaces[CONS])
-L = start(GEAR, CONS, after={(GEAR, "Data.lua"): make_up, (CONS, "Data.lua"): make_up_consumes})
+L = start(EXPORT, GEAR, CONS, after={(GEAR, "Data.lua"): make_up, (CONS, "Data.lua"): make_up_consumes})
 L.execute(r'''
 -- the modules' own specs are the core's, with the same versions
 for _,m in ipairs({ns.Classes,con.Classes}) do local n=0; for c in pairs(m) do n=n+1 end; assert(n==9)
@@ -361,24 +362,39 @@ GetMinimapShape=function() return "SQUARE" end; TomzopoToolsDB.minimapAngle=45; 
 TomzopoTools_Toggle(); madeUp("PALADIN",3); pickList(1)
 f.source.__s.OnEnter(f.source); f.source.__s.OnClick(f.source); assert(popup=="https://example.com/tier1" and popupTitle=="Some Guide")
 pickList(2); f.source.__s.OnClick(f.source); assert(popup=="https://example.com/tier2"); pickList(1)
-f.export.__s.OnClick(f.export); assert(not menu["What I'm wearing"],"worn gear offered for another class"); menu["Some Guide"](); assert(popup=="https://example.com/tier1")
-menu["This list"](); retLink=popup; assert(retLink:find("^https://www%.wowsims%.com/forever/paladin/retribution/#"),"no settings in the link")
+popup=nil; f.export.__s.OnClick(f.export); retLink=popup; assert(popupTitle=="WowSims: Retribution, Made up, Tier 1",popupTitle)
+ assert(retLink:find("^https://www%.wowsims%.com/forever/paladin/retribution/#"),"no settings in the link")
 -- a swapped item keeps the enchant only on the same kind of item
 local rs=uw[1]; local rk=ns.SetKey("PALADIN",ret,ret.versions[#ret.versions],rs)
 local function shown16() for _,e in ipairs((ns.BuildEntries(rk,rs))) do if e.slot==16 then return e.enchant and e.enchant[1] end end end
 assert(shown16()=="Crusader"); ns.SetSlotItem(rk,rs,16,13285); assert(ns.ListGear(rk,rs)[16].enchant==1900); equip[13285]="INVTYPE_WEAPON"; assert(ns.ListGear(rk,rs)[16][1]==13285 and ns.ListGear(rk,rs)[16].enchant==nil and shown16()==nil)
 ns.SetSlotItem(rk,rs,16,0); assert(ns.ListGear(rk,rs)[16]==nil); ns.SetSlotItem(rk,rs,16,nil)
 pickClass("MAGE"); f.source.__s.OnClick(f.source); assert(popup=="https://www.wowsims.com/forever/mage/dps/" and popupTitle=="WowSims")
-pickClass("DRUID"); pickSpec(4); popup=nil; f.export.__s.OnClick(f.export); menu["This list"](); assert(popup==nil,"blank list exported")
+pickClass("DRUID"); pickSpec(4); popup=nil; f.export.__s.OnClick(f.export); assert(popup==nil,"blank list exported")
 wornLinks={[1]="|cnIQ4:|Hitem:12640:2543:0:0:0:0:0:0:60|h[x]|h|r"}
 wornLinks[9]="|cff1eff00|Hitem:10256:7665:::::12734:0:60|h[y]|h|r"
-pickSpec(1); f.export.__s.OnClick(f.export); menu["What I'm wearing"](); wornLink=popup; assert(wornLink:find("/druid/balance/"))
+-- worn gear, from the character sheet: for the spec with the most talent points, whatever the window shows
+local worn=ns.wornButton; assert(worn.__parent==CharacterFrame and worn.__pt[1]=="TOPRIGHT" and worn.icon.__tex:find("Export"))
+local function export(...) local points={...}; popup=nil
+  C_ClassTalents={GetActiveConfigID=function() return 7 end}
+  C_Traits={GetConfigInfo=function(c) assert(c==7); return {treeIDs={70}} end, GetGroupDisplayInfoByTreeID=function() return {{groupID=30},{groupID=10},{groupID=20}} end,
+    GetGroupCurrencyInfo=function(c,ids) assert(#ids==3); return {{traitNodeGroupID=10,currencyInfos={{spent=points[2]}}},{traitNodeGroupID=20,currencyInfos={{spent=points[3]}}},{traitNodeGroupID=30,currencyInfos={{spent=points[1]}}}} end}
+  worn.__s.OnClick(worn); return popup:match("/forever/(.-)/%?i=g#") end
+pickClass("MAGE"); local place=TomzopoToolsCharDB.sheet
+TomzopoToolsCharDB.sheet={class="DRUID",spec="Feral Bear"}; assert(export(40,5,0)=="druid/balance" and export(0,40,5)=="druid/feralbear" and export(1,2,40)=="druid/restoration")
+assert(export(0,0,0)=="druid/feralbear" and export(20,20,0)=="druid/feralbear","no clear spec: the last one looked at")
+TomzopoToolsCharDB.sheet={class="DRUID",spec="Restoration"}; assert(export(0,40,5)=="druid/feralcat")
+TomzopoToolsCharDB.sheet=nil; assert(export(0,0,0)=="druid/balance")
+for c,n in pairs({WARRIOR="warrior/protection",PRIEST="priest/dps",PALADIN="paladin/retribution",SHAMAN="shaman/restoration"}) do local was=UnitClass; UnitClass=function() return c,c end; assert(export(1,2,40)==n,c); UnitClass=was end
+C_Traits.GetConfigInfo=function() error("not loaded") end; worn.__s.OnClick(worn); assert(popup:find("/druid/balance/"),"talents not loaded")
+C_ClassTalents,C_Traits=nil,nil; TomzopoToolsCharDB.sheet=place; worn.__s.OnClick(worn); wornLink=popup; assert(popupTitle:find("^WowSims: your gear as "))
+local links0=wornLinks; wornLinks={}; popup=nil; worn.__s.OnClick(worn); assert(popup==nil,"nothing worn"); wornLinks=links0; pickClass("DRUID"); pickSpec(1)
 links={}
 for c,list in pairs(ns.Classes) do for i,sp in ipairs(list) do for _,v in ipairs(sp.versions) do for _,base in ipairs(v.sets) do for _,s in ipairs({base,base.tier}) do
   local gear=ns.ListGear(ns.SetKey(c,sp,v,s),s); local want={}
   for slot,id in pairs(s.enchant or {}) do local t=ns.Enchants[slot][id]; assert(t and t[1]~="" and t[2]~="" and (t.item or t.spell) and id~=911,"enchant without a name: "..id) end
   for slot,g in pairs(gear) do want[#want+1]=g[1]..","..(g.suffix or 0)..","..(g.enchant or 0) end
-  local link=ns.SimLink(core.Classes[c][i],gear,s.settings); assert((not link or (link:find("?i=g#",1,true)==nil)==(s.settings~=nil))); assert((link==nil)==(next(s.items)==nil)); if link then links[#links+1]={link,table.concat(want," ")} end
+  local link=ns.SimLink(core.Classes[c][i],gear,ns.SimSettings[s.settings]); assert((not link or (link:find("?i=g#",1,true)==nil)==(s.settings~=nil))); assert((link==nil)==(next(s.items)==nil)); if link then links[#links+1]={link,table.concat(want," ")} end
 end end end end end
 ---- consumables tab
 faction='Horde'; wornLinks={}; if not f:IsShown() then TomzopoTools_Toggle() end
@@ -525,11 +541,16 @@ enter(); assert(f:IsShown() and f.__w==410 and f.specDropdown.__text:find("Balan
 pick(f.specDropdown,2); assert(f.dropdown:IsShown())
 '''
 A = start(GEAR); A.execute('ID,OTHER="gear","consumes"' + SHEET + ALONE + r'''
-assert(f.left:IsShown() and f.viewButton:IsShown() and options.TomzopoTools_showCosmetic and f.dropdown.__text=="Cat: Default",f.dropdown.__text)
+assert(f.left:IsShown() and f.viewButton:IsShown() and options.TomzopoTools_showCosmetic and f.dropdown.__text=="Cat: Default" and not f.export,f.dropdown.__text)
 ''')
 A = start(CONS); A.execute('ID,OTHER="consumes","gear"' + SHEET + ALONE + r'''
 assert(f.consumes[1]:IsShown() and f.progress.text.__text:find("ready") and f.dropdown.__text=="Cat" and not options.TomzopoTools_showCosmetic)
 f:Hide(); TomzopoTools_Toggle(); assert(f.dropdown.__pt[2]==68,"gap where the lists would be"); assert(f.consumes[2]:IsShown() and TomzopoToolsGearDB==nil)
+''')
+A = start(CONS, EXPORT); A.execute('ID,OTHER="consumes","gear"' + SHEET + ALONE + "assert(not f.export and ns.wornButton)")
+A = start(EXPORT); A.execute(SHEET + r'''
+login(); enter(); wornLinks={[1]="|Hitem:12640:2543:0:0:0:0:0|h[x]|h"}; ns.wornButton.__s.OnClick(ns.wornButton); assert(popup:find("/druid/balance/?i=g#",1,true))
+print=function() end; TomzopoTools_Toggle(); assert(TomzopoToolsFrame==nil)
 ''')
 A = start(); A.execute(SHEET + r'''
 local said; print=function(t) said=t end; login(); enter(); TomzopoTools_Toggle()

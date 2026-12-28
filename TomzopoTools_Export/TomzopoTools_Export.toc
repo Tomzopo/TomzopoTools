@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: TZT: Export
+## Notes: Opens the list you're looking at, or the gear you're wearing, in WowSims. Part of Tomzopo Tools.
+## Author: Tomzopo
+## Version: @project-version@
+## X-License: GPL-3.0-or-later
+## IconTexture: Interface\Icons\INV_Letter_15
+## Group: TomzopoTools
+## Dependencies: TomzopoTools
+
+Export.lua
+UI.lua

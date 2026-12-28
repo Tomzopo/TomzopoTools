@@ -176,7 +176,7 @@ TWINS = {h: a for h, a in sorted(TWINS.items()) if h in used or a in used}
 used.update(TWINS, TWINS.values())
 L += ["}", "-- [Horde item] = the Alliance's version of it", "ns.FactionTwins = {"]
 L += ["  [%d] = %d," % t for t in TWINS.items()]
-L += ["}", "-- { start of a sim link, its checksum }: see Export.lua", "ns.SimSettings = {"]
+L += ["}", "-- { start of a sim link, its checksum }: see TomzopoTools_Export/Export.lua", "ns.SimSettings = {"]
 L += ["  { %s, %d, %d }," % (q(s), a, b) for s, a, b in SETTINGS]
 L += ["}", "-- [itemID] = { name, quality, source }", "ns.Items = {"]
 for iid in sorted(used):

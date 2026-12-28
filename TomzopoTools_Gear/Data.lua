@@ -232,7 +232,7 @@ ns.Classes = {
 ns.FactionTwins = {
   [19120] = 270275,
 }
--- { start of a sim link, its checksum }: see Export.lua
+-- { start of a sim link, its checksum }: see TomzopoTools_Export/Export.lua
 ns.SimSettings = {
 }
 -- [itemID] = { name, quality, source }

@@ -5,6 +5,7 @@ move-folders:
   TomzopoTools/TomzopoTools: TomzopoTools
   TomzopoTools/TomzopoTools_Gear: TomzopoTools_Gear
   TomzopoTools/TomzopoTools_Consumables: TomzopoTools_Consumables
+  TomzopoTools/TomzopoTools_Export: TomzopoTools_Export
 
 ignore:
   - tools
