@@ -92,6 +92,7 @@ Four addons in one repo and one download. The modules need the core and never ea
   doesn't go on the item in use (`EnchantFits`) is left out but not forgotten.
 - `ns.Enchants` has every enchant for a slot up to WowSims' `CURRENT_PHASE`, as its own picker shows. Above that is its "Unknown" phase:
   Classic's, not confirmed for Forever. `on` is what one needs (2H, Shield, Off-hand), by the rules of its `enchantAppliesToItem`. Fishing lines are left out.
+- Weapons go on the model with their enchant (`TryOn`'s third argument, the same IDs as `ns.Enchants`), so the game shows its glow, if any.
 - What's hidden on the model is saved per character for all lists (`TomzopoToolsGearCharDB.hidden`), weapons for each class (`hiddenWeapons`).
 - Shirt and tabard (slots 4 and 19) are per character, shared by all lists, shown only in
   the dressing room, and never counted in the progress. Gear's settings page turns them off as a whole;
@@ -271,7 +272,6 @@ Gear:
 - Lists for each boss: pick the boss and see the BiS for it, since some gear is better against a creature type or in a
   certain zone.
 - With those, one list of everything needed to have BiS for every boss.
-- Show weapon enchants that have a visual effect on the dressing room model.
 - Lists from other guides, once their authors agree (see Data sources).
 
 Consumables:

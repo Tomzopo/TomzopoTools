@@ -43,23 +43,28 @@ local function CosmeticKey()
 end
 
 ---------------------------------------------------------------- model
--- keep: leave the character turned as it is. pSlot, pID: an item to preview.
-local function Dress(keep, pSlot, pID)
+local HANDS = { [16] = "MAINHANDSLOT", [17] = "SECONDARYHANDSLOT" }
+-- keep: leave the character turned as it is. pSlot, pID: an item to preview, with pEnchant or the enchant it would have.
+local function Dress(keep, pSlot, pID, pEnchant)
   f.cosmeticKey = CosmeticKey()
   local m = f.model
   if not keep then m:SetUnit("player") end
   m:Undress()
   for _, e in ipairs(entries) do
-    local id, show = e.id, not hidden[e.slot]
+    local id, show, enchant = e.id, not hidden[e.slot], e.enchantID
     if pSlot then
-      if e.slot == pSlot then id, show = pID, true
+      if e.slot == pSlot then
+        id, show = pID, true
+        if HANDS[pSlot] then enchant = pEnchant or ns.SlotEnchant(key, set, pSlot, pID, pID ~= set.items[pSlot]) end
       elseif pSlot == 18 and (e.slot == 16 or e.slot == 17) then show = false
       elseif (pSlot == 16 or pSlot == 17) and e.slot == 18 then show = false end
     end
     if id then
       core.LoadItem(id, function() redress = true end)
       if show then
-        m:TryOn("item:" .. id, e.slot == 16 and "MAINHANDSLOT" or e.slot == 17 and "SECONDARYHANDSLOT" or nil)
+        local hand = HANDS[e.slot]
+        if hand and enchant then m:TryOn("item:" .. id .. ":" .. enchant, hand, enchant) -- with its glow, if it has one
+        else m:TryOn("item:" .. id, hand) end
       end
     end
   end
@@ -406,6 +411,7 @@ end
 local function SetEnchant(slot, enchant) -- 0 for none, nil restores the list's
   ns.SetSlotEnchant(key, set, slot, enchant)
   core.Refresh()
+  Dress(true)
 end
 
 local function OpenEnchantMenu(self)
@@ -422,7 +428,7 @@ end
 local function EnchantClick(self, button)
   if button == "RightButton" then return OpenEnchantMenu(self) end
   if not f.flyout.choosing then return ShowEnchants(true) end
-  if not self.selected then ns.SetSlotEnchant(key, set, self.enchanted.slot, self.enchantID) end
+  if not self.selected then SetEnchant(self.enchanted.slot, self.enchantID) end
   ShowEnchants(nil)
 end
 
@@ -442,6 +448,8 @@ end
 
 local function OptionEnter(self)
   if self.enchanted then
+    local slot = self.enchanted.slot
+    if HANDS[slot] and not self.selected and f.left:IsShown() then Dress(true, slot, self.enchanted.id, self.enchantID); self.previewing = true end
     return EnchantTooltip(self, self.enchanted.id, ns.Enchants[self.enchanted.slot][self.enchantID], self.has,
       not f.flyout.choosing and "Click to change it. Right-click for options." or self.selected and "In use. Right-click for options." or "Click to use this instead.")
   end

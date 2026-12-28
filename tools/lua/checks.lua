@@ -86,7 +86,7 @@ do local e for _,r in ipairs(f.flyout.list.rows) do if r.enchanted then e=r end 
  assert(e.selected and not e.still); e.__s.OnEnter(e); e.__s.OnLeave(e); end
 do local art=f.flyout.icon.__tex; assert(art and art==h.empty.__tex); local rows=f.flyout.list.rows; assert(rows[2].selected and rows[3].divider.__text=="Alternatives" and rows[3].divider:IsShown() and rows[3].__h==20 and not rows[3].band:IsShown() and rows[4].alt and not rows[4].divider:IsShown(),"no divider over the alternatives") end
 assert(opts()[1].entry.id==first and not opts()[1].alt and opts()[2].alt and opts()[2].alt~=first)
-local function on(id) for _,l in ipairs(tried) do if l=="item:"..id then return true end end end
+local function on(id) for _,l in ipairs(tried) do if l:match("^item:(%d+)")==tostring(id) then return true end end end
 local alt=opts()[2].alt; opts()[2].__s.OnEnter(opts()[2]); assert(on(alt) and not on(first),"no preview"); opts()[2].__s.OnLeave(opts()[2]); assert(on(first) and not on(alt),"preview stuck")
 assert(not f.flyout.reset:IsShown(),"nothing to restore yet")
 opts()[2].__s.OnClick(opts()[2],"LeftButton"); assert(h.entry.id==alt and on(alt) and not f.flyout:IsShown(),"picking should close it"); h.__s.OnClick(h,"LeftButton"); assert(f.flyout.reset:IsShown()); local back; for _,r in ipairs(opts()) do if r.entry and r.alt==first then back=true end end; assert(back,"original not offered")
@@ -112,6 +112,15 @@ do local db,p=TomzopoToolsGearDB,f.flyout; local own=h.entry.enchantID; assert(o
  all(button("Add an enchant")); pick(own); assert(next(db.enchants)==nil,"the list's own is saved as a change")
  -- another slot starts on its page, not on the enchants; slots that take none have no section
  all(); sl(5).__s.OnClick(sl(5),"LeftButton"); assert(p.slot==5 and not p.choosing); sl(11).__s.OnClick(sl(11),"LeftButton"); assert(headings()=="Gear" and not button("Add an enchant"),headings()); h.__s.OnClick(h,"LeftButton") end
+-- weapons have their enchant on the model, also while previewing one or another weapon; other slots don't pass theirs
+do local p=f.flyout; local m=sl(16); local own=m.entry.enchantID; assert(own and glows.MAINHANDSLOT==own and tried[1]:match("^item:%d+$"),"no enchant on the weapon")
+ local function options() local t={}; for _,r in ipairs(p.list.rows) do if r:IsShown() and r.enchanted then t[#t+1]=r end end; return t end
+ local function open() options()[1].__s.OnClick(options()[1],"LeftButton"); assert(p.choosing) end
+ m.__s.OnClick(m,"LeftButton"); open(); local r; for _,x in ipairs(options()) do if not x.selected then r=x end end; local other=r.enchantID
+ r.__s.OnEnter(r); assert(glows.MAINHANDSLOT==other and on(m.entry.id),"no preview"); r.__s.OnLeave(r); assert(glows.MAINHANDSLOT==own,"preview stuck")
+ r.__s.OnClick(r,"LeftButton"); assert(m.entry.enchantID==other and glows.MAINHANDSLOT==other,"picking one doesn't show it")
+ menu={}; options()[1].__s.OnClick(options()[1],"RightButton"); menu["Remove enchant"](); assert(glows.MAINHANDSLOT==nil and on(m.entry.id))
+ ns.SetSlotEnchant(next(TomzopoToolsGearDB.enchants),mut[1],16,nil); ns.Refresh(); assert(m.entry.enchantID==own); h.__s.OnClick(h,"LeftButton") end
 -- which enchants go on what
 do local was,info=C_Item.GetItemInfoInstant,{[901]={"INVTYPE_2HWEAPON"},[902]={"INVTYPE_WEAPON"},[903]={"INVTYPE_SHIELD"},[904]={"INVTYPE_HOLDABLE"},[905]={"INVTYPE_RANGEDRIGHT",3},[906]={"INVTYPE_RANGEDRIGHT",19},[907]={"INVTYPE_RELIC",8},[908]={"INVTYPE_THROWN",16}}
  C_Item.GetItemInfoInstant=function(i) local x=info[i]; if x then return i,"","",x[1],0,2,x[2] end; return was(i) end
