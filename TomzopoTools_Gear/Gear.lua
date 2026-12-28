@@ -63,9 +63,37 @@ function ns.BaseLists(version)
   return lists
 end
 
--- Other items for a slot, without the one in use: the list's own alternatives,
--- or where it has none, what the spec's other lists use there.
-function ns.GetAlternatives(spec, set, slot, current)
+-- The items the player has added to a slot, in the order they were added. They stay on offer whichever is in use.
+local function AddedItems(key, slot)
+  local bySlot
+  if ns.COSMETIC[slot] then bySlot = TomzopoToolsGearCharDB.added else bySlot = TomzopoToolsGearDB.added[key] end
+  return bySlot and bySlot[slot] or {}
+end
+
+local function SaveAdded(key, slot, ids)
+  ids = ids[1] and ids or nil
+  if ns.COSMETIC[slot] then TomzopoToolsGearCharDB.added[slot] = ids; return end
+  local bySlot = TomzopoToolsGearDB.added[key] or {}
+  bySlot[slot] = ids
+  TomzopoToolsGearDB.added[key] = next(bySlot) and bySlot or nil
+end
+
+function ns.AddItem(key, slot, id)
+  local ids = AddedItems(key, slot)
+  for _, other in ipairs(ids) do if other == id then return end end
+  ids[#ids + 1] = id
+  SaveAdded(key, slot, ids)
+end
+
+function ns.RemoveItem(key, slot, id)
+  local ids = {}
+  for _, other in ipairs(AddedItems(key, slot)) do if other ~= id then ids[#ids + 1] = other end end
+  SaveAdded(key, slot, ids)
+end
+
+-- Other items for a slot, without the one in use: the list's own alternatives, or where it has none, what the
+-- spec's other lists use there. Then what the player added, which the second table returned has as mine[id] = true.
+function ns.GetAlternatives(spec, set, slot, current, key)
   local list, used = {}, { [current or 0] = true }
   local function add(id)
     id = id and ForFaction(id)
@@ -84,10 +112,14 @@ function ns.GetAlternatives(spec, set, slot, current)
       end
     end
   end
-  return list
+  local mine = {}
+  for _, id in ipairs(key and AddedItems(key, slot) or {}) do
+    if not used[id] then used[id], mine[id] = true, true; list[#list + 1] = id end
+  end
+  return list, mine
 end
 
--- Every shirt or tabard for the picker: collected ones first, then by name.
+-- Every shirt or tabard for the picker: collected ones first, then by name. Also returns mine, as GetAlternatives does.
 local cosmeticIDs = {}
 function ns.GetCosmeticOptions(slot, current)
   local ids = cosmeticIDs[slot]
@@ -114,8 +146,12 @@ function ns.GetCosmeticOptions(slot, current)
       end
     end
   end
+  local mine = {}
+  for _, id in ipairs(AddedItems(nil, slot)) do
+    if not seen[id] then mine[id] = true; add(id) end
+  end
   table.sort(list, function(a, b) return rank[a] < rank[b] end)
-  return list
+  return list, mine
 end
 
 -- The listed item for a slot, unless the player has replaced or cleared it.
@@ -270,10 +306,17 @@ function ns.InitDB()
   TomzopoToolsGearDB = TomzopoToolsGearDB or {}
   if TomzopoToolsGearDB.compactGear == nil then TomzopoToolsGearDB.compactGear = true end
   TomzopoToolsGearDB.custom = TomzopoToolsGearDB.custom or {}
+  local new = not TomzopoToolsGearDB.added
+  TomzopoToolsGearDB.added = TomzopoToolsGearDB.added or {}
   TomzopoToolsGearCharDB = TomzopoToolsGearCharDB or {}
   local char = TomzopoToolsGearCharDB
-  for _, key in ipairs({ "seen", "manual", "cosmetic", "enchanted", "list" }) do char[key] = char[key] or {} end
+  for _, key in ipairs({ "seen", "manual", "cosmetic", "enchanted", "list", "added" }) do char[key] = char[key] or {} end
   if char.showCosmetic == nil then char.showCosmetic = true end
+  if new then -- items added before this was saved are only known from being in use
+    for key, custom in pairs(TomzopoToolsGearDB.custom) do
+      for slot, id in pairs(custom) do if id ~= 0 then ns.AddItem(key, slot, id) end end
+    end
+  end
 end
 
 -- Records every listed item the character has, and enchants, even while the window is closed.
@@ -283,6 +326,11 @@ function ns.ScanAll()
   for _, custom in pairs(TomzopoToolsGearDB.custom) do
     for _, id in pairs(custom) do
       if id ~= 0 then ns.GetStatus(id) end
+    end
+  end
+  for _, bySlot in pairs(TomzopoToolsGearDB.added) do
+    for _, ids in pairs(bySlot) do
+      for _, id in ipairs(ids) do ns.GetStatus(id) end
     end
   end
 end
