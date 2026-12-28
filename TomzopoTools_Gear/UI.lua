@@ -365,8 +365,8 @@ end
 ---------------------------------------------------------------- the picker: a slot's options
 -- With the item list in view it takes the list's place, with an arrow back. On the sheet with the dressing room
 -- in view there's no list, so it's a menu beside it. It has a section for the gear, with the item in
--- use (row.entry) and under a divider the alternatives (row.alt), and one for the enchant (row.enchanted). Each ends in a button.
--- The enchant's opens a list of all there are (flyout.choosing), with an arrow back to the slot.
+-- use (row.entry) and under a divider the alternatives (row.alt), and one for the enchant (row.enchanted). The gear ends in a button to add an item.
+-- The enchant's row swaps it, and without one there's a button to add it. Both open a list of all there are (flyout.choosing), with an arrow back to the slot.
 function CloseFlyout()
   f.flyout.slot, f.flyout.choosing = nil, nil
   f.flyout:Hide()
@@ -451,7 +451,7 @@ local function OptionEnter(self)
     local slot = self.enchanted.slot
     if HANDS[slot] and not self.selected and f.left:IsShown() then Dress(true, slot, self.enchanted.id, self.enchantID); self.previewing = true end
     return EnchantTooltip(self, self.enchanted.id, ns.Enchants[self.enchanted.slot][self.enchantID], self.has,
-      not f.flyout.choosing and "Click to change it. Right-click for options." or self.selected and "In use. Right-click for options." or "Click to use this instead.")
+      not f.flyout.choosing and "Click to swap it. Right-click for options." or self.selected and "In use. Right-click for options." or "Click to use this instead.")
   end
   local e = self.entry
   if not e then return end
@@ -476,6 +476,11 @@ local function CreateOption(parent)
   r:SetScript("OnReceiveDrag", ReceiveCursor)
   r:SetScript("OnEnter", OptionEnter)
   r:HookScript("OnLeave", OptionLeave)
+  r.arrowButton = core.SwapMark(r, "Swap")
+  r.inUse = r:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall") -- in the list of enchants
+  r.inUse:SetPoint("RIGHT", -10, 0)
+  r.inUse:SetText("In use")
+  r.inUse:SetTextColor(0.88, 0.8, 0.58) -- as Swap
   core.MakeRowButton(r)
   r.add = core.AddButton(r)
   r.add:SetPoint("LEFT")
@@ -488,7 +493,7 @@ local function AddItem(self)
   if not ReceiveCursor(self) then AskForItem(self.entry.slot) end
 end
 
--- line: { heading }, { divider }, { enchanted = entry, id = its enchant or another }, { entry, alt, mine = added by the player }, or { add = "item" or "enchant", to = entry }.
+-- line: { heading }, { divider }, { enchanted = entry, id = its enchant or another, swap = says a click swaps it }, { entry, alt, mine = added by the player }, or { add = "item" or "enchant", to = entry }.
 local function FillOption(r, line)
   local e, alt, enchanted = line.entry, line.alt, line.enchanted
   r.entry, r.alt, r.enchanted, r.mine = e, alt, enchanted, line.mine
@@ -498,13 +503,18 @@ local function FillOption(r, line)
   r:EnableMouse(plain)
   r.heading:SetText(line.heading or "")
   r.band:SetShown(line.heading ~= nil)
+  r.arrowButton:SetShown(line.swap or false)
+  local inUse = enchanted ~= nil and r.selected and not line.swap
+  r.inUse:SetShown(inUse)
+  r.unlit = enchanted ~= nil -- these say it in words
+  r:EndText(line.swap and r.arrowButton.width or inUse and r.inUse:GetStringWidth() + 18 or 18)
   r:ShowDivider(line.divider)
   r.add:SetShown(line.add ~= nil)
   for _, part in ipairs({ r.box, r.icon, r.border, r.mark, r.name, r.source }) do part:SetShown(plain) end
   if line.add then
     r.add.entry = line.to -- for an item dropped on it
     if line.add == "item" then r.add:Setup("Add another item", "Drop an item here, or click to enter its link or ID.", AddItem)
-    else r.add:Setup(line.to.enchant and "Change enchant" or "Add an enchant", "Choose from every enchant for this slot.", function() ShowEnchants(true) end) end
+    else r.add:Setup("Add enchant", "Choose from every enchant for this slot.", function() ShowEnchants(true) end) end
   end
   if not plain then return r:Show() end
   local status
@@ -596,9 +606,8 @@ local function SlotLines(e, common, rest)
   for _, id in ipairs(options) do lines[#lines + 1] = { entry = e, alt = id, mine = mine[id] } end
   if not e.cosmetic then lines[#lines + 1] = add end
   if e.enchant or #common + #rest > 0 then
-    lines[#lines + 1] = { heading = "Enchants" }
-    if e.enchant then lines[#lines + 1] = { enchanted = e, id = e.enchantID } end
-    lines[#lines + 1] = { add = "enchant", to = e }
+    lines[#lines + 1] = { heading = "Enchant" }
+    lines[#lines + 1] = e.enchant and { enchanted = e, id = e.enchantID, swap = true } or { add = "enchant", to = e }
   end
   return lines
 end
