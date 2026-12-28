@@ -26,7 +26,8 @@ Four addons in one repo and one download. The modules need the core and never ea
   - `Minimap.lua`: the minimap button, drawn like LibDBIcon's but without the library. Its place is
     `TomzopoToolsDB.minimapAngle`.
   - `Settings.lua`: the page in the game's options, under AddOns. Modules add to it.
-  - `Dev.lua`: the dev window under the main one. Not in releases. `DevInfo.lua`, git-ignored, is
+  - `Dev.lua`: the dev window under the main one. Not in releases. Its switches come from `ns.ListSettings`, and its resets go by
+    each module's `saved`: anything not named there counts as a setting, so add new saved lists to it. `DevInfo.lua`, git-ignored, is
     what it shows about the checkout; `./addon.sh dev` writes it, so it's as of the last switch.
 - `TomzopoTools_Gear/` ("TZT: Gear"): `Gear.lua` (slots, collected status, alternatives; no UI)
   and `UI.lua` (model, picker, item list, the lists' dropdowns).

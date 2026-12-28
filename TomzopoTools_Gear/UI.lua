@@ -10,6 +10,11 @@ local EDGE = core.EDGE
 local SLOT_INSET = 2 -- like ROW_INSET, for the bigger slots
 
 local module = { id = "gear", name = "Gear", icon = "Interface\\Icons\\INV_Chest_Plate16", order = 1, credit = "Gear sets", Init = ns.InitDB, Scan = ns.ScanAll }
+module.saved = {
+  ["TomzopoToolsGearDB.custom"] = "lists", ["TomzopoToolsGearCharDB.cosmetic"] = "lists",
+  ["TomzopoToolsGearCharDB.seen"] = "collected", ["TomzopoToolsGearCharDB.manual"] = "collected",
+  ["TomzopoToolsGearCharDB.enchanted"] = "collected",
+}
 local f                                    -- main window, the core's
 local class, spec, version, set, key       -- current selection; spec and version are the ones in ns.Classes here
 local listed                               -- the list picked; set is this, or its tier, cheap or reputation version
