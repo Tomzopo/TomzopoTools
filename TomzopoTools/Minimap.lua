@@ -40,8 +40,7 @@ local function Create()
   back:SetSize(24, 24)
   back:SetPoint("CENTER")
   local icon = button:CreateTexture(nil, "ARTWORK")
-  icon:SetTexture("Interface\\Icons\\INV_Sword_22") -- the window's own icon
-  icon:SetTexCoord(0.05, 0.95, 0.05, 0.95)
+  icon:SetTexture("Interface\\AddOns\\TomzopoTools\\Media\\Minimap") -- the logo, cut round to fit the ring
   icon:SetSize(18, 18)
   icon:SetPoint("CENTER")
   local border = button:CreateTexture(nil, "OVERLAY")
