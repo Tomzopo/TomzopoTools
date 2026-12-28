@@ -2,10 +2,14 @@
 local _, ns = ...
 
 ns.CHECK, ns.CROSS = "Interface\\RaidFrame\\ReadyCheck-Ready", "Interface\\RaidFrame\\ReadyCheck-NotReady"
-ns.ROW_H = 28
+ns.ROW_H, ns.TALL_ROW_H = 28, 36 -- a row with one line of text, and with two
 ns.EDGE = 3 -- from the window's edge to the panes: its border covers the join
 ns.ROW_INSET = 1.25 -- the border's line runs just inside its texture and cuts the corners, so icons sit this far in
-local ROW_H, INSET = ns.ROW_H, ns.ROW_INSET
+local INSET = ns.ROW_INSET
+
+-- The main lists' rows, which the player can have with one line of text or two. A slot's page always has two.
+function ns.Compact() return TomzopoToolsDB.compactLists end
+function ns.RowHeight() return ns.Compact() and ns.ROW_H or ns.TALL_ROW_H end
 
 function ns.HasAtlas(name) return C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(name) ~= nil end
 function ns.ClassName(c) return LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[c] or c end
@@ -67,14 +71,12 @@ function ns.CornerMark(parent, icon)
   return mark
 end
 
--- An icon with a tick or cross, and two lines of text. row:EndText(x) says how far from the right the text ends.
--- height: for a list whose rows aren't the usual ROW_H.
-function ns.CreateRow(parent, i, height)
-  height = height or ROW_H
+local TEXT_X, TEXT_GAP = 10, 10 -- from the icon to the text, and between the two on one line
+-- An icon with a tick or cross, and a name and a source: on two lines, or in a compact row on one, with the source at the right.
+-- row:EndText(x) says how far from the right the text ends. The list it's in calls row:Place and row:Fit.
+-- row.columns: a module has placed the text itself, until it calls row:PlaceText.
+function ns.CreateRow(parent)
   local r = CreateFrame("Button", nil, parent)
-  r:SetHeight(height)
-  r:SetPoint("TOPLEFT", 0, -(i - 1) * height)
-  r:SetPoint("RIGHT")
   r.tint = r:CreateTexture(nil, "BACKGROUND")
   r.tint:SetAllPoints()
   r.icon = r:CreateTexture(nil, "ARTWORK")
@@ -87,26 +89,61 @@ function ns.CreateRow(parent, i, height)
   r.border:SetPoint("BOTTOMRIGHT", r.icon, INSET, -INSET)
   r.mark = ns.CornerMark(r, r.border)
   r.name = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  r.name:SetPoint("TOPLEFT", r.border, "TOPRIGHT", 10, 0)
   r.name:SetJustifyH("LEFT")
   r.name:SetWordWrap(false)
   r.source = r:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-  r.source:SetPoint("BOTTOMLEFT", r.border, "BOTTOMRIGHT", 10, 0)
-  r.source:SetJustifyH("LEFT")
   r.source:SetWordWrap(false)
+  r.textEnd = 18
   function r:EndText(x)
-    self.name:SetPoint("RIGHT", -x, 0)
+    self.textEnd = x
+    if self.columns then return end
+    if not self.compact then self.name:SetPoint("RIGHT", -x, 0) end
     self.source:SetPoint("RIGHT", -x, 0)
   end
-  r:EndText(18)
+  function r:Place(i, height, compact)
+    self.compact = compact
+    self:SetHeight(height)
+    self:ClearAllPoints()
+    self:SetPoint("TOPLEFT", 0, -(i - 1) * height)
+    self:SetPoint("RIGHT")
+    self:PlaceText()
+  end
+  function r:PlaceText()
+    local compact = self.compact
+    self.columns = false
+    self.name:ClearAllPoints()
+    self.source:ClearAllPoints()
+    self.name:SetWidth(0) -- as wide as its text or its points make it
+    self.source:SetAlpha(1)
+    if compact then
+      self.name:SetPoint("LEFT", self.border, "RIGHT", TEXT_X, 0)
+      self.source:SetPoint("LEFT", self.name, "RIGHT", TEXT_GAP, 0)
+    else
+      self.name:SetPoint("TOPLEFT", self.border, "TOPRIGHT", TEXT_X, 0)
+      self.source:SetPoint("BOTTOMLEFT", self.border, "BOTTOMRIGHT", TEXT_X, 0)
+    end
+    self.source:SetJustifyH(compact and "RIGHT" or "LEFT")
+    self:EndText(self.textEnd)
+  end
+  -- On one line the name comes first: the source gets what's left, and goes if that's next to nothing.
+  function r:Fit()
+    if self.columns or not self.compact then return end
+    local room = (self:GetWidth() or 0) - 28 - TEXT_X - self.textEnd -- the icon ends at 28
+    if room <= 0 then return end -- not laid out yet
+    self.name:SetWidth(0)
+    local width = self.name:GetStringWidth() or 0
+    if width > room then self.name:SetWidth(room) end
+    self.source:SetAlpha(room - width - TEXT_GAP >= 30 and 1 or 0)
+  end
+  r:SetScript("OnSizeChanged", r.Fit)
   r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   r:SetScript("OnLeave", function() GameTooltip:Hide() end)
   return r
 end
 
--- A scrolling column of rows: list:SetLines({ line, ... }). create(parent, i) makes a row, fill(row, line) draws a line on it.
+-- A scrolling column of rows: list:SetLines({ line, ... }). create(parent) makes a row, fill(row, line) draws a line on it.
+-- height: for rows of two lines that stay that high. Without it they follow the player's setting (ns.RowHeight).
 function ns.CreateRowList(parent, create, fill, height)
-  height = height or ROW_H
   local s = CreateFrame("ScrollFrame", nil, parent)
   s.child = CreateFrame("Frame", nil, s)
   s.child:SetSize(10, 10)
@@ -125,22 +162,28 @@ function ns.CreateRowList(parent, create, fill, height)
   end
   s:EnableMouseWheel(true)
   s:SetScript("OnMouseWheel", function(_, delta)
-    s:SetVerticalScroll(math.min(Limit(), math.max(0, (s:GetVerticalScroll() or 0) - delta * height * 2)))
+    s:SetVerticalScroll(math.min(Limit(), math.max(0, (s:GetVerticalScroll() or 0) - delta * (height or ns.RowHeight()) * 2)))
   end)
   function s:SetLines(lines)
+    local rowHeight, compact = height or ns.RowHeight(), not height and ns.Compact()
     for i, line in ipairs(lines) do
       local r = self.rows[i]
       if not r then
-        r = create(self.child, i)
+        r = create(self.child)
         self.rows[i] = r
       end
+      if r.height ~= rowHeight then -- new, or the setting changed
+        r.height = rowHeight
+        r:Place(i, rowHeight, compact)
+      end
       fill(r, line)
+      r:Fit()
     end
     for i = #lines + 1, #self.rows do
       self.rows[i].entry = nil
       self.rows[i]:Hide()
     end
-    self.child:SetHeight(math.max(1, #lines * height))
+    self.child:SetHeight(math.max(1, #lines * rowHeight))
     if (self:GetVerticalScroll() or 0) > Limit() then self:SetVerticalScroll(Limit()) end
   end
   return s

@@ -91,6 +91,8 @@ Four addons in one repo and one download. The modules need the core and never ea
 - An enchant is ticked when the listed item itself has it (`ScanEnchants`), and never counted in the
   progress. Its icon is the game's
   own (item or spell), the same for most spells; icons picked by effect were tried and disliked.
+- The main lists' rows are compact (`TomzopoToolsDB.compactLists`, on by default): one line, with a short source, so
+  a full gear list fits without scrolling. Off, they have two lines and scroll. `ns.RowHeight` gives the height. A slot's page always has two lines.
 - A row in the item list turns green once the item and its enchant, if it has one, are both ticked.
 - `better` in build_data.rs swaps Boots - Minor Speed for Boots - Speed in every list.
 - Consumables: a slot is a set that replaces one another (WowSims' `groupName`, or its one flask, food and so on).
@@ -154,8 +156,9 @@ made-up lists. Leave that code in.
 - Class and spec are dropdowns with icons, not icon rows or side tabs. The lists (Tier 1, Pre-Raid) are
   a dropdown left of the version (`ListLabel` in Gear's UI.lua picks the icons); bottom tabs and icon side tabs were replaced.
 - Don't open the wardrobe inside the character sheet: tried in 0.5.0, disliked, removed.
-- Slot icons in the item list were tried and disliked; so was the enchant as text; each row
-  ends with its enchant's icon, ticked when the item has it.
+- Slot icons in the item list were tried and disliked; so was the enchant as text, in the
+  row and in a box of its own beside it. Each row has its enchant's icon, ticked when the item has it. In the full window a row is one box with
+  columns: item, source, enchant, arrow (`FillSource` in Gear's UI.lua). The source has an icon for its kind in place of "Vendor:" and such.
 - Export and Settings are two small grey icons at the top right of the header. Export goes straight to the list's link, without
   a menu; worn gear has the same icon at the same place on the character sheet. A gear in the title bar,
   brown and then red like the close cross, was tried and disliked.

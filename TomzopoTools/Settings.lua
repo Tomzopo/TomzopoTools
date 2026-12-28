@@ -18,6 +18,10 @@ function ns.ListSettings(Header, Check)
   Check(TomzopoToolsDB, "besideWindows", "Snap to game windows",
     "Opens where the game's own windows do, and moves to the right of them, such as your professions, as they open "
     .. "and close. Without enough room, the newest window stays and the others close. Turn this off to drag it anywhere; it then opens where you left it.", ns.ApplyWindowSetting)
+  Header("Lists")
+  Check(TomzopoToolsDB, "compactLists", "Compact lists",
+    "One line for each item, so more fit without scrolling. Turn this off for taller rows with two lines, "
+    .. "which also say where each boss or vendor is.", ns.Refresh)
   ns.CallModules("Settings", Header, Check)
 end
 

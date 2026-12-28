@@ -19,7 +19,7 @@ M.GetHeight=function(s) return s.__h or 424 end; M.GetEffectiveScale=function() 
 M.SetSize=function(s,w,h) s.__w,s.__h=w,h end; M.IsVisible=M.IsShown
 M.GetRight=function(s) return s.__r or 500 end; M.GetLeft=function(s) return s.__l or 0 end
 M.SetPoint=function(s,...) s.__pt={...} end; M.GetPoint=function() return "CENTER",nil,"CENTER",1,2 end
-M.GetFrameLevel=function() return 1 end; M.GetWidth=function(s) return s.__w or 40 end
+M.GetStringWidth=function(s) return #(s.__text or "")*6 end; M.GetFrameLevel=function() return 1 end; M.GetWidth=function(s) return s.__w or 40 end
 M.SetChecked=function(s,v) s.__checked=v end
 M.SetCustomOnMouseUpHandler=function(s,fn) s.__up=fn end
 mt.__index=function(s,k) if M[k] then return M[k] end; if type(k)=="string" and k:match("^%u%l+%u") then return noop end end
