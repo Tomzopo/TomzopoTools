@@ -159,7 +159,10 @@ made-up lists. Leave that code in.
 - Export and Settings are two small grey icons at the top right of the header. Export goes straight to the list's link, without
   a menu; worn gear has the same icon at the same place on the character sheet. A gear in the title bar,
   brown and then red like the close cross, was tried and disliked.
-- The full window has no footer: the credit is a link at the right of the header's second row. On the sheet the footer is the progress bar.
+- The full window has no footer: the credit is a link at the right of the header's second row. On the sheet the footer is the progress bar,
+  a strip from edge to edge with the panel's border as its frame. With its own frame it looked out of place there, and wasted space.
+- The progress bar is the textured one of the game's profession pages (`ProgressBar` in Window.lua), tinted: red, orange from a third,
+  yellow from two thirds, green only when complete (`ProgressColor`).
 - Clicking a slot, on the model or in the item list, turns the list's whole side into its alternatives, with an arrow back
   (`DrawFlyout` in Gear's UI.lua); hovering over one previews it on the model, and picking one goes back. On the sheet with the
   dressing room in view there's no list, so they open beside it, like one of the game's dropdown menus.
