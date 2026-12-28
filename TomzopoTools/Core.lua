@@ -76,6 +76,43 @@ function ns.LastSpec(class)
   end
 end
 
+-- Points spent in each talent tree, left to right, or nil if the game can't say yet. The game's own GetSpecialization
+-- is 1 for everybody on this client.
+function ns.TalentPoints()
+  if not (C_ClassTalents and C_ClassTalents.GetActiveConfigID and C_Traits and C_Traits.GetGroupDisplayInfoByTreeID and C_Traits.GetGroupCurrencyInfo) then return end
+  local config = C_ClassTalents.GetActiveConfigID()
+  local info = config and C_Traits.GetConfigInfo(config)
+  local tree = info and info.treeIDs and info.treeIDs[1]
+  local groups = tree and C_Traits.GetGroupDisplayInfoByTreeID(tree)
+  if not groups then return end
+  local ids, at, points = {}, {}, {}
+  for i, group in ipairs(groups) do ids[i], at[group.groupID], points[i] = group.groupID, i, 0 end
+  for _, group in ipairs(C_Traits.GetGroupCurrencyInfo(config, ids) or {}) do
+    local currency = group.currencyInfos and group.currencyInfos[1]
+    local i = at[group.traitNodeGroupID]
+    if i and currency then points[i] = currency.spent or 0 end
+  end
+  return points
+end
+
+-- The player's spec: the talent tree with the most points. With none spent or a tie, the one last looked at in the window,
+-- or the first. Cats and bears share a tree, so for those it's whichever was last looked at, or cat.
+function ns.PlayerSpec()
+  local class = ns.PlayerClass()
+  local specs, last = ns.Classes[class], ns.LastSpec(class)
+  local ok, points = pcall(ns.TalentPoints)
+  local best, most, tie = nil, 0, false
+  for i, n in ipairs(ok and points or {}) do
+    if n > most then best, most, tie = i, n, false elseif n == most then tie = true end
+  end
+  if not best or tie then return last or specs[1] end
+  if class == "DRUID" then
+    if best == 2 and (TomzopoToolsCharDB.feral or last and last.name) == "Feral Bear" then return specs[3] end
+    if best == 3 then best = 4 end
+  end
+  return specs[best] or last or specs[1]
+end
+
 -- The spec's page on WowSims.
 function ns.SimPage(spec) return "https://www.wowsims.com/forever/" .. spec.sim .. "/" end
 

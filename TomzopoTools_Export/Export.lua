@@ -76,25 +76,6 @@ function ns.WornGear()
   return gear
 end
 
--- Points spent in each talent tree, left to right, or nil if the game can't say yet. The game's own GetSpecialization
--- is 1 for everybody on this client.
-local function TreePoints()
-  if not (C_ClassTalents and C_ClassTalents.GetActiveConfigID and C_Traits and C_Traits.GetGroupDisplayInfoByTreeID and C_Traits.GetGroupCurrencyInfo) then return end
-  local config = C_ClassTalents.GetActiveConfigID()
-  local info = config and C_Traits.GetConfigInfo(config)
-  local tree = info and info.treeIDs and info.treeIDs[1]
-  local groups = tree and C_Traits.GetGroupDisplayInfoByTreeID(tree)
-  if not groups then return end
-  local ids, at, points = {}, {}, {}
-  for i, group in ipairs(groups) do ids[i], at[group.groupID], points[i] = group.groupID, i, 0 end
-  for _, group in ipairs(C_Traits.GetGroupCurrencyInfo(config, ids) or {}) do
-    local currency = group.currencyInfos and group.currencyInfos[1]
-    local i = at[group.traitNodeGroupID]
-    if i and currency then points[i] = currency.spent or 0 end
-  end
-  return points
-end
-
 -- The rank of every talent the player has points in: { [definitionID] = rank }.
 local function TalentRanks()
   if not (C_ClassTalents and C_ClassTalents.GetActiveConfigID and C_Traits and C_Traits.GetTreeNodes and C_Traits.GetNodeInfo and C_Traits.GetEntryInfo) then return end
@@ -120,7 +101,7 @@ function ns.WornTalents()
   local trees = ns.Talents[core.PlayerClass()]
   local ok, ranks = pcall(TalentRanks)
   if not (ok and ranks and trees) then return nil end
-  local read, points = pcall(TreePoints)
+  local read, points = pcall(core.TalentPoints)
   local out = {}
   for i, tree in ipairs(trees) do
     local digits, sum = {}, 0
@@ -144,22 +125,4 @@ function ns.RaceAndProfessions()
     for _, index in pairs({ first, second }) do list[#list + 1] = (GetProfessionInfo(index)) end
   end
   return list
-end
-
--- The spec with the most talent points. With none spent or a tie, the one last looked at in the window, or the first.
--- Cats and bears share a tree, so for those it's the one last looked at too.
-function ns.PlayerSpec()
-  local class = core.PlayerClass()
-  local specs, last = core.Classes[class], core.LastSpec(class)
-  local ok, points = pcall(TreePoints)
-  local best, most, tie = nil, 0, false
-  for i, n in ipairs(ok and points or {}) do
-    if n > most then best, most, tie = i, n, false elseif n == most then tie = true end
-  end
-  if not best or tie then return last or specs[1] end
-  if class == "DRUID" then
-    if best == 2 and last == specs[3] then return last end
-    if best == 3 then best = 4 end
-  end
-  return specs[best] or last or specs[1]
 end
