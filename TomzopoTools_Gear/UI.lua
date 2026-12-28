@@ -3,10 +3,13 @@ local core = TomzopoTools
 
 local LEFT, RIGHT, BOTTOM = { 1, 2, 3, 15, 5, 4, 19, 9 }, { 10, 6, 7, 8, 11, 12, 13, 14 }, { 16, 17, 18 }
 local CHECK, CROSS, ROW_INSET = core.CHECK, core.CROSS, core.ROW_INSET
-local PICK_W, PICK_H, PICK_ROWS = 300, 36, 9 -- the picker: its width beside the model, a row, and how many before it scrolls
+local PICK_W, PICK_H, PICK_ROWS = 300, core.TALL_ROW_H, 9 -- the picker: its width beside the model, a row, and how many before it scrolls
 local TIER_W, BUDGET_W = 88, 72 -- the tier and budget dropdowns
 local REP_W, REP_BESIDE_W = 138, 102 -- the reputation dropdown, and on the sheet, where its label is shorter
 local EDGE = core.EDGE
+-- the item list's columns in the full window: the width of the names, where the sources start, and from the right,
+-- where they end and where the enchants' text starts and ends
+local NAME_W, SOURCE_X, SOURCE_END, EFFECT_X, EFFECT_END = 185, 235, 166, 122, 36
 local SLOT_INSET = 2 -- like ROW_INSET, for the bigger slots
 
 local module = { id = "gear", name = "Gear", icon = "Interface\\Icons\\INV_Chest_Plate16", order = 1, credit = "Gear sets", Init = ns.InitDB, Scan = ns.ScanAll }
@@ -210,7 +213,6 @@ end
 local function CreateEnchant(row)
   local b = CreateFrame("Frame", nil, row)
   b:SetSize(24, 24)
-  b:SetPoint("RIGHT", -34, 0) -- left of the arrow
   b:SetScript("OnEnter", EnchantEnter)
   b:SetScript("OnLeave", function() GameTooltip:Hide(); row:Light(false) end)
   b:SetMouseClickEnabled(false)
@@ -223,15 +225,57 @@ local function CreateEnchant(row)
   b.border:SetAllPoints()
   b.border:SetVertexColor(0.5, 0.5, 0.5)
   b.mark = core.CornerMark(b, b.border)
+  -- what it does, in the full window: two lines for the few that do two things
+  b.effect = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  b.effect2 = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  for _, text in ipairs({ b.effect, b.effect2 }) do
+    text:SetJustifyH("LEFT")
+    text:SetWordWrap(false)
+    text:SetWidth(EFFECT_X - EFFECT_END)
+  end
+  b.effect2:SetPoint("BOTTOMLEFT", b, "BOTTOMRIGHT", 10, 0)
   return b
 end
 
-local function CreateRow(parent, i)
-  local r = core.CreateRow(parent, i)
+local SHORT_STAT = { ["Spell Power"] = "SP", Stamina = "Sta", Intellect = "Int", Spirit = "Spi", Defense = "Def" }
+-- An enchant's effect short enough for its column, and the second one if it has two. The tooltip has it in full.
+local function ShortEffect(effect, compact)
+  effect = effect:gsub("Critical Strike Chance", "Crit"):gsub("Healing and Spell Damage", "Heal & Damage"):gsub("Resistances?", "Resist")
+    :gsub("Weapon Damage", "Damage"):gsub("^Scope %((.+)%)$", "%1"):gsub(" %(.+%)$", "")
+  local first, second = effect:match("^(.+) and (%+.+)$")
+  if not first then return effect end
+  if not compact then return first, second end
+  local function Short(s) return (s:gsub("(%d+%%?) (.+)", function(n, stat) return n .. " " .. (SHORT_STAT[stat] or stat) end)) end
+  return Short(first) .. ", " .. Short(second)
+end
+
+local function FillEnchant(b, e, compact)
+  local columns = not core.Docked()
+  b:SetShown(e.enchant ~= nil)
+  b:SetPoint("RIGHT", columns and -EFFECT_X - 10 or -34, 0) -- left of its text, or of the arrow
+  b:SetHitRectInsets(0, columns and EFFECT_END - EFFECT_X - 10 or 0, 0, 0) -- the text has the tooltip too
+  if not e.enchant then return end
+  b.icon:SetTexture(EnchantIcon(e.enchant))
+  b.icon:SetDesaturated(not e.enchanted)
+  b.mark:SetTexture(e.enchanted and CHECK or CROSS)
+  local first, second = ShortEffect(e.enchant[1], compact)
+  b.effect:SetText(first)
+  b.effect2:SetText(second or "")
+  b.effect:SetShown(columns)
+  b.effect2:SetShown(columns and second ~= nil)
+  b.effect:ClearAllPoints()
+  if second then b.effect:SetPoint("TOPLEFT", b, "TOPRIGHT", 10, 0) else b.effect:SetPoint("LEFT", b, "RIGHT", 10, 0) end
+  for _, text in ipairs({ b.effect, b.effect2 }) do
+    if e.enchanted then text:SetTextColor(0.12, 0.9, 0.12) else text:SetTextColor(0.6, 0.6, 0.6) end
+  end
+end
+
+local function CreateRow(parent)
+  local r = core.CreateRow(parent)
   r.enchant = CreateEnchant(r)
+  core.AddSourceColumn(r, SOURCE_X, SOURCE_END)
   r.arrowButton = core.ArrowButton(r, "Next")
   r.arrowButton.texture:SetPoint("RIGHT", -5, 0)
-  r:EndText(82) -- before the enchant
   r:SetScript("OnClick", RowClick)
   r:SetScript("OnReceiveDrag", ReceiveCursor)
   r:SetScript("OnEnter", RowEnter)
@@ -257,19 +301,27 @@ local function FillItem(r, id, suffix, fallback)
   r.source:SetText(src ~= "" and src or fallback)
 end
 
+-- The full window's rows are item, source, enchant and arrow, each at the same place on every row. On the sheet there's no
+-- room, so the source goes after or under the name, in words.
+local function FillSource(r, id)
+  local src = id and select(3, ns.ItemText(id)) or ""
+  if not core.Docked() then return r:ShowSource(src, NAME_W) end
+  r:HideSource()
+  if src == "" then return end
+  local who, _, kind = core.SplitSource(src)
+  if r.compact then r.source:SetText((kind and kind .. ": " or "") .. who) else r.source:SetText((src:gsub("Crafted: ", ""))) end
+end
+
 local function FillRow(r, line)
   local e = line.entry
   r.entry = e
   FillItem(r, e.id, e.suffix, e.custom and "Added by you" or "Source unknown")
+  FillSource(r, e.id)
+  r:EndText(e.enchant and 68 or 38) -- before the enchant, or the arrow. Only used on the sheet
   r.icon:SetDesaturated(not e.status)
   r.mark:SetShown(e.id ~= nil)
   r.mark:SetTexture(e.status and CHECK or CROSS)
-  r.enchant:SetShown(e.enchant ~= nil)
-  if e.enchant then
-    r.enchant.icon:SetTexture(EnchantIcon(e.enchant))
-    r.enchant.icon:SetDesaturated(not e.enchanted)
-    r.enchant.mark:SetTexture(e.enchanted and CHECK or CROSS)
-  end
+  FillEnchant(r.enchant, e, r.compact)
   if e.id and e.status and (not e.enchant or e.enchanted) then r.tint:SetColorTexture(0.1, 0.8, 0.2, 0.18) -- complete
   else r.tint:SetColorTexture(1, 1, 1, 0) end
   r:Show()
@@ -331,8 +383,8 @@ local function OptionLeave(self)
   if self.previewing then self.previewing = nil; Dress(true) end
 end
 
-local function CreateOption(parent, i)
-  local r = core.CreateRow(parent, i, PICK_H)
+local function CreateOption(parent)
+  local r = core.CreateRow(parent)
   r.band = r:CreateTexture(nil, "BACKGROUND")
   r.band:SetAllPoints()
   core.HeadingArt(r.band)
@@ -344,7 +396,8 @@ local function CreateOption(parent, i)
   r:HookScript("OnLeave", OptionLeave)
   core.MakeRowButton(r)
   r.add = core.AddButton(r)
-  r.add:SetPoint("CENTER")
+  r.add:SetPoint("LEFT")
+  r.add:SetPoint("RIGHT")
   r.add:SetScript("OnReceiveDrag", function(self) if self.onClick then ReceiveCursor(self) end end)
   return r
 end
@@ -401,7 +454,7 @@ local function CreateFlyout()
   p.close:SetSize(18, 18)
   p.close:SetPoint("TOPRIGHT", -8, -7)
   p.close:SetScript("OnClick", function() CloseFlyout(); core.Refresh() end)
-  p.list = core.CreateRowList(p, CreateOption, FillOption, PICK_H)
+  p.list = core.CreateRowList(p, CreateOption, FillOption)
   p.show = core.IconCheck(p, "Interface\\Minimap\\Tracking\\Transmogrifier", "Show on model",
     function() if p.slot then ToggleOnModel(p.slot) end end)
   p.reset = core.MenuLine(p, "", function() if p.slot then Pick(p.slot, nil) end end)
@@ -700,7 +753,7 @@ function module.Create(window)
   f.edges:SetPoint("TOPLEFT", EDGE, -core.TOP)
   f.rowsPane = CreateFrame("Frame", nil, list) -- the rows and their scroll bar, hidden while a slot is open
   f.rowsPane:SetAllPoints()
-  f.rows = core.CreateRowList(f.rowsPane, CreateRow, FillRow)
+  f.rows = core.CreateRowList(f.rowsPane, CreateRow, FillRow, function() return TomzopoToolsGearDB.compactGear end)
   f.rows:SetPoint("TOPLEFT", 10, -9)
   f.rows:SetPoint("BOTTOMRIGHT", -22, 8)
 end
@@ -780,7 +833,7 @@ function module.Refresh()
     if not e.cosmetic then lines[#lines + 1] = { entry = e } end
   end
   -- the room for the scroll bar only when there is one
-  f.rows:SetPoint("BOTTOMRIGHT", #lines * core.ROW_H > f.rows:GetHeight() and -22 or -10, 8)
+  f.rows:SetPoint("BOTTOMRIGHT", #lines * f.rows:RowHeight() > f.rows:GetHeight() and -22 or -10, 8)
   f.rows:SetLines(lines)
   if f.flyout.slot then DrawFlyout() end
 
@@ -791,6 +844,10 @@ function module.Show() Dress() end
 module.Hide = CloseFlyout
 
 function module.Settings(Header, Check)
+  Header("Item list")
+  Check(TomzopoToolsGearDB, "compactGear", "Compact gear list",
+    "One line for each item, so the whole list fits without scrolling. Turn this off for taller rows, "
+    .. "which also say where each boss or vendor is.", core.Refresh)
   Header("Dressing room")
   Check(TomzopoToolsGearCharDB, "showCosmetic", "Shirt and tabard slots",
     "Adds your shirt and tabard to the dressing room. To hide just one of them for now, right-click its slot. "

@@ -1,10 +1,11 @@
--- The page in the game's own options, under AddOns. Modules add to it.
+-- The pages in the game's own options, under AddOns: the core's, and one under it for each module that has settings.
 local _, ns = ...
 
 local category
 
--- Every setting, the modules' too: Header(text) and Check(db, key, name, tooltip, onChange) are called for each.
-function ns.ListSettings(Header, Check)
+-- Every setting, the core's and then each module's: Page(module) starts a module's, and Header(text) and
+-- Check(db, key, name, tooltip, onChange) are called for what's on it.
+function ns.ListSettings(Page, Header, Check)
   Header("Minimap")
   Check(TomzopoToolsDB, "minimap", "Show the minimap button",
     "Click the button to open or close the full window, right-click it for these settings, or drag it around the minimap.", ns.ApplyMinimapSetting)
@@ -18,24 +19,34 @@ function ns.ListSettings(Header, Check)
   Check(TomzopoToolsDB, "besideWindows", "Snap to game windows",
     "Opens where the game's own windows do, and moves to the right of them, such as your professions, as they open "
     .. "and close. Without enough room, the newest window stays and the others close. Turn this off to drag it anywhere; it then opens where you left it.", ns.ApplyWindowSetting)
-  ns.CallModules("Settings", Header, Check)
+  for _, module in ipairs(ns.modules) do
+    if module.Settings then
+      Page(module)
+      module.Settings(Header, Check)
+    end
+  end
 end
 
 function ns.RegisterSettings()
   if not (Settings and Settings.RegisterVerticalLayoutCategory and Settings.RegisterAddOnSetting) then return end
-  local layout
+  local page, layout, prefix -- the page being filled, and what its settings' names start with
   category, layout = Settings.RegisterVerticalLayoutCategory("Tomzopo Tools")
+  page, prefix = category, "TomzopoTools_"
 
+  local function Page(module)
+    page, layout = Settings.RegisterVerticalLayoutSubcategory(category, module.name)
+    prefix = "TomzopoTools_" .. module.name .. "_" -- so modules can't take each other's
+  end
   local function Header(text) layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(text)) end
   -- The game reads and writes db[key] itself; every one of these is on by default.
   local function Check(db, key, name, tooltip, onChange)
-    local variable = "TomzopoTools_" .. key
-    local setting = Settings.RegisterAddOnSetting(category, variable, key, db, Settings.VarType.Boolean, name, true)
+    local variable = prefix .. key
+    local setting = Settings.RegisterAddOnSetting(page, variable, key, db, Settings.VarType.Boolean, name, true)
     Settings.SetOnValueChangedCallback(variable, function() onChange() end)
-    Settings.CreateCheckbox(category, setting, tooltip)
+    Settings.CreateCheckbox(page, setting, tooltip)
   end
 
-  ns.ListSettings(Header, Check)
+  ns.ListSettings(Page, Header, Check)
 
   Settings.RegisterAddOnCategory(category)
 end

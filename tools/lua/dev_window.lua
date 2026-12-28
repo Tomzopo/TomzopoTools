@@ -5,7 +5,7 @@ local reloads=0; ReloadUI=function() reloads=reloads+1 end; dev.reload.__s.OnCli
 local function enter(login,reload) f:Hide(); for _,x in ipairs(frames) do if x.__ev and x.__ev.PLAYER_ENTERING_WORLD then x.__s.OnEvent(x,"PLAYER_ENTERING_WORLD",login,reload) end end; flush(); return f:IsShown() end
 local function tick(v) dev.reopen:SetChecked(v); dev.reopen.__s.OnClick(dev.reopen) end
 assert(dev.reopen:GetChecked()==false and not enter(false,true),"opened without being asked to")
-tick(true); assert(TomzopoToolsDB.devReopen==true and enter(false,true) and f.__w==780,"not opened after a reload")
+tick(true); assert(TomzopoToolsDB.devReopen==true and enter(false,true) and f.__w==980,"not opened after a reload")
 assert(not enter(true,false),"opened on login"); assert(not enter(false,false),"opened after a loading screen")
 tick(false); assert(TomzopoToolsDB.devReopen==nil and not enter(false,true))
 -- memory, time and errors: counted when it opens, then all but the memory once a second
@@ -36,7 +36,7 @@ dev.toggle.__s.OnClick(dev.toggle); assert(not adv:IsShown() and TomzopoToolsDB.
 dev.toggle.__s.OnClick(dev.toggle); core.Docked=docked
 -- its switches are the settings page's, and do the same
 local n,switch=0,{}; for k in pairs(options) do if k~="registered" then n=n+1 end end
-for _,c in ipairs(adv.checks) do switch[c.key]=c; assert(options["TomzopoTools_"..c.key].db==c.db) end; assert(#adv.checks==n and n>=5)
+for _,c in ipairs(adv.checks) do switch[c.key]=c; assert(option(c.key).db==c.db) end; assert(#adv.checks==n and n>=5)
 adv:Update(); local mini=switch.minimap; assert(mini:GetChecked()==TomzopoToolsDB.minimap)
 for _,on in ipairs({false,true}) do mini:SetChecked(on); mini.__s.OnClick(mini); assert(TomzopoToolsDB.minimap==on and TomzopoToolsMinimapButton:IsShown()==on) end
 -- resets: each asks first, takes only its own part and can be undone

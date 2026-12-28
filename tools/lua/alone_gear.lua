@@ -1,1 +1,1 @@
-assert(f.left:IsShown() and f.viewButton:IsShown() and options.TomzopoTools_showCosmetic and f.dropdown.__text=="Cat: Default" and not f.export,f.dropdown.__text)
+assert(f.left:IsShown() and f.viewButton:IsShown() and option("showCosmetic") and table.concat(optionPages,",")=="Tomzopo Tools,Gear" and f.dropdown.__text=="Cat: Default" and not f.export,f.dropdown.__text)

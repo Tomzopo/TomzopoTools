@@ -23,7 +23,7 @@ Where a Pre-Raid list has a cheaper version, there's a dropdown for budget: **Ma
 
 The **Consumables** tab on the right lists what WowSims uses for the spec, one pick per slot. Type how many
 you want of each: a row is green with enough in your bags, yellow if some of it is in the bank, and red
-if you need more. Click a slot for what else fits it. A stat in grey is already
+if you need more. The shopping list beside them has what you still need and where to get it. Click a slot for what else fits it. A stat in grey is already
 covered by another elixir or scroll, so it doesn't add up.
 
 **Export** (the arrow icon at the top right) makes a link that opens the list you're looking at in
