@@ -1,0 +1,16 @@
+[package]
+name = "tomzopo-tools"
+version = "0.0.0" # the addon's version is the Git tag
+edition = "2024"
+rust-version = "1.88"
+publish = false
+description = "Builds and tests the Tomzopo Tools addons. Run through addon.sh."
+license = "GPL-3.0-or-later"
+
+[dependencies]
+anyhow = "1.0.105"
+base64 = "0.23.1"
+flate2 = "1.2.0"
+mlua = { version = "0.12.3", features = ["lua51", "vendored"] }
+regex = "1.13.2"
+serde_json = { version = "1.0.157", features = ["preserve_order"] }
