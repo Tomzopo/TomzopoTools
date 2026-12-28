@@ -91,6 +91,23 @@ assert(not f.flyout.reset:IsShown(),"nothing to restore yet")
 opts()[2].__s.OnClick(opts()[2],"LeftButton"); assert(h.entry.id==alt and on(alt) and not f.flyout:IsShown(),"picking should close it"); h.__s.OnClick(h,"LeftButton"); assert(f.flyout.reset:IsShown()); local back; for _,r in ipairs(opts()) do if r.entry and r.alt==first then back=true end end; assert(back,"original not offered")
 f.flyout.reset.__s.OnClick(); assert(h.entry.id==first and next(TomzopoToolsGearDB.custom)==nil and not f.flyout:IsShown())
 h.__s.OnClick(h,"LeftButton"); add("item").__s.OnClick(add("item")); assert(popup==1); popup=nil; assert(add("item").__en and add("enchant").__en==false); add("enchant").__s.OnClick(add("enchant")); assert(popup==nil and f.flyout:IsShown(),"adding enchants isn't there yet"); cursor=777; add("item").__s.OnReceiveDrag(add("item")); assert(h.entry.id==777); f.flyout.reset.__s.OnClick(); h.__s.OnClick(h,"LeftButton")
+-- added items all stay on offer, whichever is in use, until they're removed
+do local function row(id) for _,r in ipairs(opts()) do if r.alt==id then return r end end end
+ local function drop(id) cursor=id; add("item").__s.OnReceiveDrag(add("item")); assert(h.entry.id==id and f.flyout:IsShown()) end
+ drop(777); drop(778); drop(779); drop(778); local n=0; for _,r in ipairs(opts()) do if r.alt==777 or r.alt==778 or r.alt==779 then n=n+1 end end
+ assert(n==2 and row(777).mine and row(779) and row(first) and not row(first).mine and row(777).source.__text=="Added by you","added items replaced each other")
+ row(777).__s.OnClick(row(777),"LeftButton"); assert(h.entry.id==777); h.__s.OnClick(h,"LeftButton"); assert(row(778) and row(779) and not row(777))
+ f.flyout.reset.__s.OnClick(); h.__s.OnClick(h,"LeftButton"); assert(h.entry.id==first and row(777) and row(778) and row(779),"restoring lost the added items")
+ menu={}; row(alt).__s.OnClick(row(alt),"RightButton"); assert(next(menu)==nil,"the list's own can't be removed")
+ for _,id in ipairs({778,777,779}) do row(id).__s.OnClick(row(id),"RightButton"); menu["Remove from alternatives"](); assert(not row(id) and h.entry.id==first) end
+ assert(next(TomzopoToolsGearDB.added)==nil)
+ -- shirts are shared by every list, so what's added is too
+ equip[781]="INVTYPE_BODY"; equip[782]="INVTYPE_BODY"; for _,id in ipairs({781,782}) do ns.AddItem("a",4,id) end
+ local list,mine=ns.GetCosmeticOptions(4,781); local hit; for _,id in ipairs(list) do assert(id~=781); hit=hit or id==782 end; assert(hit and mine[782] and next(TomzopoToolsGearDB.added)==nil)
+ ns.RemoveItem("b",4,781); ns.RemoveItem("b",4,782); assert(TomzopoToolsGearCharDB.added[4]==nil)
+ -- from before added items were saved: the one in use is kept, once
+ local db=TomzopoToolsGearDB; TomzopoToolsGearDB={custom={k={[1]=777,[2]=0}}}; ns.InitDB(); ns.InitDB(); local kept=TomzopoToolsGearDB.added.k; assert(#kept[1]==1 and kept[1][1]==777 and kept[2]==nil)
+ ns.RemoveItem("k",1,777); ns.InitDB(); assert(next(TomzopoToolsGearDB.added)==nil,"a removed item came back"); TomzopoToolsGearDB=db end
 local box=f.flyout.show.box; assert(box.__checked==true); f.flyout.show.__s.OnClick(); assert(not on(first) and box.__checked==false); f.flyout.show.__s.OnClick(); assert(on(first) and box.__checked==true)
 h.__s.OnClick(h,"LeftButton"); assert(not f.flyout:IsShown() and not h.open:IsShown())
 -- jewellery and relics can't be shown or hidden, and a relic isn't dimmed or previewed in place of the weapons
