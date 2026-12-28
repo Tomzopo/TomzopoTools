@@ -2,7 +2,7 @@ local _, ns = ...
 
 local CLASS_ORDER = { "DRUID", "HUNTER", "MAGE", "PALADIN", "PRIEST", "ROGUE", "SHAMAN", "WARLOCK", "WARRIOR" }
 local FULL_W, FULL_H, BESIDE_W, BESIDE_MIN_H = 780, 588, 410, 464
-local TOP, FOOT = 90, 28 -- heights of the header, and on the sheet the footer, around the tabs' own parts
+local TOP, FOOT = 90, 24 -- heights of the header, and on the sheet the footer, around the tabs' own parts
 ns.TOP, ns.FOOT, ns.BESIDE_W = TOP, FOOT, BESIDE_W
 
 local f                 -- main window
@@ -25,10 +25,18 @@ local function Source()
   return "WowSims", ns.SimPage(selected.spec)
 end
 
+-- Bright, since they tint art that's darker than they are. Red, orange, yellow, and green only once everything is there, like the rows of the lists.
+local function ProgressColor(part)
+  if part >= 1 then return 0.25, 1, 0.35 end
+  if part >= 2 / 3 then return 1, 0.85, 0.15 end
+  if part >= 1 / 3 then return 1, 0.55, 0.12 end
+  return 1, 0.25, 0.18
+end
+
 function ns.SetProgress(value, total, text)
-  f.progress:SetMinMaxValues(0, math.max(total, 1))
-  f.progress:SetValue(value)
+  local part = total > 0 and value / total or 0
   f.progress.text:SetText(text)
+  f.progress:SetPart(part, ProgressColor(part))
 end
 
 ---------------------------------------------------------------- selecting: class > spec > version
@@ -117,31 +125,86 @@ local function CreateSelectors()
 end
 
 ---------------------------------------------------------------- building the window
--- A bar like the ones on the reputation and skill pages.
+-- The bar of the game's profession pages. Its template comes with the profession window, which may not be loaded, so this
+-- draws the same art. The fill is Blacksmithing's, without its colour: the plain one is too dark to tint.
+local PROGRESS_H, ART_W, CAP = 29, 451, 12
+local FILL_FRAMES = 30 -- rows in the fill's sheet, of two pictures each. Only the first picture is used.
 local function ProgressBar()
-  local bar = CreateFrame("StatusBar", nil, f)
-  bar:SetStatusBarTexture("Interface\\PaperDollInfoFrame\\UI-Character-Skills-Bar")
-  bar:SetStatusBarColor(0, 0.6, 0.1) -- the game's "Friendly" green
-  local bg = bar:CreateTexture(nil, "BACKGROUND")
-  bg:SetAllPoints()
-  bg:SetColorTexture(0, 0, 0, 0.6)
-  bar.border = bar:CreateTexture(nil, "OVERLAY", nil, -1)
-  bar.border:SetTexture("Interface\\PaperDollInfoFrame\\UI-Character-Skills-BarBorder")
-  bar.text = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  bar.text:SetPoint("CENTER")
-  return bar
-end
+  local bar = CreateFrame("Frame", nil, f)
+  -- The ends keep their shape, and only the middle is squeezed to the bar's width.
+  local case = {}
+  local function Slice(atlas, level)
+    local function Piece(from, to)
+      local t = bar:CreateTexture(nil, "ARTWORK", nil, level)
+      t:SetAtlas(atlas)
+      t:SetTexCoord(from / ART_W, to / ART_W, 0, 1)
+      t:SetSize(CAP, PROGRESS_H)
+      case[#case + 1] = t
+      return t
+    end
+    local left, middle, right = Piece(0, CAP), Piece(CAP, ART_W - CAP), Piece(ART_W - CAP, ART_W)
+    left:SetPoint("TOPLEFT")
+    right:SetPoint("TOPRIGHT")
+    middle:SetPoint("TOPLEFT", left, "TOPRIGHT")
+    middle:SetPoint("BOTTOMRIGHT", right, "BOTTOMLEFT")
+  end
+  Slice("Professions-skillbar-bg", 1)
+  Slice("Professions-skillbar-frame", 4)
 
--- The border art is 256x32 around a 248x14 opening with cut corners, and scales with the bar.
--- The bar sits a little inside the opening, so its square corners don't stick out.
-local function PlaceProgress(point, x, y, w)
-  local sx, top = w / 248, 1.5
-  local side = 2.5 * sx
-  f.progress:ClearAllPoints()
-  f.progress:SetPoint(point, x + side, y - (point:find("TOP") and top or 0))
-  f.progress:SetSize(w - 2 * side, 14 - top)
-  f.progress.border:SetSize(256 * sx, 32)
-  f.progress.border:SetPoint("LEFT", -4 * sx - side, top / 2 - 1)
+  local back = bar:CreateTexture(nil, "BACKGROUND") -- behind the strip, reaching under the window's border
+  back:SetPoint("TOPLEFT", -3, 0)
+  back:SetPoint("BOTTOMRIGHT", 3, 0)
+  back:SetColorTexture(0, 0, 0, 1)
+
+  bar.fill = bar:CreateTexture(nil, "ARTWORK", nil, 2)
+  bar.fill:SetAtlas("Skillbar_Fill_Flipbook_Blacksmithing")
+  bar.fill:SetDesaturated(true) -- so it takes the colour
+  bar.flare = bar:CreateTexture(nil, "ARTWORK", nil, 3) -- the glow where the fill ends
+  bar.flare:SetAtlas("Skillbar_Flare_Blacksmithing")
+  bar.flare:SetPoint("RIGHT", bar.fill, "RIGHT")
+  bar.flare:SetBlendMode("ADD")
+  bar.flare:SetDesaturated(true)
+  bar.text = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmallOutline")
+
+  local part, inside, tall = 0, 0, 0
+  local left, right, top, bottom -- the part of the fill's art that's used
+  -- Cut to length rather than masked, so it can't stick out of the bar.
+  local function Fill()
+    local w = inside * part
+    bar.fill:SetShown(w > 0) -- a width of 0 would show all of it
+    bar.flare:SetShown(w > 0 and part < 1)
+    if w <= 0 then return end
+    bar.fill:SetSize(w, tall)
+    bar.fill:SetTexCoord(left, left + (right - left) * part, top, bottom)
+    bar.flare:SetSize(math.min(53, w), tall)
+  end
+  function bar:SetPart(new, r, g, b)
+    part = math.min(new, 1)
+    bar.fill:SetVertexColor(r, g, b)
+    bar.flare:SetVertexColor(r, g, b)
+    Fill()
+  end
+  -- strip: from edge to edge at the foot of the panel, whose own border frames it. Otherwise it has the art's frame.
+  function bar:Shape(w, strip)
+    for _, t in ipairs(case) do t:SetShown(not strip) end
+    back:SetShown(strip)
+    bar:SetSize(w, strip and FOOT - ns.EDGE or PROGRESS_H)
+    bar.fill:ClearAllPoints()
+    bar.text:ClearAllPoints()
+    if strip then
+      inside, tall = w, FOOT - ns.EDGE
+      left, right, top, bottom = 20 / 1712, 836 / 1712, 2 / 1020, 30 / 1020 -- without the art's cut corners
+      bar.fill:SetPoint("TOPLEFT")
+      bar.text:SetPoint("CENTER", bar, "BOTTOM", 0, 11) -- the middle of what the borders leave in view
+    else
+      inside, tall = w - 10, 18
+      left, right, top, bottom = 0, 0.5, 0, 1 / FILL_FRAMES
+      bar.fill:SetPoint("TOPLEFT", 5, -3)
+      bar.text:SetPoint("CENTER", bar, "TOP", 0, -12) -- the middle of the fill
+    end
+    Fill()
+  end
+  return bar
 end
 
 -- The modules that have one, as tabs on the right edge like the character sheet's own. Just one needs no tab.
@@ -295,10 +358,13 @@ function ns.ApplyLayout()
   f.settings:ClearAllPoints()
   f.settings:SetPoint("TOPRIGHT", -10, docked and -60 or -31)
 
+  f.progress:ClearAllPoints()
   if docked then
-    PlaceProgress("BOTTOMLEFT", 14, 9, w - 28)
+    f.progress:SetPoint("BOTTOM", 0, ns.EDGE)
+    f.progress:Shape(w - 12, true)
   else
-    PlaceProgress("TOPLEFT", 450, -34, 258) -- between the spec dropdown and the icons
+    f.progress:SetPoint("TOPLEFT", 450, -29) -- between the spec dropdown and the icons
+    f.progress:Shape(258, false)
   end
   for _, module in ipairs(ns.modules) do
     if module.id then f.pages[module.id]:SetChecked(module == page) end

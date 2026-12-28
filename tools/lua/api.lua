@@ -12,6 +12,7 @@ local M = {
  RegisterEvent=function(s,e) s.__ev=s.__ev or {}; s.__ev[e]=true end, SetValue=function(s,v) s.__v=v end,
 }
 local noop=function() end
+M.SetVertexColor=function(s,...) s.__color=table.concat({...},',') end; M.SetTexCoord=function(s,...) s.__coords={...} end
 M.SetAlpha=function(s,a) s.__alpha=a end; M.SetEnabled=function(s,v) assert(type(v)=='boolean'); s.__en=v end; M.SetHeight=function(s,h) s.__h=h end; M.SetWidth=function(s,w) s.__w=w end; M.SetVerticalScroll=function(s,v) s.__v=v end; M.GetVerticalScroll=function(s) return s.__v or 0 end; M.SetScale=function(s,v) assert(v>0); s.__scale=v end; M.GetScale=function(s) return s.__scale or 1 end; M.GetName=noop; M.GetChildren=function(s) return unpack(s.__children or {}) end
 M.HookScript=function(s,k,fn) local old=s.__s[k]; s.__s[k]=function(...) if old then old(...) end; fn(...) end end
 M.GetHeight=function(s) return s.__h or 424 end; M.GetEffectiveScale=function() return 1 end
