@@ -3,6 +3,7 @@ local core = TomzopoTools
 
 local CHECK, CROSS, EDGE = core.CHECK, core.CROSS, core.EDGE
 local module = { id = "consumes", name = "Consumables", icon = "Interface\\Icons\\INV_Potion_41", order = 2, credit = "Consumables", Init = ns.InitDB }
+module.saved = { ["TomzopoToolsConsumablesDB.picks"] = "lists", ["TomzopoToolsConsumablesCharDB.wants"] = "lists" }
 local f                    -- main window, the core's
 local class, spec, version -- current selection; spec and version are the ones in ns.Classes here
 local open                 -- the slot whose page has taken its column's place

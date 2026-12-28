@@ -54,7 +54,15 @@ New files, or changes to the `.toc`, may need a full restart of the game.
 
 The working copy has a small dev window under the main one, which releases leave out. It has a **Reload UI**
 button, an **Open after reload** checkbox, and the version, worktree and branch as they were when
-`./addon.sh dev` was last run.
+`./addon.sh dev` was last run. For debugging it also has:
+
+- **Show Lua errors**: the game's own setting, so it covers every addon.
+- **Frame Stack** and **Event Trace**: the game's `/fstack` and `/etrace`.
+- **Inspect**: the addon's tables, saved data and frames in the game's table inspector.
+- **Errors**: how many Lua errors and warnings there have been since the last reload, from any addon, and a click to read them.
+- The addon's memory, counted when the window opens, and its time per frame.
+- **Show Advanced**: the settings page's switches, and buttons to reset the settings, the lists or everything to
+  their defaults. Each asks first, and **Undo Reset** brings back what this character had before the last one.
 
 ## Releasing
 

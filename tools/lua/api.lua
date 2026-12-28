@@ -54,3 +54,13 @@ Settings={VarType={Boolean="boolean"},RegisterVerticalLayoutCategory=function(n)
  RegisterAddOnCategory=function(c) options.registered=c:GetID() end, OpenToCategory=function(id) optionsPage=id end}
 function setOption(key,v) local s=options["TomzopoTools_"..key]; assert(s.row); s.db[s.key]=v; s.changed(nil,s,v) end
 function flush() local t=timers; timers={}; for _,fn in ipairs(t) do fn() end end
+-- what only the dev window uses
+M.GetFontString=function(s) s.__fs=s.__fs or new("fs"); return s.__fs end
+cvars={scriptErrors="0"}; SetCVar=function(k,v) assert(type(v)=="string"); cvars[k]=v end; GetCVarBool=function(k) return cvars[k]=="1" end
+ScriptErrorsFrame=new("f"); ScriptErrorsFrame:Hide(); errors=0; ScriptErrorsFrame.GetCount=function() return errors end
+installed={{"Questie",true},{"TomzopoTools",true},{"TomzopoTools_Gear",true},{"TomzopoTools_Export",false}}
+C_AddOns.GetNumAddOns=function() return #installed end; C_AddOns.GetAddOnInfo=function(i) return installed[i][1] end
+C_AddOns.IsAddOnLoaded=function(n) for _,a in ipairs(installed) do if a[1]==n then return a[2] end end end
+counted=0; UpdateAddOnMemoryUsage=function() counted=counted+1 end; GetAddOnMemoryUsage=function() return 1024 end
+Enum=Enum or {}; Enum.AddOnProfilerMetric={RecentAverageTime=1}; measuring=true
+C_AddOnProfiler={IsEnabled=function() return measuring end,GetAddOnMetric=function(n,m) assert(m==1 and C_AddOns.IsAddOnLoaded(n)); return 0.25 end}
