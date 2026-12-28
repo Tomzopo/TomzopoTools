@@ -39,6 +39,8 @@ Four addons in one repo and one download. The modules need the core and never ea
 - `tools/src/consumables.rs`: the consumables part of the data: slots, WowSims' picks and their options.
 - `tools/src/build_icon.rs`: draws `TomzopoTools_Export/Media/Export.tga`, since the game has no export icon:
   `cargo run --manifest-path tools/Cargo.toml -- icon out.tga [preview.png]`.
+- `.github/logo.svg` is the logo, and `logo.png` the README's copy. `.github/minimap.svg` is its round cut for the minimap button,
+  drawn at 64x64 as `TomzopoTools/Media/Minimap.tga` (uncompressed, 32 bit): redraw that by hand after changing it.
 - `tools/src/test_addon.rs`: loads the addons in Lua 5.1 against a fake WoW API (`tools/lua/api.lua`): all together
   (`checks.lua`), then each module alone (`alone*.lua`). The checks are Lua, built into the program.
 
