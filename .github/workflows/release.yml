@@ -24,8 +24,8 @@ jobs:
       - name: Check the tag is a version, alpha or beta
         if: github.ref_type == 'tag'
         run: |
-          [[ $GITHUB_REF_NAME =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta)[0-9]+)?$ ]] ||
-            { echo "::error::$GITHUB_REF_NAME isn't like v1.2.3, v1.2.3-beta1 or v1.2.3-alpha1"; exit 1; }
+          [[ $GITHUB_REF_NAME =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta))?$ ]] ||
+            { echo "::error::$GITHUB_REF_NAME isn't like v1.2.3, v1.2.3-beta or v1.2.3-alpha"; exit 1; }
 
       - name: Check the CurseForge token is there
         if: env.PUBLISH == 'true'

@@ -22,7 +22,7 @@ it anywhere; it then opens where you left it.
 Where a Pre-Raid list has a cheaper version, there's a dropdown for budget: **Max**, or **Cheap** or **Budget**.
 
 Click a slot to swap its item or enchant. **Add another item** takes any item you drop on it, and what you add
-stays there to switch between; right-click it to remove it. **Change enchant** lists every one that fits.
+stays there to switch between; right-click it to remove it. **Swap** on the enchant lists every one that fits.
 
 The **Consumables** tab on the right lists what WowSims uses for the spec, one pick per slot. Type how many
 you want of each: a row is green with enough in your bags, yellow if some of it is in the bank, and red
@@ -73,10 +73,16 @@ The version is the Git tag. Each `.toc` says `@project-version@`, which is fille
 built; seeing that in the game's addon list means you're on the working copy. With everything committed on `main`:
 
 ```
-./addon.sh tag v0.8.0-beta1               # a beta, or v0.8.0 for a full release
-git push origin main v0.8.0-beta1
+./addon.sh tag feature                    # the next beta; or "fix", or a version of your own
+git push origin main v0.8.0-beta          # the version it says
 ./addon.sh release beta                   # put the newest one in the game; without "beta", the last full release
 ```
+
+Every release gets a new version, betas too:
+
+- The first number is for major releases, and only goes up by hand: `./addon.sh tag v1.0.0`.
+- The second is for new features: `./addon.sh tag feature` goes from `v0.7.2-beta` to `v0.8.0-beta`.
+- The third is for bug fixes and very minor features: `./addon.sh tag fix` goes from `v0.8.0-beta` to `v0.8.1-beta`.
 
 Pushing the tag (`git push origin main vX.Y.Z`) runs `.github/workflows/release.yml`, which tests
 and packages it. The zip is kept on the workflow run and nothing is published until CurseForge is set up:
@@ -86,7 +92,7 @@ and packages it. The zip is kept on the workflow run and nothing is published un
 3. Last, add the project's ID as the variable `CURSEFORGE_PROJECT_ID`. This turns publishing on:
    from then on each `v*` tag goes to CurseForge and to a GitHub release.
 
-`v0.8.0-beta1` is published as a beta (a pre-release on GitHub), `v0.8.0-alpha1` as an alpha and `v0.8.0` as a
+`v0.8.0-beta` is published as a beta (a pre-release on GitHub), `v0.8.0-alpha` as an alpha and `v0.8.0` as a
 full release. Any other suffix is refused.
 
 Dev and release share the same saved settings, since they are the same addon to the game.

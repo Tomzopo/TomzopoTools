@@ -9,7 +9,7 @@ player's character, with collected tracking, and the consumables to go with them
 - `./addon.sh test`: run after every change to the Lua or the tools
 - `./addon.sh dev [worktree or branch]` / `dev list` / `release [vX|beta]` / `status`: which version the game loads
 - `./addon.sh data`: refresh the gear lists; review the diff before committing
-- `./addon.sh tag vX`: test, tag this commit and build a zip
+- `./addon.sh tag feature|fix|vX`: test, tag this commit and build a zip. `feature` and `fix` work out the next beta
 
 Never edit the copy in the game's AddOns folder: a release install is replaced on the next
 switch, and a dev install is a link to this repo. Check `./addon.sh status` first when a
@@ -121,7 +121,7 @@ Four addons in one repo and one download. The modules need the core and never ea
 - `mode` is `"float"` (full window) or `"beside"` (next to the character sheet, own class
   only). Each remembers its own selection: `last` and `sheet`, and the same keys in Gear's `list`.
   On login, not on `/reload`, both start on the character's own class and spec (`StartingPlace` in Window.lua).
-- The window title starts with [Dev] when `ns.dev` is set, or like [v0.8.0 Beta 1] in a beta or alpha
+- The window title starts with [Dev] when `ns.dev` is set, or like [v0.8.0 Beta] in a beta or alpha
   (`ns.BuildTag`). The `@do-not-package@` block in Core.lua that
   sets it is cut from releases by `addon.sh` and the packager; the tests run with and without it. The same goes
   for the dev files' lines in the `.toc`; the files themselves are left out by `finish_release` and `.pkgmeta`.
@@ -192,8 +192,8 @@ made-up lists. Leave that code in.
   list was too long and messy, and the picks without section headings were missed. Main lists' headings are slim (`line.slim`) to save room. It used to open in the list, with a plus and minus.
 - Rows of the list and the alternatives are buttons (`MakeRowButton` in Widgets.lua) with the art of the lists in the game's options:
   they light up under the mouse and give when pressed.
-  An opened slot has its icon (the game's empty slot) and its name large on a dark band over the metal divider (`PageBand`), then two sections, Gear and Enchants, each ending in a
-  button. The alternatives are under a small label with a gold line (`AddDivider`), as in the professions' recipe list; a heading of their own was disliked. For the enchant that opens a list of every one for the slot (`flyout.choosing`), the ones the spec's
+  An opened slot has its icon (the game's empty slot) and its name large on a dark band over the metal divider (`PageBand`), then two sections, Gear and Enchant. Gear ends in a
+  button to add an item. The enchant's row says Swap at its right end (`SwapMark`), and in the list of them the one in use says In use: lighting it up like the item in use was disliked. Without an enchant there's a button to add one in its place. The alternatives are under a small label with a gold line (`AddDivider`), as in the professions' recipe list; a heading of their own was disliked. Both of the enchant's open a list of every one for the slot (`flyout.choosing`), the ones the spec's
   lists use first; keeping added enchants as alternatives was disliked. The main list has none. "Show on model" is an icon and a tickbox at the top,
   left out for items with no look: necks, rings, trinkets and relics (`ns.HasLook`).
 - The list's side looks like the right side of the character sheet (`SidePane`, `HeadingArt`), and meets the dressing
@@ -234,7 +234,11 @@ the thread in it. Don't create worktrees yourself.
 
 - The tests can't show how anything looks. Say so, and ask for a screenshot after visual changes.
 - When adding a feature, extend the tests to click through it.
-- The version is the Git tag (`v1.2.3`, `v1.2.3-beta1`, `v1.2.3-alpha1`). Leave `@project-version@` in the
+- Every release gets a new version, betas too; `-beta` and `-alpha` have no number. The first number is for major releases, and
+  only the user decides when. The second is for new features, the third for bug fixes and very minor features. If it's unclear
+  which one a release is, ask. The first tags, `v0.1.1-beta1` to `-beta3`, are from before this and count as 0.1.1, 0.2.0 and
+  0.3.0, so the next is `v0.3.1-beta` or `v0.4.0-beta`, typed in full.
+- The version is the Git tag (`v1.2.3`, `v1.2.3-beta`, `v1.2.3-alpha`). Leave `@project-version@` in the
   `.toc`: `addon.sh` and the packager fill it in.
 - Pushing a `v*` tag runs `.github/workflows/release.yml`. It publishes to CurseForge only if the
   repo variable `CURSEFORGE_PROJECT_ID` is set: only the user sets it, once they're ready to publish.
