@@ -12,5 +12,6 @@ ignore:
   - requirements-dev.txt
   - CLAUDE.md
   - README.md
+  - CONTRIBUTING.md
   - TomzopoTools/Dev.lua
   - TomzopoTools/DevInfo.lua
