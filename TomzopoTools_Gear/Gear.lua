@@ -248,11 +248,74 @@ function ns.HasLook(id) return not NO_LOOK[EquipLoc(id)] end
 
 -- The list's enchant for a slot. A swapped item keeps it if it's the same kind of item, so a
 -- two-handed enchant doesn't end up on a dagger.
-function ns.SlotEnchant(set, slot, id, custom)
+local function ListEnchant(set, slot, id, custom)
   local enchant = set.enchant and set.enchant[slot]
   if custom and enchant and EquipLoc(id) ~= EquipLoc(set.items[slot]) then return nil end
   return enchant
 end
+
+-- Whether an enchant can go on an item in a slot.
+local WAND = 19
+local function EnchantFits(slot, enchant, id)
+  local info = ns.Enchants[slot] and ns.Enchants[slot][enchant]
+  if not info then return false end
+  local loc = EquipLoc(id)
+  if slot == 16 then return info.on == nil or loc == "INVTYPE_2HWEAPON" end
+  if slot == 17 then return info.on == (loc == "INVTYPE_SHIELD" and "Shield" or loc == "INVTYPE_HOLDABLE" and "Off-hand" or nil) end
+  if slot == 18 then -- scopes
+    return loc ~= "INVTYPE_RELIC" and loc ~= "INVTYPE_THROWN" and select(7, C_Item.GetItemInfoInstant(id)) ~= WAND
+  end
+  return true
+end
+
+-- The enchant in use: the player's pick, if it goes on the item, or the list's. Nil if there's none, or the player took it off.
+function ns.SlotEnchant(key, set, slot, id, custom)
+  local pick = (TomzopoToolsGearDB.enchants[key] or {})[slot]
+  if pick == 0 then return nil end
+  if pick and EnchantFits(slot, pick, id) then return pick end
+  return ListEnchant(set, slot, id, custom)
+end
+
+function ns.SetSlotEnchant(key, set, slot, enchant) -- 0 for none, nil restores the list's
+  local id, custom = ns.GetSlotItem(key, set, slot)
+  if enchant == (id and ListEnchant(set, slot, id, custom) or 0) then enchant = nil end
+  local picks = TomzopoToolsGearDB.enchants[key] or {}
+  picks[slot] = enchant
+  TomzopoToolsGearDB.enchants[key] = next(picks) and picks or nil
+end
+
+-- Every enchant that goes on a slot's entry, in two lists: the ones the spec's lists use there, and the rest. Each has the same
+-- stats together, the biggest first.
+function ns.AllEnchants(class, spec, e)
+  local used, sort = {}, {}
+  for _, version in ipairs(spec.versions) do
+    for _, set in ipairs(version.sets) do
+      for _, list in ipairs({ set, set.tier }) do
+        local enchant = list.enchant and list.enchant[e.slot]
+        if enchant then used[enchant] = true end
+      end
+    end
+  end
+  local common, rest = {}, {}
+  for enchant, info in pairs(ns.Enchants[e.slot] or {}) do
+    if e.id and (info.class == nil or info.class == class) and EnchantFits(e.slot, enchant, e.id) then
+      local list = used[enchant] and common or rest
+      list[#list + 1] = enchant
+      sort[enchant] = { (info[1]:gsub("%d+", "")), tonumber(info[1]:match("%d+")) or 0 }
+    end
+  end
+  local function Before(a, b)
+    local x, y = sort[a], sort[b]
+    if x[1] ~= y[1] then return x[1] < y[1] end
+    if x[2] ~= y[2] then return x[2] > y[2] end
+    return a < b
+  end
+  table.sort(common, Before)
+  table.sort(rest, Before)
+  return common, rest
+end
+
+function ns.HasEnchant(id, enchant) return (TomzopoToolsGearCharDB.enchanted[id] or {})[enchant] ~= nil end
 
 -- A list with the player's own changes, for export: { [slotID] = { id, suffix = id, enchant = id } }.
 function ns.ListGear(key, set)
@@ -260,7 +323,7 @@ function ns.ListGear(key, set)
   for _, slot in ipairs(ns.SLOT_ORDER) do
     local id, custom = ns.GetSlotItem(key, set, slot)
     if id and not ns.COSMETIC[slot] then
-      gear[slot] = { id, suffix = not custom and set.suffixID and set.suffixID[slot] or nil, enchant = ns.SlotEnchant(set, slot, id, custom) }
+      gear[slot] = { id, suffix = not custom and set.suffixID and set.suffixID[slot] or nil, enchant = ns.SlotEnchant(key, set, slot, id, custom) }
     end
   end
   return gear
@@ -279,8 +342,10 @@ function ns.BuildEntries(key, set)
       e.status = ns.GetStatus(id, copies[id])
       e.suffix = not custom and set.suffix and set.suffix[slot] or nil
       if not cosmetic then
-        local enchant = ns.SlotEnchant(set, slot, id, custom)
+        local enchant = ns.SlotEnchant(key, set, slot, id, custom)
         if enchant then
+          e.enchantID = enchant
+          e.pickedEnchant = enchant ~= ListEnchant(set, slot, id, custom)
           e.enchant = ns.Enchants[slot][enchant] -- { effect, name, item or spell }
           local k = id .. ":" .. enchant -- a second copy of the item needs its own enchant
           enchants[k] = (enchants[k] or 0) + 1
@@ -307,10 +372,10 @@ function ns.InitDB()
   if TomzopoToolsGearDB.compactGear == nil then TomzopoToolsGearDB.compactGear = true end
   TomzopoToolsGearDB.custom = TomzopoToolsGearDB.custom or {}
   local new = not TomzopoToolsGearDB.added
-  TomzopoToolsGearDB.added = TomzopoToolsGearDB.added or {}
+  for _, name in ipairs({ "added", "enchants" }) do TomzopoToolsGearDB[name] = TomzopoToolsGearDB[name] or {} end
   TomzopoToolsGearCharDB = TomzopoToolsGearCharDB or {}
   local char = TomzopoToolsGearCharDB
-  for _, key in ipairs({ "seen", "manual", "cosmetic", "enchanted", "list", "added" }) do char[key] = char[key] or {} end
+  for _, key in ipairs({ "seen", "manual", "cosmetic", "enchanted", "list", "added", "hidden", "hiddenWeapons" }) do char[key] = char[key] or {} end
   if char.showCosmetic == nil then char.showCosmetic = true end
   if new then -- items added before this was saved are only known from being in use
     for key, custom in pairs(TomzopoToolsGearDB.custom) do

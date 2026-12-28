@@ -208,7 +208,7 @@ end
 
 -- A scrolling column of rows: list:SetLines({ line, ... }). create(parent) makes a row, fill(row, line) draws a line on it.
 -- compact: a function that says whether the rows have one line, for a list with a setting for it. Without it they have two.
--- list:RowHeight() is how high they are now. A line with slim is a heading, and lower.
+-- list:RowHeight() is how high they are now. A line with slim is a heading or divider, and lower.
 function ns.CreateRowList(parent, create, fill, compact)
   local s = CreateFrame("ScrollFrame", nil, parent)
   s.child = CreateFrame("Frame", nil, s)
@@ -339,6 +339,43 @@ function ns.BackButton(parent, onClick)
   b:SetScript("OnMouseUp", function() arrow:Press(false) end)
   b:SetScript("OnClick", onClick)
   return b
+end
+
+-- A darker band across the top of a page for its name, ending in the sheet's metal divider. Call band:Fit(width) when that changes.
+function ns.PageBand(page, height)
+  local ground = page:CreateTexture(nil, "BACKGROUND", nil, 1)
+  ground:SetPoint("TOPLEFT", 3, -3)
+  ground:SetPoint("TOPRIGHT", -3, -3)
+  ground:SetHeight(height - 3)
+  ground:SetColorTexture(0, 0, 0, 0.45)
+  local line = page:CreateTexture(nil, "ARTWORK")
+  local art = ns.HasAtlas("common-framedivider")
+  if art then line:SetAtlas("common-framedivider") else line:SetColorTexture(0.45, 0.35, 0.2, 1) end
+  line:SetWidth(art and 11 or 3)
+  line:SetPoint("CENTER", page, "TOP", 0, -height)
+  line:SetRotation(math.pi / 2) -- the art stands up
+  return { Fit = function(_, width) line:SetHeight(width - 6) end }
+end
+
+-- Gives a slim row a label with a gold line under it, lighter than a heading, as the professions have over the recipes
+-- not learned yet. row:ShowDivider(text), or nil for none.
+function ns.AddDivider(r)
+  local label = r:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  label:SetPoint("BOTTOMLEFT", 4, 5)
+  local line = r:CreateTexture(nil, "ARTWORK")
+  if ns.HasAtlas("Options_HorizontalDivider") then
+    line:SetAtlas("Options_HorizontalDivider")
+    line:SetVertexColor(1, 0.82, 0)
+  else line:SetColorTexture(1, 0.82, 0, 0.3) end
+  line:SetHeight(2)
+  line:SetPoint("BOTTOMLEFT", 0, 1)
+  line:SetPoint("BOTTOMRIGHT", 0, 1)
+  r.divider = label
+  function r:ShowDivider(text)
+    label:SetText(text or "")
+    label:SetShown(text ~= nil)
+    line:SetShown(text ~= nil)
+  end
 end
 
 ---------------------------------------------------------------- the character sheet's look

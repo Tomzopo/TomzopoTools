@@ -88,6 +88,11 @@ Four addons in one repo and one download. The modules need the core and never ea
   shown in a box to copy.
 - Items the player adds to a slot are kept in `TomzopoToolsGearDB.added`, by the same names (shirts and tabards in
   `TomzopoToolsGearCharDB.added`), apart from the one in use in `custom`. They stay among the alternatives until removed by right-click.
+- Enchants have no alternatives: picking one replaces it (`TomzopoToolsGearDB.enchants`, 0 for none). A pick that
+  doesn't go on the item in use (`EnchantFits`) is left out but not forgotten.
+- `ns.Enchants` has every enchant for a slot up to WowSims' `CURRENT_PHASE`, as its own picker shows. Above that is its "Unknown" phase:
+  Classic's, not confirmed for Forever. `on` is what one needs (2H, Shield, Off-hand), by the rules of its `enchantAppliesToItem`. Fishing lines are left out.
+- What's hidden on the model is saved per character for all lists (`TomzopoToolsGearCharDB.hidden`), weapons for each class (`hiddenWeapons`).
 - Shirt and tabard (slots 4 and 19) are per character, shared by all lists, shown only in
   the dressing room, and never counted in the progress. Gear's settings page turns them off as a whole;
   the window has no checkbox for it, since right-clicking a slot hides one on the model.
@@ -186,7 +191,9 @@ made-up lists. Leave that code in.
   list was too long and messy, and the picks without section headings were missed. Main lists' headings are slim (`line.slim`) to save room. It used to open in the list, with a plus and minus.
 - Rows of the list and the alternatives are buttons (`MakeRowButton` in Widgets.lua) with the art of the lists in the game's options:
   they light up under the mouse and give when pressed.
-  An opened slot has sections: In use, Alternatives and Enchant, the last two ending in a button to add one. Adding enchants isn't built: it's greyed out. The main list has none. "Show on model" is an icon and a tickbox at the top,
+  An opened slot has its icon (the game's empty slot) and its name large on a dark band over the metal divider (`PageBand`), then two sections, Gear and Enchants, each ending in a
+  button. The alternatives are under a small label with a gold line (`AddDivider`), as in the professions' recipe list; a heading of their own was disliked. For the enchant that opens a list of every one for the slot (`flyout.choosing`), the ones the spec's
+  lists use first; keeping added enchants as alternatives was disliked. The main list has none. "Show on model" is an icon and a tickbox at the top,
   left out for items with no look: necks, rings, trinkets and relics (`ns.HasLook`).
 - The list's side looks like the right side of the character sheet (`SidePane`, `HeadingArt`), and meets the dressing
   room under the sheet's brown metal divider, which also runs along the top (`PaneEdges`); a thin grey line there was disliked, and adding an item like its New Set button (`AddButton`).
@@ -257,7 +264,7 @@ In this order; the README has the details. Only the user does the first three.
 ### 3. Ideas, not started
 
 Gear:
-- Improve the page a slot opens to: a new header, better info on each item, and choosing the enchant (the button is there, greyed out).
+- Improve the page a slot opens to: a new header and better info on each item.
 - BiS markers on the real gear slots of the character sheet.
 - Custom lists, made by the player, with import and export.
 - Ranked alternatives, for any spec, showing how each compares with the BiS item. The tools have to work out the rankings first.
