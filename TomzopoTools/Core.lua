@@ -138,7 +138,7 @@ end
 local function InitDB()
   TomzopoToolsDB = TomzopoToolsDB or {}
   TomzopoToolsCharDB = TomzopoToolsCharDB or {}
-  for _, key in ipairs({ "dock", "sheetTab", "besideWindows", "minimap" }) do
+  for _, key in ipairs({ "dock", "sheetTab", "besideWindows", "minimap", "compactLists" }) do
     if TomzopoToolsDB[key] == nil then TomzopoToolsDB[key] = true end
   end
 end

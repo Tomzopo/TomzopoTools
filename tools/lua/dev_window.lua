@@ -5,7 +5,7 @@ local reloads=0; ReloadUI=function() reloads=reloads+1 end; dev.reload.__s.OnCli
 local function enter(login,reload) f:Hide(); for _,x in ipairs(frames) do if x.__ev and x.__ev.PLAYER_ENTERING_WORLD then x.__s.OnEvent(x,"PLAYER_ENTERING_WORLD",login,reload) end end; flush(); return f:IsShown() end
 local function tick(v) dev.reopen:SetChecked(v); dev.reopen.__s.OnClick(dev.reopen) end
 assert(dev.reopen:GetChecked()==false and not enter(false,true),"opened without being asked to")
-tick(true); assert(TomzopoToolsDB.devReopen==true and enter(false,true) and f.__w==780,"not opened after a reload")
+tick(true); assert(TomzopoToolsDB.devReopen==true and enter(false,true) and f.__w==880,"not opened after a reload")
 assert(not enter(true,false),"opened on login"); assert(not enter(false,false),"opened after a loading screen")
 tick(false); assert(TomzopoToolsDB.devReopen==nil and not enter(false,true))
 -- memory, time and errors: counted when it opens, then all but the memory once a second

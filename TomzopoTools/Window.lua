@@ -1,7 +1,7 @@
 local _, ns = ...
 
 local CLASS_ORDER = { "DRUID", "HUNTER", "MAGE", "PALADIN", "PRIEST", "ROGUE", "SHAMAN", "WARLOCK", "WARRIOR" }
-local FULL_W, FULL_H, BESIDE_W, BESIDE_MIN_H = 780, 588, 410, 464
+local FULL_W, FULL_H, BESIDE_W, BESIDE_MIN_H = 880, 588, 410, 464
 local TOP, FOOT = 90, 24 -- heights of the header, and on the sheet the footer, around the tabs' own parts
 ns.TOP, ns.FOOT, ns.BESIDE_W = TOP, FOOT, BESIDE_W
 
@@ -364,7 +364,7 @@ function ns.ApplyLayout()
     f.progress:Shape(w - 12, true)
   else
     f.progress:SetPoint("TOPLEFT", 450, -29) -- between the spec dropdown and the icons
-    f.progress:Shape(258, false)
+    f.progress:Shape(FULL_W - 522, false)
   end
   for _, module in ipairs(ns.modules) do
     if module.id then f.pages[module.id]:SetChecked(module == page) end

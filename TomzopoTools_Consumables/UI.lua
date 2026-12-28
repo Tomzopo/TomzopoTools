@@ -7,7 +7,7 @@ module.saved = { ["TomzopoToolsConsumablesDB.picks"] = "lists", ["TomzopoToolsCo
 local f                    -- main window, the core's
 local class, spec, version -- current selection; spec and version are the ones in ns.Classes here
 local open                 -- the slot whose page has taken its column's place
-local PAGE_H = 36          -- a page's rows, taller than the list's
+local PAGE_H = core.TALL_ROW_H -- a page's rows
 
 -- Rows are section headings (row.heading), slots, or the one at the end that shows the empty slots (row.toggle).
 -- A slot opens to a page with what's in use and its other options (row.alt). Slots with nothing in them are hidden until then.
@@ -136,8 +136,8 @@ local function FillWant(box, e)
   box:SetText(tostring(e.want))
 end
 
-local function CreateConsumeRow(parent, i, height)
-  local r = core.CreateRow(parent, i, height)
+local function CreateConsumeRow(parent)
+  local r = core.CreateRow(parent)
   r.band = r:CreateTexture(nil, "BACKGROUND")
   r.band:SetAllPoints()
   core.HeadingArt(r.band)
@@ -154,7 +154,6 @@ local function CreateConsumeRow(parent, i, height)
   core.MakeRowButton(r)
   return r
 end
-local function CreateOption(parent, i) return CreateConsumeRow(parent, i, PAGE_H) end
 
 -- line: { heading }, { toggle }, { entry, opens = it has options }, or on a page { entry, current } and { entry, alt }.
 local function FillConsume(r, line)
@@ -176,16 +175,18 @@ local function FillConsume(r, line)
   local right = line.current and 10 or 36 -- the amounts line up, with an arrow after them or not
   r.want:SetPoint("RIGHT", -right, 0)
   r:EndText(mine and right + (e.bank > 0 and 90 or 70) or right)
-  r.count:SetText(mine and e.bags or "")
-  r.count:SetPoint("RIGHT", r.want, "LEFT", -10, mine and e.bank > 0 and 6 or 0)
-  r.bank:SetText(mine and e.bank > 0 and "+" .. e.bank .. " bank" or "")
+  -- what's in the bank goes under what's in the bags, or in a compact row after it
+  local banked = mine and e.bank > 0
+  r.count:SetText(mine and (banked and r.compact and e.bags .. " |cff808080+" .. e.bank .. "|r" or e.bags) or "")
+  r.count:SetPoint("RIGHT", r.want, "LEFT", -10, banked and not r.compact and 6 or 0)
+  r.bank:SetText(banked and not r.compact and "+" .. e.bank .. " bank" or "")
   if mine then FillWant(r.want, e) elseif r.want:HasFocus() then r.want:ClearFocus() end
   r.want:SetShown(mine)
   r.tint:SetColorTexture(1, 1, 1, 0)
   r.name:SetTextColor(0.5, 0.5, 0.5)
   if not id then
     r.name:SetText(e and e.label or line.toggle or "")
-    r.source:SetText(e and "Empty" or line.toggle and "Slots with nothing recommended" or "")
+    r.source:SetText(e and "Empty" or line.toggle and not r.compact and "Slots with nothing recommended" or "")
     r:Show()
     return
   end
@@ -210,7 +211,8 @@ local function FillConsume(r, line)
   if alt then
     if line.recommended then text = "|cffffd100Recommended|r" .. (text ~= "" and "  " .. text or "") end
   else
-    text = e.label .. (text ~= "" and ": " .. text or "")
+    if r.compact then text = nothing and "|cffff8020" .. e.label .. "|r" or e.label -- the tooltip has the rest
+    else text = e.label .. (text ~= "" and ": " .. text or "") end
     local c = STATUS_COLOR[e.status]
     r.mark:SetTexture(e.status == "short" and CROSS or CHECK)
     r.tint:SetColorTexture(c[1], c[2], c[3], 0.18)
@@ -224,7 +226,7 @@ local function CreatePage(pane)
   p:SetAllPoints()
   p:Hide()
   p.back = core.BackButton(p, function() ClosePage(); core.Refresh() end)
-  p.list = core.CreateRowList(p, CreateOption, FillConsume, PAGE_H)
+  p.list = core.CreateRowList(p, CreateConsumeRow, FillConsume, PAGE_H)
   p.list:SetPoint("TOPLEFT", 12, -34)
   p.reset = core.MenuLine(p, "Restore recommended", function() if open then PickConsume(open, nil) end end)
   p.reset:SetPoint("BOTTOMLEFT", 12, 10)
@@ -320,7 +322,7 @@ function module.Refresh()
     local lines = columns[core.Docked() and 1 or 2]
     lines[#lines + 1] = { toggle = showEmpty and "Hide empty slots" or "Show " .. empty .. " empty slots" }
   end
-  for i, pane in ipairs(f.consumes) do DrawList(pane.rows, columns[i], core.ROW_H, 10, 8) end
+  for i, pane in ipairs(f.consumes) do DrawList(pane.rows, columns[i], core.RowHeight(), 10, 8) end
   core.SetProgress(ready, total, ready .. " / " .. total .. " ready" .. (bank > 0 and ", " .. bank .. " in bank" or ""))
 end
 
