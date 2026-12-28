@@ -1,7 +1,18 @@
+<img src=".github/logo.png" alt="Tomzopo Tools logo" width="128">
+
 # Tomzopo Tools
 
-A World of Warcraft: Forever addon. Best-in-slot sets for every spec, previewed on your
-character, with what you've collected ticked off. Open it with `/tzt`, the minimap button or the tab on
+Best-in-slot gear for World of Warcraft: Forever, previewed on your own character, with what you've collected ticked off.
+
+- **Gear:** Tier 1 and Pre-Raid lists, with alternatives for each slot and budget versions where there are any
+- **Consumables:** what to bring for your spec, and whether you have enough in your bags or bank
+- **Export:** a link that opens a list, or your own gear and talents, in WowSims
+
+Gear data comes from WowSims. Healer lists start blank for you to fill in.
+
+## Using it
+
+Open it with `/tzt`, the minimap button or the tab on
 the character sheet. It starts on your own class and spec when you log in. Its settings are in the game's options under AddOns: click the gear at the top right of the window, or type `/tzt settings`.
 
 The wardrobe opens at the left, where the game's own windows do. With one of those open, such as your professions,

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- logo.svg cut for the minimap button: round, without the frame, and with a larger tick. Drawn at 64x64 as TomzopoTools/Media/Minimap.tga -->
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#34435c"/><stop offset="1" stop-color="#10151f"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset=".5" stop-color="#e0a52e"/><stop offset="1" stop-color="#b87a18"/></linearGradient>
+  </defs>
+  <circle cx="256" cy="256" r="256" fill="url(#bg)"/>
+  <path d="M204 170H256V480L204 412Z" fill="#f3f6fb"/>
+  <path d="M308 170H256V480L308 412Z" fill="#aab6c8"/>
+  <rect x="232" y="60" width="48" height="60" fill="#7a3b22"/>
+  <circle cx="256" cy="48" r="34" fill="url(#gold)"/>
+  <path d="M76 108L108 116H404L436 108V188L404 180H108L76 188Z" fill="url(#gold)"/>
+  <circle cx="362" cy="342" r="104" fill="#10151f"/>
+  <circle cx="362" cy="342" r="88" fill="#2fae4e"/>
+  <path d="M318 345L350 377L407 311" fill="none" stroke="#fff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
