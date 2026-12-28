@@ -268,6 +268,7 @@ end
 
 function ns.InitDB()
   TomzopoToolsGearDB = TomzopoToolsGearDB or {}
+  if TomzopoToolsGearDB.compactGear == nil then TomzopoToolsGearDB.compactGear = true end
   TomzopoToolsGearDB.custom = TomzopoToolsGearDB.custom or {}
   TomzopoToolsGearCharDB = TomzopoToolsGearCharDB or {}
   local char = TomzopoToolsGearCharDB

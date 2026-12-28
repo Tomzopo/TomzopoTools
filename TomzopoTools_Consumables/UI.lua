@@ -6,8 +6,13 @@ local module = { id = "consumes", name = "Consumables", icon = "Interface\\Icons
 module.saved = { ["TomzopoToolsConsumablesDB.picks"] = "lists", ["TomzopoToolsConsumablesCharDB.wants"] = "lists" }
 local f                    -- main window, the core's
 local class, spec, version -- current selection; spec and version are the ones in ns.Classes here
-local open                 -- the slot whose page has taken its column's place
-local PAGE_H = 36          -- a page's rows, taller than the list's
+local open                 -- the slot whose page has taken the list's place
+-- the full window: the width of the picks, with the shopping list beside them. Then their columns: the width of the names,
+-- where the slots (in compact rows) and the effects start and where the effects end, and for alternatives, which have no
+-- amounts, where the sources start. Last, the shopping list's names and sources.
+local PICKS_W = 610
+local NAME_W, SLOT_X, EFFECT_X, TALL_EFFECT_X, EFFECT_END, SOURCE_X = 180, 228, 321, 228, 458, 466
+local SHOP_NAME_W, SHOP_SOURCE_X = 152, 194
 
 -- Rows are section headings (row.heading), slots, or the one at the end that shows the empty slots (row.toggle).
 -- A slot opens to a page with what's in use and its other options (row.alt). Slots with nothing in them are hidden until then.
@@ -20,10 +25,8 @@ local STATUS_COLOR = { ready = { 0.1, 0.8, 0.2 }, bank = { 1, 0.82, 0 }, short =
 local function ConsumeKey() return ns.ConsumeKey(class, spec, version) end
 local function ClosePage()
   open = nil
-  for _, pane in ipairs(f.consumes) do
-    pane.page:Hide()
-    pane.main:Show()
-  end
+  f.consumes.page:Hide()
+  f.consumes.main:Show()
 end
 local function PickConsume(slot, id)
   ClosePage()
@@ -40,6 +43,13 @@ local function ConsumeText(id, covered)
   end
   if c.prof then parts[#parts + 1] = "Needs " .. c.prof end
   return table.concat(parts, ", ")
+end
+
+local function OpenSlot(slot)
+  open = slot
+  f.consumes.page.list:SetVerticalScroll(0)
+  PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
+  core.Refresh()
 end
 
 local function OpenConsumeMenu(owner, e)
@@ -66,10 +76,7 @@ local function ConsumeClick(self, button)
     ClosePage()
     core.Refresh()
   elseif not self.still then
-    open = e.slot
-    for _, pane in ipairs(f.consumes) do pane.page.list:SetVerticalScroll(0) end
-    PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
-    core.Refresh()
+    OpenSlot(e.slot)
   end
 end
 
@@ -81,6 +88,9 @@ local function ConsumeEnter(self)
   GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
   GameTooltip:SetItemByID(id)
   GameTooltip:AddLine(" ")
+  GameTooltip:AddLine(ns.ConsumeSections[e.section][1], 0.6, 0.6, 0.6)
+  local src = ns.ItemSource(id)
+  if src ~= "" then GameTooltip:AddLine(src, 1, 0.82, 0, true) end
   for stat, by in pairs(self.covered or {}) do
     GameTooltip:AddLine(stat .. " doesn't add to your " .. ns.ItemText(by), 1, 0.5, 0.1, true)
   end
@@ -89,7 +99,7 @@ local function ConsumeEnter(self)
     local where = e.bags .. " in your bags" .. (e.bank > 0 and ", " .. e.bank .. " in the bank" or "")
     GameTooltip:AddLine(where .. ". You want " .. e.needed .. (e.needed > e.want and " for both weapons." or "."), c[1], c[2], c[3])
   end
-  GameTooltip:AddLine(self.alt and "Click to use this instead."
+  GameTooltip:AddLine(self.want == nil and (self.still and "" or "Click for alternatives.") or self.alt and "Click to use this instead."
     or (self.selected and "In use. " or self.still and "" or "Click for alternatives. ") .. "Right-click for options.", 0.6, 0.6, 0.6)
   GameTooltip:Show()
 end
@@ -136,8 +146,8 @@ local function FillWant(box, e)
   box:SetText(tostring(e.want))
 end
 
-local function CreateConsumeRow(parent, i, height)
-  local r = core.CreateRow(parent, i, height)
+local function CreateConsumeRow(parent)
+  local r = core.CreateRow(parent)
   r.band = r:CreateTexture(nil, "BACKGROUND")
   r.band:SetAllPoints()
   core.HeadingArt(r.band)
@@ -149,17 +159,57 @@ local function CreateConsumeRow(parent, i, height)
   r.bank:SetPoint("RIGHT", r.want, "LEFT", -10, -7)
   r:SetScript("OnClick", ConsumeClick)
   r:SetScript("OnEnter", ConsumeEnter)
+  core.AddSourceColumn(r, SOURCE_X, 8)
+  r.under = r:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall") -- the slot, or that it's recommended
+  r.under:SetJustifyH("LEFT")
+  r.under:SetWordWrap(false)
+  r.effect = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  r.effect:SetJustifyH("LEFT")
   r.arrowButton = core.ArrowButton(r, "Next")
   r.arrowButton.texture:SetPoint("RIGHT", -5, 0)
   core.MakeRowButton(r)
   return r
 end
-local function CreateOption(parent, i) return CreateConsumeRow(parent, i, PAGE_H) end
+
+-- What takes the text's place when other picks already give all of it.
+local function NothingText(covered)
+  local _, by = next(covered)
+  return "|cffff8020Adds nothing with " .. ns.ItemText(by) .. "|r"
+end
+
+-- The full window's columns: item, slot, what it does, amounts and arrow. Taller rows have the slot under the item, and
+-- two lines for what it does. src: where an alternative comes from, or nil.
+local function FillColumns(r, under, effect, src)
+  local compact = r.compact
+  r.source:SetText(src and "Source unknown" or "")
+  r:ShowSource(src or "", NAME_W)
+  r.under:SetText(under)
+  r.under:ClearAllPoints()
+  if compact then
+    r.under:SetPoint("LEFT", SLOT_X, 0)
+    r.under:SetWidth(EFFECT_X - SLOT_X - 8)
+  else
+    if under ~= "" then
+      r.name:ClearAllPoints()
+      r.name:SetPoint("TOPLEFT", r.border, "TOPRIGHT", 10, 0)
+    end
+    r.under:SetPoint("BOTTOMLEFT", r.border, "BOTTOMRIGHT", 10, 0)
+    r.under:SetWidth(NAME_W)
+  end
+  local x = compact and EFFECT_X or TALL_EFFECT_X
+  r.effect:SetText(effect)
+  r.effect:ClearAllPoints()
+  r.effect:SetPoint("LEFT", x, 0)
+  r.effect:SetWidth(EFFECT_END - x)
+  r.effect:SetWordWrap(not compact)
+  r.effect:SetMaxLines(compact and 1 or 2)
+end
 
 -- line: { heading }, { toggle }, { entry, opens = it has options }, or on a page { entry, current } and { entry, alt }.
 local function FillConsume(r, line)
   local e, alt = line.entry, line.alt
   local id = alt or e and e.id
+  local columns = not core.Docked()
   r.entry, r.alt, r.toggle, r.covered = e, alt, line.toggle, nil
   r.selected = line.current or false
   r.still = e ~= nil and not (alt or line.opens or line.current)
@@ -172,20 +222,27 @@ local function FillConsume(r, line)
   r.icon:SetShown(id ~= nil)
   r.border:SetShown(id ~= nil)
   r.mark:SetShown(id ~= nil and not alt)
+  r.under:SetShown(columns)
+  r.effect:SetShown(columns)
+  if not columns then r:HideSource() end
   local mine = e ~= nil and not alt and id ~= nil
   local right = line.current and 10 or 36 -- the amounts line up, with an arrow after them or not
   r.want:SetPoint("RIGHT", -right, 0)
   r:EndText(mine and right + (e.bank > 0 and 90 or 70) or right)
-  r.count:SetText(mine and e.bags or "")
-  r.count:SetPoint("RIGHT", r.want, "LEFT", -10, mine and e.bank > 0 and 6 or 0)
-  r.bank:SetText(mine and e.bank > 0 and "+" .. e.bank .. " bank" or "")
+  -- what's in the bank goes under what's in the bags, or in a compact row after it
+  local banked = mine and e.bank > 0
+  r.count:SetText(mine and (banked and r.compact and e.bags .. " |cff808080+" .. e.bank .. "|r" or e.bags) or "")
+  r.count:SetPoint("RIGHT", r.want, "LEFT", -10, banked and not r.compact and 6 or 0)
+  r.bank:SetText(banked and not r.compact and "+" .. e.bank .. " bank" or "")
   if mine then FillWant(r.want, e) elseif r.want:HasFocus() then r.want:ClearFocus() end
   r.want:SetShown(mine)
   r.tint:SetColorTexture(1, 1, 1, 0)
   r.name:SetTextColor(0.5, 0.5, 0.5)
   if not id then
+    local text = e and "Empty" or line.toggle and not r.compact and "Slots with nothing recommended" or ""
     r.name:SetText(e and e.label or line.toggle or "")
-    r.source:SetText(e and "Empty" or line.toggle and "Slots with nothing recommended" or "")
+    r.source:SetText(text)
+    if columns then FillColumns(r, r.compact and "" or text, r.compact and text or "") end
     r:Show()
     return
   end
@@ -202,29 +259,84 @@ local function FillConsume(r, line)
   r.border:SetVertexColor(core.QualityColor(quality))
   r.name:SetText(name)
   r.name:SetTextColor(core.QualityColor(quality))
-  local text = ConsumeText(id, r.covered)
-  if nothing then
-    local _, by = next(r.covered)
-    text = "|cffff8020Adds nothing with " .. ns.ItemText(by) .. "|r"
-  end
-  if alt then
-    if line.recommended then text = "|cffffd100Recommended|r" .. (text ~= "" and "  " .. text or "") end
-  else
-    text = e.label .. (text ~= "" and ": " .. text or "")
+  if not alt then
     local c = STATUS_COLOR[e.status]
     r.mark:SetTexture(e.status == "short" and CROSS or CHECK)
     r.tint:SetColorTexture(c[1], c[2], c[3], 0.18)
   end
-  r.source:SetText(text)
+  local recommended = line.recommended and "|cffffd100Recommended|r" or ""
+  local text = nothing and NothingText(r.covered) or ConsumeText(id, r.covered)
+  if columns then
+    -- Compact rows have room for the stats. The others have the game's words for what it does, unless another pick
+    -- covers some of it: the stats can show which.
+    local effect = text
+    if text == "" or not (r.compact or r.covered) then effect = ns.ItemEffect(id) or text end
+    local label = r.compact and e.label:gsub(" stone or oil$", "") or e.label
+    FillColumns(r, alt and recommended or label, effect, alt and ns.ItemSource(id))
+  elseif alt then
+    r.source:SetText(recommended .. (recommended ~= "" and text ~= "" and "  " or "") .. text)
+  elseif r.compact then
+    r.source:SetText(nothing and "|cffff8020" .. e.label .. "|r" or e.label) -- the tooltip has the rest
+  else
+    r.source:SetText(e.label .. (text ~= "" and ": " .. text or ""))
+  end
   r:Show()
 end
 
+---------------------------------------------------------------- the shopping list
+local function CreateShopRow(parent)
+  local r = core.CreateRow(parent)
+  r.band = r:CreateTexture(nil, "BACKGROUND")
+  r.band:SetAllPoints()
+  core.HeadingArt(r.band)
+  r.heading = r:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  r.heading:SetPoint("CENTER", 0, 1)
+  r.message = r:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  r.message:SetPoint("CENTER")
+  r.count = r:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  r.count:SetPoint("RIGHT", -8, 0)
+  r.mark:Hide()
+  core.AddSourceColumn(r, SHOP_SOURCE_X, 38)
+  r:SetScript("OnClick", function(self, button)
+    if not self.entry or core.LinkClicked(self.entry.id) or button ~= "LeftButton" or self.still then return end
+    OpenSlot(self.entry.slot)
+  end)
+  r:SetScript("OnEnter", ConsumeEnter)
+  core.MakeRowButton(r)
+  return r
+end
+
+-- line: { heading }, { message }, or { item = one from ns.ShoppingList, opens = its slot has options, banked }.
+local function FillShopRow(r, line)
+  local item = line.item
+  r.entry = item and item.entry
+  r.still = not line.opens
+  r:EnableMouse(item ~= nil)
+  r.band:SetShown(line.heading ~= nil)
+  r.heading:SetText(line.heading or "")
+  r.message:SetText(line.message or "")
+  for _, part in ipairs({ r.box, r.icon, r.border, r.name, r.source, r.count }) do part:SetShown(item ~= nil) end
+  r.source:SetText(line.banked and "Bank" or "Source unknown")
+  r:ShowSource(item and not line.banked and ns.ItemSource(item.id) or "", SHOP_NAME_W)
+  r:Light(item ~= nil and r:IsMouseOver() or false)
+  if item then
+    local name, quality = ns.ItemText(item.id)
+    r.icon:SetTexture(C_Item.GetItemIconByID(item.id))
+    r.border:SetVertexColor(core.QualityColor(quality))
+    r.name:SetText(name)
+    r.name:SetTextColor(core.QualityColor(quality))
+    r.count:SetText(item.n)
+  end
+  r:Show()
+end
+
+---------------------------------------------------------------- the tab
 local function CreatePage(pane)
   local p = CreateFrame("Frame", nil, pane)
   p:SetAllPoints()
   p:Hide()
   p.back = core.BackButton(p, function() ClosePage(); core.Refresh() end)
-  p.list = core.CreateRowList(p, CreateOption, FillConsume, PAGE_H)
+  p.list = core.CreateRowList(p, CreateConsumeRow, FillConsume)
   p.list:SetPoint("TOPLEFT", 12, -34)
   p.reset = core.MenuLine(p, "Restore recommended", function() if open then PickConsume(open, nil) end end)
   p.reset:SetPoint("BOTTOMLEFT", 12, 10)
@@ -232,37 +344,39 @@ local function CreatePage(pane)
   return p
 end
 
--- Two columns in the full window, one on the sheet.
+local function Compact() return TomzopoToolsConsumablesDB.compactConsumes end
+-- The picks, and in the full window the shopping list beside them.
 function module.Create(window)
   f = window
-  f.consumes = {}
-  for i = 1, 2 do
-    local pane = core.SidePane(f)
-    pane.main = CreateFrame("Frame", nil, pane) -- the slots and their scroll bar, hidden while one is open
-    pane.main:SetAllPoints()
-    pane.rows = core.CreateRowList(pane.main, CreateConsumeRow, FillConsume)
-    pane.rows:SetPoint("TOPLEFT", 10, -9)
-    pane.page = CreatePage(pane)
-    f.consumes[i] = pane
-  end
-  f.consumes[1]:SetPoint("TOPLEFT", EDGE, -core.TOP)
-  f.consumes[2]:SetPoint("TOPLEFT", f.consumes[1], "TOPRIGHT")
-  f.consumes[2]:SetPoint("BOTTOMRIGHT", -EDGE, EDGE) -- only in the full window, which has no footer
-  f.consumeEdges = core.PaneEdges(f, f.consumes[1])
+  local pane = core.SidePane(f)
+  pane.main = CreateFrame("Frame", nil, pane) -- the slots and their scroll bar, hidden while one is open
+  pane.main:SetAllPoints()
+  pane.rows = core.CreateRowList(pane.main, CreateConsumeRow, FillConsume, Compact)
+  pane.rows:SetPoint("TOPLEFT", 10, -9)
+  pane.page = CreatePage(pane)
+  pane:SetPoint("TOPLEFT", EDGE, -core.TOP)
+  f.consumes = pane
+  f.consumeEdges = core.PaneEdges(f, pane)
   f.consumeEdges:SetPoint("TOPLEFT", EDGE, -core.TOP)
+  local shop = core.SidePane(f)
+  shop.rows = core.CreateRowList(shop, CreateShopRow, FillShopRow, Compact)
+  shop.rows:SetPoint("TOPLEFT", 10, -9)
+  shop:SetPoint("TOPLEFT", pane, "TOPRIGHT")
+  shop:SetPoint("BOTTOMRIGHT", -EDGE, EDGE) -- only in the full window, which has no footer
+  f.shopping = shop
 end
 
 function module.Layout(shown, docked, w)
-  local foot, width, edges = docked and core.FOOT or EDGE, w - 2 * EDGE, f.consumeEdges
-  f.consumes[1]:SetShown(shown)
-  f.consumes[1]:SetPoint("BOTTOMLEFT", EDGE, foot)
-  f.consumes[1]:SetWidth(docked and width or width / 2)
-  f.consumes[2]:SetShown(shown and not docked)
+  local foot, edges = docked and core.FOOT or EDGE, f.consumeEdges -- the full window has no footer
+  f.consumes:SetShown(shown)
+  f.consumes:SetPoint("BOTTOMLEFT", EDGE, foot)
+  f.consumes:SetWidth(docked and w - 2 * EDGE or PICKS_W)
+  f.shopping:SetShown(shown and not docked)
   edges:SetShown(shown)
-  edges:SetPoint("BOTTOMRIGHT", -EDGE, foot)
   edges.divider:SetShown(not docked)
+  edges:SetPoint("BOTTOMRIGHT", -EDGE, foot)
   edges.bottom:SetShown(docked) -- above the progress bar
-  edges:Fit(width)
+  edges:Fit(w - 2 * EDGE)
 end
 
 function module.Select()
@@ -273,14 +387,15 @@ function module.Select()
 end
 
 -- Draws a list that ends side from the right and foot from the bottom, with room for the scroll bar only when there is one.
-local function DrawList(list, lines, height, side, foot)
+local function DrawList(list, lines, side, foot)
   list:SetPoint("BOTTOMRIGHT", -side, foot)
-  if #lines * height > list:GetHeight() then list:SetPoint("BOTTOMRIGHT", -side - 12, foot) end
+  if list:LinesHeight(lines) > list:GetHeight() then list:SetPoint("BOTTOMRIGHT", -side - 12, foot) end
   list:SetLines(lines)
 end
 
-local function DrawPage(pane, e, options)
-  local p, lines = pane.page, {}
+local function DrawPage(e, options)
+  local pane, lines = f.consumes, {}
+  local p = pane.page
   if e.id then
     lines[1] = { heading = "In use" }
     lines[2] = { entry = e, current = true }
@@ -292,36 +407,50 @@ local function DrawPage(pane, e, options)
   p.reset:SetShown(e.custom or false)
   pane.main:Hide()
   p:Show()
-  DrawList(p.list, lines, PAGE_H, 12, e.custom and 34 or 12)
+  DrawList(p.list, lines, 12, e.custom and 34 or 12)
 end
 
-local RIGHT_COLUMN = 4 -- the first section in it: weapons
+local function DrawShopping(options)
+  local lines = { { heading = "Shopping list", slim = true } }
+  local get, fetch = ns.ShoppingList(consumes)
+  for _, item in ipairs(get) do lines[#lines + 1] = { item = item, opens = options[item.entry.slot] } end
+  if #get == 0 then lines[2] = { message = #fetch > 0 and "Nothing to buy or make." or "You have everything." } end
+  if #fetch > 0 then lines[#lines + 1] = { heading = "Take from your bank", slim = true } end
+  for _, item in ipairs(fetch) do lines[#lines + 1] = { item = item, opens = options[item.entry.slot], banked = true } end
+  DrawList(f.shopping.rows, lines, 10, 8)
+end
+
 function module.Refresh()
+  local docked, hasOptions = core.Docked(), {}
   local ready, bank, total
   consumes, ready, bank, total = ns.BuildConsumes(ConsumeKey(), version)
-  local columns, section, empty = { {}, {} }, nil, 0
+  local lines, section, empty = {}, nil, 0
   for _, e in ipairs(consumes) do
-    local column = (core.Docked() or e.section < RIGHT_COLUMN) and 1 or 2
-    local lines = columns[column]
     local options = ns.GetConsumeOptions(class, spec, version, e.slot, e.id)
+    hasOptions[e.slot] = #options > 0
     -- a slot the player cleared stays in view, so it can be filled again
     local hide = not e.id and not e.custom
     if hide and #options > 0 then empty = empty + 1 end
     if not hide or (showEmpty and #options > 0) then
       if section ~= e.section then
         section = e.section
-        lines[#lines + 1] = { heading = ns.ConsumeSections[section][1] }
+        lines[#lines + 1] = { heading = ns.ConsumeSections[section][1], slim = true }
       end
       lines[#lines + 1] = { entry = e, opens = #options > 0 }
     end
-    if open == e.slot then DrawPage(f.consumes[column], e, options) end
+    if open == e.slot then DrawPage(e, options) end
   end
-  if empty > 0 then
-    local lines = columns[core.Docked() and 1 or 2]
-    lines[#lines + 1] = { toggle = showEmpty and "Hide empty slots" or "Show " .. empty .. " empty slots" }
-  end
-  for i, pane in ipairs(f.consumes) do DrawList(pane.rows, columns[i], core.ROW_H, 10, 8) end
+  if empty > 0 then lines[#lines + 1] = { toggle = showEmpty and "Hide empty slots" or "Show " .. empty .. " empty slots" } end
+  DrawList(f.consumes.rows, lines, 10, 8)
+  if not docked then DrawShopping(hasOptions) end
   core.SetProgress(ready, total, ready .. " / " .. total .. " ready" .. (bank > 0 and ", " .. bank .. " in bank" or ""))
+end
+
+function module.Settings(Header, Check)
+  Header("Lists")
+  Check(TomzopoToolsConsumablesDB, "compactConsumes", "Compact consumables lists",
+    "One line for each consumable, in your picks and the shopping list, so more fit without scrolling. Turn this off for taller rows, "
+    .. "with more room for what each one does.", core.Refresh)
 end
 
 module.Hide = ClosePage

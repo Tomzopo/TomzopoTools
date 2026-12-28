@@ -1,6 +1,7 @@
 //! The consumables part of the data: what WowSims recommends for each list, and what else fits each slot.
 //! A slot is a set of consumables that replace one another: WowSims' "exclusive groups", and its one pick of
 //! flask, food, potions and so on. See docs/consumables.md in its repo. Used by build_data.rs.
+use crate::build_data::Places;
 use crate::util::{id, int, join, list, number, q, re, read, read_json, text};
 use anyhow::{Context, Result, bail, ensure};
 use regex::Captures;
@@ -28,8 +29,8 @@ const ELEMENTAL_STONE: i64 = 18262;
 /// The slots in the order shown: (section, [(slot, label)]). The elixir and scroll slots are WowSims' group names.
 #[rustfmt::skip]
 const SECTIONS: &[(&str, &[(&str, &str)])] = &[
-    ("Flask", &[("flask", "Flask")]),
-    ("Elixirs and scrolls", &[
+    ("Flask, elixirs and scrolls", &[
+        ("flask", "Flask"),
         ("Strength", "Strength"), ("Agility", "Agility"), ("Critical Strike", "Critical Strike"), ("Attack Power", "Attack Power"),
         ("Physical Damage", "Physical Damage"), ("Spell Power", "Spell Power"), ("Fire Spell Power", "Fire Spell Power"),
         ("Frost Spell Power", "Frost Spell Power"), ("Shadow Spell Power", "Shadow Spell Power"), ("Holy Spell Power", "Holy Spell Power"),
@@ -199,6 +200,58 @@ pub struct Consumables {
     /// Recommended sets, shared by the versions that use the same one.
     sets: Vec<BTreeMap<&'static str, i64>>,
     picked: BTreeSet<i64>,
+    sources: Sources,
+}
+
+/// Where consumables come from. db.json only has that for gear, so this reads what WowSims builds it from.
+struct Sources {
+    places: Places,
+    /// [itemID] = its sources in each of the files
+    items: HashMap<i64, Vec<Value>>,
+    /// { item's name: the profession that makes it }, from the recipes' spells, which are named after what they make
+    recipes: HashMap<String, String>,
+}
+
+impl Sources {
+    fn new(repo: &Path, db: &Value) -> Result<Self> {
+        let mut places = Places::new(db)?;
+        let mut items: HashMap<i64, Vec<Value>> = HashMap::new();
+        for file in ["allthethings_db", "questie_db", "atlasloot_db"] {
+            let input = read_json(repo.join(format!("assets/db_inputs/{file}.json")))?;
+            places.add(&input)?;
+            for item in list(&input, "items") {
+                items.entry(int(item, "id")?).or_default().extend(list(item, "sources").iter().cloned());
+            }
+        }
+        let mut recipes = HashMap::new();
+        for file in ["tooltips", "tooltips_extra"] {
+            let tooltips = read_json(repo.join(format!("assets/database/{file}.json")))?;
+            for spell in tooltips["spells"].as_object().context("no spells in the tooltips")?.values() {
+                let reagents = list(spell, "h").iter().any(|line| line[0] == "Reagents:");
+                if let (true, Some(name), Some(profession)) = (reagents, spell["n"].as_str(), spell["k"]["n"].as_str()) {
+                    recipes.insert(name.into(), profession.into());
+                }
+            }
+        }
+        Ok(Self { places, items, recipes })
+    }
+
+    /// Who makes it, if it's made: drops and quest rewards of those aren't worth naming. Otherwise as for gear.
+    fn of(&self, id: i64, name: &str, profession: impl Fn(i64) -> Option<&'static str>) -> String {
+        if re(r"^Mana (Jade|Citrine|Ruby)$").is_match(name) {
+            return "Conjured: Mage".into();
+        }
+        if re(r"(Health|Spell|Fire)stone$").is_match(name) {
+            return "Conjured: Warlock".into();
+        }
+        const INSCRIPTION: i64 = 6; // not in this game, though AtlasLoot's data has it
+        let (made, found): (Vec<Value>, Vec<Value>) = self.items.get(&id).into_iter().flatten().cloned().partition(|s| s.get("crafted").is_some());
+        let made = made.iter().filter_map(|s| s["crafted"]["profession"].as_i64()).find(|&p| p != INSCRIPTION).and_then(profession);
+        match made.or(self.recipes.get(name).map(String::as_str)) {
+            Some(profession) => format!("Crafted: {profession}"),
+            None => self.places.source(&serde_json::json!({ "sources": found })),
+        }
+    }
 }
 
 type Picks = HashMap<String, Vec<i64>>;
@@ -215,6 +268,7 @@ impl Consumables {
             ts: ts.collect::<Result<_>>()?,
             sets: vec![],
             picked: BTreeSet::new(),
+            sources: Sources::new(repo, db)?,
         })
     }
 
@@ -414,16 +468,21 @@ impl Consumables {
         lua.extend(
             [
                 "}",
-                "-- [itemID] = { name, stats = { { stat, amount, percent, where } }, classes, prof, mana = restores mana, melee,",
+                "-- [itemID] = { name, source, stats = { { stat, amount, percent, where } }, classes, prof, mana = restores mana, melee,",
                 "-- elixir = its stats don't add to other elixirs', same = the same item under other IDs }",
                 "ns.Consumables = {",
             ]
             .map(String::from),
         );
         let mana = re(r"\bMana\b|(Demonic|Dark) Rune$");
+        let mut unsourced = vec![];
         for i in &used {
             let Kept { c, name, rows, same, .. } = &kept[i];
-            let mut line = format!("  [{i}] = {{ {}", q(name));
+            let source = self.sources.of(*i, name, &profession);
+            if source.is_empty() {
+                unsourced.push(*name);
+            }
+            let mut line = format!("  [{i}] = {{ {}, {}", q(name), q(&source));
             if !rows.is_empty() {
                 let rows = rows.iter().map(|r| {
                     let mut parts = vec![q(r.label), number(r.amount)];
@@ -461,6 +520,7 @@ impl Consumables {
             lua.push(line + " },");
         }
         lua.push("}".into());
+        println!("consumables without source: {}", unsourced.join(", "));
         println!("consumables {} recommended sets {}", used.len(), self.sets.len());
         Ok(lua)
     }

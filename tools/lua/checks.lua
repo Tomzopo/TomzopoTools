@@ -9,7 +9,7 @@ assert(f:IsShown() and f.specDropdown.__text:find("Balance") and f.classDropdown
 assert(f.progress.text.__text=="0 / 16 collected", f.progress.text.__text)
 -- the bar's colour goes by how much is there, and is green only when it's all of it
 do local seen={}; for i=0,16 do core.SetProgress(i,16,""); assert(f.progress.fill:IsShown()==(i>0) and f.progress.flare:IsShown()==(i>0 and i<16))
-    if i>0 then local fill=f.progress.fill; assert(math.abs(fill.__w-248*i/16)<0.01 and 5+fill.__w<=f.progress.__w-5 and fill.__coords[2]==i/32 and f.progress.flare.__w<=fill.__w,"the fill doesn't fit the bar") end; seen[i]=f.progress.fill.__color end
+    if i>0 then local fill=f.progress.fill; assert(math.abs(fill.__w-448*i/16)<0.01 and 5+fill.__w<=f.progress.__w-5 and fill.__coords[2]==i/32 and f.progress.flare.__w<=fill.__w,"the fill doesn't fit the bar") end; seen[i]=f.progress.fill.__color end
   assert(seen[0]==seen[5] and seen[5]~=seen[6] and seen[6]==seen[10] and seen[10]~=seen[11] and seen[11]==seen[15] and seen[15]~=seen[16] and seen[16]~=seen[0])
   core.SetProgress(0,0,""); assert(not f.progress.fill:IsShown() and f.progress.fill.__color==seen[0]); ns.Refresh() end
 assert(#tried==15, "ranged hidden, got "..#tried)
@@ -107,6 +107,16 @@ local function open(yes) return f.flyout:IsShown()==yes and f.rowsPane:IsShown()
 assert(f.edges:IsShown() and f.edges.divider:IsShown()); assert(lines()==17 and open(false)); local r1=f.rows.rows[1]
 -- the room for a scroll bar only when there is one
 assert(f.rows.__pt[2]==-22); f.rows.__h=480; ns.Refresh(); assert(f.rows.__pt[2]==-10); f.rows.__h=nil
+-- the full window's rows have columns: the item, who it's from with an icon, and in tall rows where
+do local e=r1.entry; local item=ns.Items[e.id]; local src=item[3]; assert(r1.columns and r1.compact and r1.__h==28 and f.rows.child.__h==17*28 and not r1.place:IsShown())
+ local function short(s,icon) item[3]=s; ns.Refresh(); assert(r1.sourceIcon:IsShown() and r1.sourceIcon.__tex:find(icon,1,true),s..": "..r1.sourceIcon.__tex); return r1.source.__text.."|"..r1.place.__text end
+ local function all() assert(short("Vendor: A, Town; Vendor: B, City","Vendor")=="A +1|Town"); assert(short("A, Cave; B, Hold (+2 more)","Icon_8")=="A +3|Cave"); assert(short("Bandalar, Summit Guardian, Hyjal Summit","Icon_8")=="Bandalar, Summit Guardian|Hyjal Summit")
+  assert(short("Quest: One, Two","Quest")=="One, Two|Quest"); assert(short("Crafted: Tailoring","Trade_Tailoring")=="Tailoring|"); assert(short("World Drop","Dice")=="World Drop|"); assert(short("PvP reward","BattleMaster")=="PvP reward|"); assert(short("The Watchers (Exalted)","Tabard")=="The Watchers (Exalted)|") end
+ all(); setOption("compactGear",false); assert(not r1.compact and r1.columns and r1.__h==36 and r1.place:IsShown() and f.rows.child.__h==17*36); all()
+ item[3]=""; ns.Refresh(); assert(r1.source.__text=="Source unknown" and not r1.sourceIcon:IsShown() and r1.place.__text==""); item[3]=src
+ f.rows.__h=480; ns.Refresh(); assert(f.rows.__pt[2]==-22,"no room for the scroll bar"); f.rows.__h=nil
+ setOption("compactGear",true); assert(r1.compact and r1.__h==28 and not r1.place:IsShown())
+ for _,x in pairs(ns.Items) do if x[3]~="" then short(x[3],"Interface") end end; item[3]=src; ns.Refresh() end
 -- rows light up and give like buttons, also with the mouse on their enchant
 do local plain=r1.box.__col; local a=r1.arrowButton; r1.__s.OnEnter(r1); assert(r1.box.__col~=plain and a.glow:IsShown()); r1.__s.OnMouseDown(r1); assert(a.texture.__tex:find("Down")); r1.__s.OnMouseUp(r1); assert(a.texture.__tex:find("Up"))
  r1.__s.OnLeave(r1); assert(r1.box.__col==plain and not a.glow:IsShown()) end
@@ -115,7 +125,12 @@ f.flyout.back.__s.OnClick(); assert(open(false) and not h.open:IsShown())
 r1.__s.OnClick(r1,"LeftButton"); opts()[1].__s.OnClick(opts()[1],"LeftButton"); assert(open(false) and r1.entry.id==first,"the item in use just goes back")
 r1.__s.OnClick(r1,"LeftButton"); local s5=sl(5); s5.__s.OnClick(s5,"LeftButton"); assert(open(true) and opts()[1].entry.slot==5,"didn't move to the other slot"); s5.__s.OnClick(s5,"LeftButton"); assert(open(false))
 r1.__s.OnClick(r1,"LeftButton"); opts()[2].__s.OnClick(opts()[2],"LeftButton"); assert(r1.entry.id==alt and open(false)); r1.__s.OnClick(r1,"LeftButton"); f.flyout.reset.__s.OnClick(); assert(r1.entry.id==first)
--- every slot's row ends with its enchant
+-- every slot's row ends with its enchant, with a short text in the full window
+do local c,en=r1.enchant,r1.entry.enchant; local was=en[1]; local function text(s) en[1]=s; ns.Refresh(); assert(c.effect:IsShown()); return c.effect.__text..(c.effect2:IsShown() and "|"..c.effect2.__text or "") end
+ assert(text("+9 Agility")=="+9 Agility"); assert(text("+1% Critical Strike Chance")=="+1% Crit"); assert(text("+8 Healing and Spell Damage")=="+8 Heal & Damage"); assert(text("+5 All Resistances")=="+5 All Resist")
+ assert(text("Scope (+7 Damage)")=="+7 Damage"); assert(text("Thorium Spike (20-30)")=="Thorium Spike"); assert(text("+6 Spell Power and +40 Armor")=="+6 SP, +40 Armor"); assert(text("+4 Defense and +10 Stamina")=="+4 Def, +10 Sta")
+ setOption("compactGear",false); assert(text("+6 Spell Power and +40 Armor")=="+6 Spell Power|+40 Armor"); assert(text("Crusader")=="Crusader"); setOption("compactGear",true); en[1]=was
+ for slot,all in pairs(ns.Enchants) do for _,x in pairs(all) do local t=text(x[1]); assert(#t<=17,t) end end; en[1]=was; ns.Refresh() end
 assert(r1.enchant:IsShown() and r1.enchant.icon.__tex==(r1.entry.enchant.item or "spell"..r1.entry.enchant.spell))
 r1.enchant.GetParent=function() return r1 end; r1.enchant.__s.OnEnter(r1.enchant); assert(r1.arrowButton.glow:IsShown()); r1.enchant.__s.OnLeave(r1.enchant); assert(not r1.arrowButton.glow:IsShown())
 -- enchants: ticked while on the item, worn or in the bags; kept while it's out of sight; dropped when replaced
@@ -190,13 +205,18 @@ assert(f.specDropdown:IsShown() and not f.classDropdown:IsShown() and not f.list
 assert(TomzopoToolsCharDB.sheet.class=="DRUID" and TomzopoToolsCharDB.last.class=="MAGE","sheet must use own class")
 pickSpec(2); local n2=0; versions(function(name,isSel,pick) n2=n2+1; pick(); assert(isSel()) end); assert(n2==2)
 f.viewButton.__s.OnClick(); assert(f.list:IsShown() and not f.left:IsShown() and f.edges:IsShown() and not f.edges.divider:IsShown()); 
-do local r=f.rows.rows[1]; r.__s.OnClick(r,"LeftButton"); assert(f.flyout:IsShown() and not f.rowsPane:IsShown() and not f.flyout.show:IsShown(),"no pane on the sheet's list") end
+do local r=f.rows.rows[1]; assert(not r.columns and not r.sourceIcon:IsShown() and not r.place:IsShown() and not (r.enchant:IsShown() and r.enchant.effect:IsShown()) and r.textEnd==(r.entry.enchant and 68 or 38),"columns on the sheet")
+ -- there the name comes first: the source goes without room for it, and a name too long is cut
+ local name=r.name.__text; r.__w=400; local room=400-38-r.textEnd; r.name.__text="x"; r:Fit(); assert(r.name.__w==0 and r.source.__alpha==1)
+ r.name.__text=("x"):rep(math.floor(room/6)); r:Fit(); assert(r.name.__w==0 and r.source.__alpha==0); r.name.__text=("x"):rep(90); r:Fit(); assert(r.name.__w==room); r.name.__text=name; r.__w=nil
+ setOption("compactGear",false); assert(r.source.__text==select(3,ns.ItemText(r.entry.id)) and r.source.__alpha==1); setOption("compactGear",true)
+ r.__s.OnClick(r,"LeftButton"); assert(f.flyout:IsShown() and not f.rowsPane:IsShown() and not f.flyout.show:IsShown(),"no pane on the sheet's list") end
 f.viewButton.__s.OnClick(); assert(f.left:IsShown() and not f.list:IsShown() and not f.flyout:IsShown() and f.rowsPane:IsShown())
 do local s for _,x in ipairs(frames) do if x.empty and x.entry and x.entry.slot==1 then s=x end end; s.__s.OnClick(s,"LeftButton")
  assert(f.flyout:IsShown() and f.flyout.close:IsShown() and not f.flyout.back:IsShown() and f.flyout.__pt[2]==f.left,"no menu beside the dressing room"); f.flyout.close.__s.OnClick(); assert(not f.flyout:IsShown()) end
 tab.__up(tab,"LeftButton",true); assert(not f:IsShown() and tab.__checked==false)
 tab.__up(tab,"LeftButton",true); assert(f:IsShown())
-tab.__up(tab,"RightButton",true); menu["Open the full window"](); assert(f.__w==780); f:Hide(); tab.__up(tab,"LeftButton",true); assert(f.__w==410)
+tab.__up(tab,"RightButton",true); menu["Open the full window"](); assert(f.__w==980); f:Hide(); tab.__up(tab,"LeftButton",true); assert(f.__w==410)
 ClassCodexPanel:Show(); flush(); assert(f.__pt[4]==304,"not moved past Class Codex"); ClassCodexPanel:Hide(); flush(); assert(f.__pt[4]==44)
 sheet(false); assert(not f:IsShown()); sheet(true); assert(f:IsShown())
 tab.__up(tab,"LeftButton",true); sheet(false); sheet(true); assert(not f:IsShown(),"closed panel came back"); tab.__up(tab,"LeftButton",true)
@@ -206,7 +226,7 @@ tab.__up(tab,"LeftButton",true); tab.__up(tab,"LeftButton",true); assert(f:IsSho
 assert(f.budget.__pt[2]==f.specDropdown and 68+f.specDropdown.__w+4+f.budget.__w<=410-10-104,"budget under the view button")
 assert(f.rep.__pt[2]==f.dropdown and 68+f.dropdown.__w+6+f.rep.__w<=410-10-22-4-22,"reputation under the icons"); assert(f.rep.__text=="Alterac")
 UnitClass=druid; TomzopoToolsCharDB.sheet=kept; tab.__up(tab,"LeftButton",true); tab.__up(tab,"LeftButton",true)
-TomzopoTools_Toggle(); assert(f:IsShown() and f.__w==780 and f.list:IsShown() and f.left:IsShown() and f.classDropdown:IsShown() and f.classDropdown.__text:find("MAGE")); sheet(false); assert(f:IsShown(),"floating window closed with sheet")
+TomzopoTools_Toggle(); assert(f:IsShown() and f.__w==980 and f.list:IsShown() and f.left:IsShown() and f.classDropdown:IsShown() and f.classDropdown.__text:find("MAGE")); sheet(false); assert(f:IsShown(),"floating window closed with sheet")
 TomzopoTools_Toggle(); assert(not f:IsShown())
 assert(f.settings and f.export.icon.__tex:find("Export"))
 ---- with the game's art, which the rest of these checks do without: the model's buttons, and the pieces of the panes
@@ -247,12 +267,14 @@ close("right"); sheet(false); sheet(true); assert(f:IsShown(),"stayed off")
 -- the button beside the cross: the full window on the same spec, version and list. Without room for both, the sheet closes
 do local db=TomzopoToolsCharDB; local before=db.last; db.last={class="MAGE"}; pickSpec(1); assert(f.expand:IsShown()); local spec=db.sheet.spec; TomzopoToolsGearCharDB.list.sheet="PreBiS"; TomzopoToolsGearCharDB.list.last="BiS"
  CharacterFrame.GetName=function() return "CharacterFrame" end; CharacterFrame.__r=1300; panels.left=CharacterFrame; CharacterFrame.__s.OnHide=eye.__s.OnHide
- f.expand.__s.OnClick(f.expand); flush(); assert(f:IsShown() and f.__w==780 and not f.expand:IsShown() and not CharacterFrame:IsShown(),"didn't expand")
+ f.expand.__s.OnClick(f.expand); flush(); assert(f:IsShown() and f.__w==980 and not f.expand:IsShown() and not CharacterFrame:IsShown(),"didn't expand")
  assert(db.last.class=="DRUID" and db.last.spec==spec and db.last~=db.sheet and curList()==2 and TomzopoToolsDB.dock,"not the same list")
  CharacterFrame.__s.OnHide=nil; CharacterFrame.__r=nil; db.last=before; TomzopoToolsGearCharDB.list.last="BiS"; TomzopoToolsGearCharDB.list.sheet="BiS"; TomzopoTools_Toggle() end
 sheet(true); sheet(false)
 TomzopoToolsDB.pos=nil
 ---- settings page: opened from the slash command and the tab, not in combat; changes apply at once
+assert(table.concat(optionPages,",")=="Tomzopo Tools,Gear,Consumables",table.concat(optionPages,",")) -- a page each, with only what's in that module's saved data
+for var,s in pairs(options) do if var~="registered" then local db=s.db; assert((s.page=="Gear")==(db==TomzopoToolsGearDB or db==TomzopoToolsGearCharDB) and (s.page=="Consumables")==(db==TomzopoToolsConsumablesDB or db==TomzopoToolsConsumablesCharDB),var) end end
 assert(options.registered=="Tomzopo Tools"); SlashCmdList.TOMZOPOTOOLS("settings"); assert(optionsPage=="Tomzopo Tools" and not f:IsShown())
 optionsPage=nil; combat=true; SlashCmdList.TOMZOPOTOOLS("settings"); assert(optionsPage==nil,"opened in combat"); combat=false
 tab.__up(tab,"RightButton",true); menu["Settings"](); assert(optionsPage=="Tomzopo Tools")
@@ -260,7 +282,7 @@ sheet(true); assert(f:IsShown() and f.__w==410 and tab:IsShown())
 setOption("sheetTab",false); assert(not tab:IsShown() and not f:IsShown()); sheet(false); sheet(true); assert(not f:IsShown() and not tab:IsShown(),"sheet used with the tab off")
 setOption("sheetTab",true); flush(); assert(tab:IsShown() and f:IsShown())
 setOption("dock",false); assert(not f:IsShown() and tab:IsShown()); sheet(false); sheet(true); assert(not f:IsShown()); setOption("dock",true); flush(); assert(f:IsShown()); sheet(false)
-SlashCmdList.TOMZOPOTOOLS(""); assert(f:IsShown() and f.__w==780); setOption("sheetTab",false); assert(f:IsShown(),"full window closed with the tab"); setOption("sheetTab",true)
+SlashCmdList.TOMZOPOTOOLS(""); assert(f:IsShown() and f.__w==980); setOption("sheetTab",false); assert(f:IsShown(),"full window closed with the tab"); setOption("sheetTab",true)
 optionsPage=nil; f.settings.__s.OnEnter(f.settings); f.settings.__s.OnMouseDown(f.settings); f.settings.__s.OnMouseUp(f.settings); f.settings.__s.OnClick(f.settings); f.settings.__s.OnLeave(f.settings); assert(optionsPage=="Tomzopo Tools" and f:IsShown())
 TomzopoTools_Toggle(); assert(not f:IsShown())
 ---- minimap button: on by default, opens and closes the full window, drags round the edge, and has a setting
@@ -269,7 +291,7 @@ local function enterWorld() for _,x in ipairs(frames) do if x.__ev and x.__ev.PL
 enterWorld(); local mini=TomzopoToolsMinimapButton; assert(mini:IsShown() and mini.__parent==Minimap)
 local function near(x,y) local p=mini.__pt; return p[2]==Minimap and math.abs(p[4]-x)<0.01 and math.abs(p[5]-y)<0.01 end
 mini.__s.OnEnter(mini); mini.__s.OnLeave(mini)
-mini.__s.OnClick(mini,"LeftButton"); assert(f:IsShown() and f.__w==780); mini.__s.OnClick(mini,"LeftButton"); assert(not f:IsShown())
+mini.__s.OnClick(mini,"LeftButton"); assert(f:IsShown() and f.__w==980); mini.__s.OnClick(mini,"LeftButton"); assert(not f:IsShown())
 optionsPage=nil; mini.__s.OnClick(mini,"RightButton"); assert(optionsPage=="Tomzopo Tools" and not f:IsShown())
 mini.__s.OnDragStart(mini); mouse={1000,900}; mini.__s.OnUpdate(mini); assert(near(0,100) and TomzopoToolsDB.minimapAngle==90)
 mouse={700,800}; mini.__s.OnUpdate(mini); mini.__s.OnDragStop(mini); assert(near(-100,0) and not mini.__s.OnUpdate,"still follows the cursor")
@@ -336,15 +358,16 @@ end end end end end
 ---- consumables tab
 faction='Horde'; wornLinks={}; if not f:IsShown() then TomzopoTools_Toggle() end
 local gearTab,conTab=f.pages.gear,f.pages.consumes
-local function paged(i) return f.consumes[i].page:IsShown() end
-local function rows(i) local t={} for _,r in ipairs((paged(i) and f.consumes[i].page.list or f.consumes[i].rows).rows) do if r:IsShown() then t[#t+1]=r end end; return t end
-local function row(slot,alt) for i=1,2 do for _,r in ipairs(rows(i)) do if r.entry and r.entry.slot==slot and (r.alt or false)==(alt or false) then return r end end end end
+local function paged() return f.consumes.page:IsShown() end
+local function rows() local t={} for _,r in ipairs((paged() and f.consumes.page.list or f.consumes.rows).rows) do if r:IsShown() then t[#t+1]=r end end; return t end
+local function row(slot,alt) for _,r in ipairs(rows()) do if r.entry and r.entry.slot==slot and (r.alt or false)==(alt or false) then return r end end end
+local function headed(text) for _,r in ipairs(rows()) do if r.heading.__text==text then return true end end end
 local function click(r,b) r.__s.OnClick(r,b or "LeftButton") end
 pickClass("WARRIOR"); pickSpec(2); pickList(1)
-assert(gearTab.__checked==true and conTab.__checked==false and f.left:IsShown() and not f.consumes[1]:IsShown())
+assert(gearTab.__checked==true and conTab.__checked==false and f.left:IsShown() and not f.consumes:IsShown())
 conTab.__up(conTab,"LeftButton",true)
 assert(conTab.__checked==true and gearTab.__checked==false and TomzopoToolsCharDB.page=="consumes")
-assert(f.consumes[1]:IsShown() and f.consumes[2]:IsShown() and not f.left:IsShown() and not f.list:IsShown())
+assert(f.consumes:IsShown() and f.shopping:IsShown() and f.consumeEdges.divider:IsShown() and not f.left:IsShown() and not f.list:IsShown())
 assert(f.credit.__text:find("^Consumables from WowSims") and f.lists:IsShown() and f.specDropdown:IsShown())
 -- every list has valid picks, and every slot's options draw
 local walked=0
@@ -358,7 +381,7 @@ end end end end
 assert(walked>=35,walked)
 -- fury: a heading above its slots, one stone isn't enough for two weapons, used up means not ready
 pickClass("WARRIOR"); pickSpec(2); pickList(1)
-assert(rows(1)[1].heading.__text=="Flask" and rows(1)[2].entry.slot=="flask" and rows(2)[1].heading.__text=="Weapons")
+assert(rows()[1].heading.__text=="Flask, elixirs and scrolls" and rows()[1].__h==20 and rows()[2].__h==28 and rows()[2].__pt[1]=="RIGHT" and rows()[3].y==48 and rows()[2].entry.slot=="flask" and headed("Weapons"))
 local total=f.progress.text.__text:match("^0 / (%d+) ready$"); assert(total,f.progress.text.__text)
 owned[18262]=1; ns.Refresh(); assert(row("mh_imbue").entry.status=="ready" and row("oh_imbue").entry.status=="short" and f.progress.text.__text:find("^1 /"))
 row("oh_imbue").__s.OnEnter(row("oh_imbue"))
@@ -368,7 +391,31 @@ local function want(slot,t) local b=row(slot).want; b:SetText(t); b.__s.OnTextCh
 local function look(slot) return row(slot).entry.status..":"..row(slot).tint.__col end
 assert(row("flask").want:IsShown() and row("flask").want.__text=="1" and look("flask")=="short:1,0.2,0.15,0.18")
 owned[274274]=2; banked[274274]=3; assert(want("flask","5")=="5" and look("flask")=="bank:1,0.82,0,0.18")
-assert(row("flask").count.__text==2 and row("flask").bank.__text=="+3 bank" and f.progress.text.__text:find("ready, 1 in bank"))
+do local r=row("flask"); assert(r.count.__text=="2 |cff808080+3|r" and r.bank.__text=="" and r.under.__text==r.entry.label and r.__h==28)
+ -- what it does is the game's text, asked for once and drawn when it comes; until then it's the stats
+ assert(r.columns and r.effect.__text:find("^%+30 Stamina") and r.source.__text=="" and not r.sourceIcon:IsShown(),r.effect.__text); setOption("compactConsumes",false)
+ assert(r.effect.__text:find("^%+30 Stamina") and spellAsked,r.effect.__text)
+ spellTexts[1274274]="Increases your Stamina by 30.\n\nLasts for 2 hrs."; spellLoaded(); flush(); assert(r.effect.__text=="Increases your Stamina by 30. Lasts for 2 hrs.",r.effect.__text)
+ setOption("compactConsumes",true)
+ -- the gear list has a setting of its own
+ setOption("compactGear",false); assert(r.__h==28); setOption("compactGear",true)
+ setOption("compactConsumes",false); assert(r.__h==36 and r.under:IsShown() and r.effect:IsShown())
+ assert(r.count.__text==2 and r.bank.__text=="+3 bank" and f.progress.text.__text:find("ready, 1 in bank")); setOption("compactConsumes",true) end
+-- the shopping list: what's missing, once for each item and by source, and what to take from the bank
+do local function shop() local t={} for _,r in ipairs(f.shopping.rows.rows) do if r:IsShown() then t[#t+1]=r end end; return t end
+ local function find(id) for _,r in ipairs(shop()) do if r.entry and r.entry.id==id then return r end end end
+ local r=find(274274); assert(shop()[1].heading.__text=="Shopping list" and r.source.__text=="Bank" and r.count.__text==3,"not from the bank")
+ want("flask","9"); r=find(274274); assert(r.count.__text==4 and r.source.__text=="Alchemy" and r.sourceIcon.__tex:find("Trade_Alchemy"),r.count.__text); r.__s.OnEnter(r); click(r); assert(paged() and f.shopping:IsShown() and f.consumes.page.back.title.__text=="Flask"); f.consumes.page.back.__s.OnClick(); want("flask","5")
+ assert(not find(18262)); owned[18262]=1; ns.Refresh(); assert(find(18262).count.__text==1,"one stone for two hands"); owned[18262]=5
+ local get=con.ShoppingList({{slot="a",id=18262,needed=1,bags=1,bank=2},{slot="b",id=18262,needed=4,bags=1,bank=2},{slot="c",id=20452,needed=1,bags=0,bank=0},{slot="d",id=13452,needed=1,bags=0,bank=0}})
+ assert(#get==3 and get[1].id==13452 and get[2].id==18262 and get[2].n==1 and get[3].id==20452,"order")
+ local all={}; for id in pairs(con.Consumables) do if not owned[id] then owned[id]=99; all[#all+1]=id end end; ns.Refresh(); assert(#shop()==4 and shop()[2].message.__text=="Nothing to buy or make." and shop()[3].heading.__text=="Take from your bank" and shop()[4].entry.id==274274,#shop())
+ for _,id in ipairs(all) do owned[id]=nil end; ns.Refresh() end
+-- food without how much it heals
+for text,want in pairs({["Restores 2688 health over 30 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 20 Strength for 15 min."]="Gain 20 Strength for 15 min.",
+ ["Restores 5514 mana over 30 sec. Must remain seated while drinking. Also increases your Spirit by 10 for 10 min."]="Also increases your Spirit by 10 for 10 min.",["Restores 900 to 1500 mana."]="Restores 900 to 1500 mana."}) do spellTexts[1020452]=text; assert(con.ItemEffect(20452)==want,con.ItemEffect(20452)) end
+-- every source has an icon, and most consumables have a source
+do local none,all=0,0; for id,c in pairs(con.Consumables) do all=all+1; assert(type(c[2])=="string",id); if c[2]=="" then none=none+1 else local who,_,_,icon=core.SplitSource(c[2]); assert(who and icon,id); assert(not c[2]:find("Inscription"),id) end end; assert(none<all/8,none) end
 row("flask").__s.OnEnter(row("flask")); assert(want("flask","2")=="2" and look("flask")=="ready:0.1,0.8,0.2,0.18"); assert(want("flask","6")=="6" and look("flask")=="short:1,0.2,0.15,0.18")
 assert(want("mh_imbue","4")=="4" and row("mh_imbue").entry.status=="ready" and row("oh_imbue").entry.status=="ready"); want("mh_imbue","5"); assert(row("oh_imbue").entry.status=="short","one stone counted for both hands")
 pickSpec(1); assert(row("flask").want.__text=="1","amount leaked to another spec"); pickSpec(2); pickList(2); assert(row("flask").want.__text=="6","amount changed with the list"); pickList(1)
@@ -384,20 +431,20 @@ owned[18262]=nil; ns.Refresh(); assert(row("mh_imbue").entry.status=="short" and
 assert(row("Strength").entry.id==12451); local str=row("Strength"); assert(str.arrowButton.texture:IsShown() and str.box:IsShown() and not str.selected)
 str.__s.OnEnter(str); assert(str.arrowButton.glow:IsShown()); str.__s.OnLeave(str); assert(not str.arrowButton.glow:IsShown())
 str.want.__s.OnEnter(str.want); assert(str.arrowButton.glow:IsShown(),"the amount isn't part of the row"); str.want.__s.OnLeave(str.want); assert(not str.arrowButton.glow:IsShown())
-click(str); assert(paged(1) and not paged(2) and not f.consumes[1].main:IsShown() and f.consumes[2].main:IsShown())
-local page=f.consumes[1].page
-assert(page.back.title.__text=="Strength" and rows(1)[1].heading.__text=="In use" and rows(1)[1].band:IsShown() and rows(1)[2].selected and rows(1)[3].heading.__text=="Alternatives" and not page.reset:IsShown())
-rows(1)[2].__s.OnEnter(rows(1)[2]); assert(not rows(1)[2].arrowButton.glow:IsShown()); assert(want("Strength","3")=="3" and paged(1)); want("Strength","1")
-page.back.__s.OnClick(page.back); assert(not paged(1) and f.consumes[1].main:IsShown())
-click(row("Strength")); click(rows(1)[2]); assert(not paged(1),"clicking the one in use doesn't go back")
-click(row("Strength")); pickSpec(1); assert(not paged(1),"still open for another spec"); pickSpec(2); pickList(1)
-click(row("Strength")); gearTab.__up(gearTab,"LeftButton",true); assert(not f.consumeEdges:IsShown()); conTab.__up(conTab,"LeftButton",true); assert(not paged(1) and f.consumeEdges:IsShown() and f.consumeEdges.divider:IsShown())
-click(row("mh_imbue")); assert(paged(2) and not paged(1)); click(rows(2)[2])
+click(str); assert(paged() and not f.consumes.main:IsShown())
+local page=f.consumes.page
+assert(page.back.title.__text=="Strength" and rows()[1].heading.__text=="In use" and rows()[1].band:IsShown() and rows()[2].selected and rows()[3].heading.__text=="Alternatives" and not page.reset:IsShown())
+rows()[2].__s.OnEnter(rows()[2]); assert(not rows()[2].arrowButton.glow:IsShown()); assert(want("Strength","3")=="3" and paged()); want("Strength","1")
+page.back.__s.OnClick(page.back); assert(not paged() and f.consumes.main:IsShown())
+click(row("Strength")); click(rows()[2]); assert(not paged(),"clicking the one in use doesn't go back")
+click(row("Strength")); pickSpec(1); assert(not paged(),"still open for another spec"); pickSpec(2); pickList(1)
+click(row("Strength")); gearTab.__up(gearTab,"LeftButton",true); assert(not f.consumeEdges:IsShown()); conTab.__up(conTab,"LeftButton",true); assert(not paged() and f.consumeEdges:IsShown())
+click(row("mh_imbue")); assert(paged()); click(rows()[2])
 click(row("Strength")); local fer=assert(row("Strength",250350),"no Ferocity")
-assert(fer.covered.Agility==13452 and not fer.covered.Strength,"overlap with the Mongoose missed"); fer.__s.OnEnter(fer)
-click(fer); assert(not paged(1) and row("Strength").entry.id==250350)
-click(row("Strength")); assert(row("Strength",12451),"the recommended one isn't offered"); assert(row("Strength",12451).source.__text:find("Recommended"))
-assert(page.reset:IsShown()); page.reset.__s.OnClick(page.reset); assert(not paged(1) and row("Strength").entry.id==12451 and next(TomzopoToolsConsumablesDB.picks)==nil)
+assert(fer.covered.Agility==13452 and not fer.covered.Strength,"overlap with the Mongoose missed"); assert(fer.effect.__text:find("|cff808080+18 Agility|r",1,true),fer.effect.__text); fer.__s.OnEnter(fer)
+click(fer); assert(not paged() and row("Strength").entry.id==250350)
+click(row("Strength")); assert(row("Strength",12451),"the recommended one isn't offered"); assert(row("Strength",12451).under.__text:find("Recommended") and row("Strength",12451).source.__text=="Winterfall E'ko" and row("Strength",12451).sourceIcon:IsShown())
+assert(page.reset:IsShown()); page.reset.__s.OnClick(page.reset); assert(not paged() and row("Strength").entry.id==12451 and next(TomzopoToolsConsumablesDB.picks)==nil)
 click(row("Strength")); click(row("Strength",250350))
 pickList(2); assert(row("Strength").entry.id==250350,"the list changed the consumables"); pickList(1); assert(row("Strength").entry.id==250350)
 click(row("Strength"),"RightButton"); menu["Restore recommended"](); assert(row("Strength").entry.id==12451 and next(TomzopoToolsConsumablesDB.picks)==nil)
@@ -408,16 +455,16 @@ local two={ {slot="A",id=250350}, {slot="B",id=9187}, {slot="C",id=13452}, {slot
 local cov,none=ns.Overlap(two,"B",9187); assert(cov==nil and not none); cov,none=ns.Overlap(two,"C",13452); assert(cov.Agility==9187 and not none)
 cov,none=ns.Overlap(two,"D",10309); assert(cov.Agility==9187 and none); assert(ns.Overlap(two,"D",13510)==nil)
 -- empty slots are hidden until asked for
-local before=#rows(1); assert(not row("Agility") and not row("Rum")); local last=rows(2)[#rows(2)]; assert(last.toggle:find("^Show %d+ empty")); click(last)
-assert(#rows(1)>before and row("Agility").entry.id==nil and not row("Rum"),"a slot with no use for the spec"); last=rows(2)[#rows(2)]; assert(last.toggle=="Hide empty slots"); click(last); assert(#rows(1)==before)
+local before=#rows(); assert(not row("Agility") and not row("Rum")); local last=rows()[#rows()]; assert(last.toggle:find("^Show %d+ empty")); click(last)
+assert(#rows()>before and row("Agility").entry.id==nil and not row("Rum"),"a slot with no use for the spec"); last=rows()[#rows()]; assert(last.toggle=="Hide empty slots"); click(last); assert(#rows()==before)
 -- class items stay with their class
 for _,id in ipairs(ns.GetConsumeOptions("WARRIOR",con.Classes.WARRIOR[2],con.Classes.WARRIOR[2].versions[1],"mh_weapon_imbue")) do error("offered "..id) end
 f.source.__s.OnClick(f.source); assert(popup=="https://www.wowsims.com/forever/warrior/dps/" and popupTitle=="WowSims")
 madeUp("ROGUE",1); f.source.__s.OnClick(f.source); assert(popup=="https://www.wowsims.com/forever/rogue/dps/" and f.credit.__text:find("WowSims"))
 -- one column beside the sheet, the tab kept there, and back to the gear
 f:Hide(); sheet(false); sheet(true); if not f:IsShown() then tab.__up(tab,"LeftButton",true) end
-do local bar=f.progress; assert(bar.__w==398 and bar.__h==21,"not a strip on the sheet"); core.SetProgress(1,1,""); assert(bar.fill.__w==398 and bar.fill.__h==21); core.SetProgress(1,2,""); assert(bar.fill.__w==199); ns.Refresh() end; assert(f.__w==410 and f.consumes[1]:IsShown() and not f.consumes[2]:IsShown() and not f.viewButton:IsShown() and row("mh_imbue"))
-assert(not f.consumeEdges.divider:IsShown() and f.consumeEdges.bottom:IsShown()); click(row("mh_imbue")); assert(paged(1) and f.consumes[1].page.back.title.__text=="Main hand stone or oil"); f.consumes[1].page.back.__s.OnClick(); assert(not paged(1) and row("flask"))
-gearTab.__up(gearTab,"LeftButton",true); assert(f.left:IsShown() and not f.consumes[1]:IsShown() and f.viewButton:IsShown() and f.progress.text.__text:find("collected"))
+do local bar=f.progress; assert(bar.__w==398 and bar.__h==21,"not a strip on the sheet"); core.SetProgress(1,1,""); assert(bar.fill.__w==398 and bar.fill.__h==21); core.SetProgress(1,2,""); assert(bar.fill.__w==199); ns.Refresh() end; assert(f.__w==410 and f.consumes:IsShown() and not f.viewButton:IsShown() and row("mh_imbue"))
+assert(f.consumeEdges.bottom:IsShown() and not f.consumeEdges.divider:IsShown() and not f.shopping:IsShown() and headed("Weapons")); do local r=row("flask"); assert(not r.columns and not r.effect:IsShown() and not r.under:IsShown() and not r.sourceIcon:IsShown() and r.source.__text==r.entry.label); setOption("compactConsumes",false); assert(r.source.__text:find(": ") and r.name.__w==0); setOption("compactConsumes",true) end; click(row("mh_imbue")); assert(paged() and f.consumes.page.back.title.__text=="Main hand stone or oil"); f.consumes.page.back.__s.OnClick(); assert(not paged() and row("flask"))
+gearTab.__up(gearTab,"LeftButton",true); assert(f.left:IsShown() and not f.consumes:IsShown() and f.viewButton:IsShown() and f.progress.text.__text:find("collected"))
 sheet(false); TomzopoTools_Toggle(); assert(f.left:IsShown() and f.list:IsShown() and f.credit.__text:find("Some Guide"))
 print("all checks passed, sets walked: "..n)
