@@ -29,7 +29,7 @@ Four addons in one repo and one download. The modules need the core and never ea
   - `Dev.lua`: the dev window under the main one. Not in releases. `DevInfo.lua`, git-ignored, is
     what it shows about the checkout; `./addon.sh dev` writes it, so it's as of the last switch.
 - `TomzopoTools_Gear/` ("TZT: Gear"): `Gear.lua` (slots, collected status, alternatives; no UI)
-  and `UI.lua` (model, flyout, item list, the lists' dropdowns).
+  and `UI.lua` (model, picker, item list, the lists' dropdowns).
 - `TomzopoTools_Consumables/` ("TZT: Consumables"): `Consumables.lua` (picks, their options and what overlaps; no UI)
   and `UI.lua`.
 - `TomzopoTools_Export/` ("TZT: Export"): `Export.lua` (wowsims.com links, the worn gear and the player's spec; no UI) and
@@ -109,10 +109,12 @@ Four addons in one repo and one download. The modules need the core and never ea
   (`ns.ApplySheetSettings` in Window.lua, or the function a module gives `Check`). `SetParentInitializer` is avoided
   since it can taint the game's options. The options can't be opened in combat.
 - With `besideWindows` on (the default), `Place` in Window.lua puts the window right of the game's rightmost open
-  window (`GetUIPanel`), scaled down to 0.7 at most if there's little room. It isn't registered as a UI panel
+  window (`GetUIPanel`). Without enough room the newest window stays, as with the game's own: ours closes when another opens,
+  and opening ours closes others (not in combat, where that's protected). It used to shrink instead, which was disliked. It isn't registered as a UI panel
   itself: those can't be opened by addons in combat, and can close one another. Other addons' windows
   and bags aren't followed. With none open it goes where the game's windows open. Like
   those, it can't be dragged; with the setting off it can, and `pos` remembers where.
+- The panel beside the sheet has the game's expand button by its cross (`Expand` in Window.lua): the full window, on the same list.
 - The panel beside the sheet moves past Class Codex's docked panel, and its tab sits above
   Class Codex's tab.
 
@@ -133,7 +135,8 @@ made-up lists. Leave that code in.
 
 - Interface 16001. The client has modern Blizzard UI (`WowStyle1DropdownTemplate`,
   `PortraitFrameTemplate`, `LargeSideTabButtonTemplate`, `MenuUtil`, `C_Item`) with classic
-  slots, including ranged. Before using a new template or API, check that another installed
+  slots, including ranged. Blizzard's code for this client is the `forever` branch of github.com/Gethe/wow-ui-source, with its own
+  parts in the `Camelot` folders: look up the names of templates and art there. Before using a new template or API, check that another installed
   addon for this client uses it.
 - `/reload` picks up edits. New files or `.toc` changes may need a full restart.
 - The game rewrites SavedVariables on logout and `/reload`: only edit them while logged out.
@@ -153,7 +156,18 @@ made-up lists. Leave that code in.
 - Export and Settings are two small grey icons at the top right of the header. Export goes straight to the list's link, without
   a menu; worn gear has the same icon at the same place on the character sheet. A gear in the title bar,
   brown and then red like the close cross, was tried and disliked.
-- Clicking a slot opens its alternatives; hovering over one previews it on the model.
+- The full window has no footer: the credit is a link at the right of the header's second row. On the sheet the footer is the progress bar.
+- Clicking a slot, on the model or in the item list, turns the list's whole side into its alternatives, with an arrow back
+  (`DrawFlyout` in Gear's UI.lua); hovering over one previews it on the model, and picking one goes back. On the sheet with the
+  dressing room in view there's no list, so they open beside it, like one of the game's dropdown menus.
+  A hand-drawn box with red buttons, and options nested in the list, were disliked. Keep the crosses, grey icons and row colours:
+  a list without crosses was tried and disliked.
+- Rows of the list and the alternatives are buttons (`MakeRowButton` in Widgets.lua) with the art of the lists in the game's options:
+  they light up under the mouse and give when pressed.
+  An opened slot has sections: In use, Alternatives and Enchant, the last two ending in a button to add one. Adding enchants isn't built: it's greyed out. The main list has none. "Show on model" is an icon and a tickbox at the top.
+- The list's side looks like the right side of the character sheet (`SidePane`, `HeadingArt`), and meets the dressing
+  room under the sheet's brown metal divider, which also runs along the top (`PaneEdges`); a thin grey line there was disliked, and adding an item like its New Set button (`AddButton`).
+  The small yellow menu arrow was disliked; the square arrow button (`ArrowButton`) is used instead.
 
 ## Branches and worktrees
 
@@ -220,8 +234,13 @@ In this order; the README has the details. Only the user does the first three.
 ### 3. Ideas, not started
 
 Gear:
+- Add or swap a slot's enchant: the button is there, greyed out.
 - BiS markers on the real gear slots of the character sheet.
-- Ranked alternatives, for any spec.
+- Custom lists, made by the player, with import and export.
+- Ranked alternatives, for any spec, showing how each compares with the BiS item. The tools have to work out the rankings first.
+- Lists for each boss: pick the boss and see the BiS for it, since some gear is better against a creature type or in a
+  certain zone.
+- With those, one list of everything needed to have BiS for every boss.
 - Show weapon enchants that have a visual effect on the dressing room model.
 - Lists from other guides, once their authors agree (see Data sources).
 

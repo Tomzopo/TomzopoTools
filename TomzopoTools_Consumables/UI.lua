@@ -203,7 +203,7 @@ function module.Create(window)
       inset:SetPoint("BOTTOMLEFT", 10, FOOT)
     else
       inset:SetPoint("TOPLEFT", f.consumes[1], "TOPRIGHT", 6, 0)
-      inset:SetPoint("BOTTOMRIGHT", -10, FOOT)
+      inset:SetPoint("BOTTOMRIGHT", -10, 10) -- only in the full window, which has no footer
     end
     inset.rows = core.CreateRowList(inset, CreateConsumeRow, FillConsume)
     inset.rows:SetPoint("TOPLEFT", 6, -6)
@@ -214,6 +214,7 @@ end
 
 function module.Layout(shown, docked, w)
   f.consumes[1]:SetShown(shown)
+  f.consumes[1]:SetPoint("BOTTOMLEFT", 10, docked and FOOT or 10)
   f.consumes[1]:SetWidth(docked and w - 20 or (w - 26) / 2)
   f.consumes[2]:SetShown(shown and not docked)
 end

@@ -29,7 +29,7 @@ function ns.RegisterSettings()
   Header("Window")
   Check(TomzopoToolsDB, "besideWindows", "Snap to game windows",
     "Opens where the game's own windows do, and moves to the right of them, such as your professions, as they open "
-    .. "and close. It shrinks a little if there isn't enough room. Turn this off to drag it anywhere; it then opens where you left it.", ns.ApplyWindowSetting)
+    .. "and close. Without enough room, the newest window stays and the others close. Turn this off to drag it anywhere; it then opens where you left it.", ns.ApplyWindowSetting)
   ns.CallModules("Settings", Header, Check)
 
   Settings.RegisterAddOnCategory(category)

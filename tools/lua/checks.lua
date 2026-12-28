@@ -69,25 +69,42 @@ faction="Alliance"; ns.Refresh(); choose(f.rep,"Theramore"); faction="Horde"; ns
 pickClass("SHAMAN"); pickSpec(1); pickList(2); assert(f.budget:IsShown() and not f.rep:IsShown()); choose(f.budget,"Budget"); choose(f.budget,"Max")
 assert(not f.dropdown:IsShown() and f.budget.__pt[1]=="TOPLEFT","gap where the version dropdown would be")
 local mut=madeUp("ROGUE",1); pickList(1)
+-- the item in use and the alternatives in the picker, without its headings and enchant
+local function opts() local t={} for _,r in ipairs(f.flyout.list.rows) do if r:IsShown() and r.entry then t[#t+1]=r end end; return t end
+local function headings() local t={} for _,r in ipairs(f.flyout.list.rows) do if r:IsShown() and r.band:IsShown() then t[#t+1]=r.heading.__text end end; return table.concat(t,",") end
+local function add(what) for _,r in ipairs(f.flyout.list.rows) do if r:IsShown() and r.add:IsShown() and r.add.label=="Add another "..what then return r.add end end end
 -- flyout: open a slot, preview an option, use it, restore
 local h=sl(1); local first=h.entry.id; h.__s.OnEnter(h); h.__s.OnClick(h,"LeftButton")
-assert(f.flyout:IsShown() and h.open:IsShown()); local fr=f.flyout.list.rows
-assert(fr[1].entry.id==first and not fr[1].alt and fr[2].alt and fr[2].alt~=first)
+assert(f.flyout:IsShown() and h.open:IsShown());
+assert(headings()=="In use,Alternatives,Enchant",headings())
+do local e for _,r in ipairs(f.flyout.list.rows) do if r.enchanted then e=r end end; assert(e.enchanted==h.entry and e.name.__text==h.entry.enchant[2] and e.source.__text==h.entry.enchant[1] and e.mark.__tex:find("NotReady"))
+ local plain=e.box.__col; e.__s.OnEnter(e); assert(e.box.__col==plain,"the enchant isn't a button"); e.__s.OnLeave(e); e.__s.OnClick(e,"LeftButton"); assert(f.flyout:IsShown()) end
+assert(opts()[1].entry.id==first and not opts()[1].alt and opts()[2].alt and opts()[2].alt~=first)
 local function on(id) for _,l in ipairs(tried) do if l=="item:"..id then return true end end end
-local alt=fr[2].alt; fr[2].__s.OnEnter(fr[2]); assert(on(alt) and not on(first),"no preview"); fr[2].__s.OnLeave(fr[2]); assert(on(first) and not on(alt),"preview stuck")
-fr[2].__s.OnClick(fr[2],"LeftButton"); assert(h.entry.id==alt and on(alt)); local back; for _,r in ipairs(fr) do if r.entry and r.alt==first then back=true end end; assert(back,"original not offered")
-f.flyout.reset.__s.OnClick(); assert(h.entry.id==first and next(TomzopoToolsGearDB.custom)==nil)
-f.flyout.show.__s.OnClick(); assert(not on(first)); f.flyout.show.__s.OnClick(); assert(on(first))
+local alt=opts()[2].alt; opts()[2].__s.OnEnter(opts()[2]); assert(on(alt) and not on(first),"no preview"); opts()[2].__s.OnLeave(opts()[2]); assert(on(first) and not on(alt),"preview stuck")
+assert(not f.flyout.reset:IsShown(),"nothing to restore yet")
+opts()[2].__s.OnClick(opts()[2],"LeftButton"); assert(h.entry.id==alt and on(alt) and not f.flyout:IsShown(),"picking should close it"); h.__s.OnClick(h,"LeftButton"); assert(f.flyout.reset:IsShown()); local back; for _,r in ipairs(opts()) do if r.entry and r.alt==first then back=true end end; assert(back,"original not offered")
+f.flyout.reset.__s.OnClick(); assert(h.entry.id==first and next(TomzopoToolsGearDB.custom)==nil and not f.flyout:IsShown())
+h.__s.OnClick(h,"LeftButton"); add("item").__s.OnClick(add("item")); assert(popup==1); popup=nil; assert(add("item").__en and add("enchant").__en==false); add("enchant").__s.OnClick(add("enchant")); assert(popup==nil and f.flyout:IsShown(),"adding enchants isn't there yet"); cursor=777; add("item").__s.OnReceiveDrag(add("item")); assert(h.entry.id==777); f.flyout.reset.__s.OnClick(); h.__s.OnClick(h,"LeftButton")
+local box=f.flyout.show.box; assert(box.__checked==true); f.flyout.show.__s.OnClick(); assert(not on(first) and box.__checked==false); f.flyout.show.__s.OnClick(); assert(on(first) and box.__checked==true)
 h.__s.OnClick(h,"LeftButton"); assert(not f.flyout:IsShown() and not h.open:IsShown())
--- item list: a slot opens in place
+-- item list: a slot's options take the list's place, whether opened from its row or the dressing room
 local function lines() local n=0; for _,r in ipairs(f.rows.rows) do if r:IsShown() then n=n+1 end end; return n end
-assert(lines()==17); local r1=f.rows.rows[1]; r1.__s.OnClick(r1,"LeftButton"); assert(lines()>18 and f.rows.rows[2].alt)
--- enchants on slot rows only, the plus only on hover or while open
-assert(r1.enchant:IsShown() and r1.enchant.icon.__tex==(r1.entry.enchant.item or "spell"..r1.entry.enchant.spell) and not f.rows.rows[2].enchant:IsShown() and not fr[1].enchant:IsShown())
-r1.enchant.GetParent=function() return r1 end; r1.enchant.__s.OnEnter(r1.enchant)
-r1.__s.OnLeave(r1); assert(r1.arrow:IsShown(),"open slot lost its minus")
-r1.__s.OnClick(r1,"LeftButton"); assert(lines()==17)
-assert(not r1.arrow:IsShown()); r1.__s.OnEnter(r1); assert(r1.arrow:IsShown()); r1.__s.OnLeave(r1); assert(not r1.arrow:IsShown())
+local function open(yes) return f.flyout:IsShown()==yes and f.rowsPane:IsShown()==not yes and f.flyout.back:IsShown() and not f.flyout.close:IsShown() end
+assert(f.edges:IsShown() and f.edges.divider:IsShown()); assert(lines()==17 and open(false)); local r1=f.rows.rows[1]
+-- the room for a scroll bar only when there is one
+assert(f.rows.__pt[2]==-22); f.rows.__h=480; ns.Refresh(); assert(f.rows.__pt[2]==-10); f.rows.__h=nil
+-- rows light up and give like buttons, also with the mouse on their enchant
+do local plain=r1.box.__col; local a=r1.arrowButton; r1.__s.OnEnter(r1); assert(r1.box.__col~=plain and a.glow:IsShown()); r1.__s.OnMouseDown(r1); assert(a.texture.__tex:find("Down")); r1.__s.OnMouseUp(r1); assert(a.texture.__tex:find("Up"))
+ r1.__s.OnLeave(r1); assert(r1.box.__col==plain and not a.glow:IsShown()) end
+ r1.__s.OnClick(r1,"LeftButton"); assert(open(true) and h.open:IsShown())
+f.flyout.back.__s.OnClick(); assert(open(false) and not h.open:IsShown())
+r1.__s.OnClick(r1,"LeftButton"); opts()[1].__s.OnClick(opts()[1],"LeftButton"); assert(open(false) and r1.entry.id==first,"the item in use just goes back")
+r1.__s.OnClick(r1,"LeftButton"); local s5=sl(5); s5.__s.OnClick(s5,"LeftButton"); assert(open(true) and opts()[1].entry.slot==5,"didn't move to the other slot"); s5.__s.OnClick(s5,"LeftButton"); assert(open(false))
+r1.__s.OnClick(r1,"LeftButton"); opts()[2].__s.OnClick(opts()[2],"LeftButton"); assert(r1.entry.id==alt and open(false)); r1.__s.OnClick(r1,"LeftButton"); f.flyout.reset.__s.OnClick(); assert(r1.entry.id==first)
+-- every slot's row ends with its enchant
+assert(r1.enchant:IsShown() and r1.enchant.icon.__tex==(r1.entry.enchant.item or "spell"..r1.entry.enchant.spell))
+r1.enchant.GetParent=function() return r1 end; r1.enchant.__s.OnEnter(r1.enchant); assert(r1.arrowButton.glow:IsShown()); r1.enchant.__s.OnLeave(r1.enchant); assert(not r1.arrowButton.glow:IsShown())
 -- enchants: ticked while on the item, worn or in the bags; kept while it's out of sight; dropped when replaced
 local hid,want=r1.entry.id; want=mut[1].enchant[1]
 local function scan() ev.__s.OnEvent(ev,"BAG_UPDATE_DELAYED"); flush(); return r1.entry.enchanted, r1.enchant.mark.__tex:find("NotReady")==nil end
@@ -108,14 +125,14 @@ pickClass("MAGE"); assert(f.credit.__text:find("WowSims"))
 local uw,ret=madeUp("PALADIN",3),ns.Classes.PALADIN[3]; assert(ret.name=="Retribution")
 versions(function(name,isSel,pick) if name=="Holy Shock" then pick() end end); assert(f.credit.__text:find("WowSims") and not f.tier:IsShown(),"tier dropdown on a list without one")
 -- the tier dropdown swaps the list in place, stays on across lists, and saves its own changes
-madeUp("PALADIN",3); pickList(1); assert(f.tier:IsShown() and f.tier.__text=="No tier" and f.dropdown.__w==190 and sl(5).entry.id==uw[1].items[5])
+madeUp("PALADIN",3); pickList(1); assert(f.headerEnd==f.tier,"credit over the tier dropdown"); assert(f.tier:IsShown() and f.tier.__text=="No tier" and f.dropdown.__w==190 and sl(5).entry.id==uw[1].items[5])
 local function tier(v) local hit; radios(f.tier,function(name,isSel,pick) if name==(v and "Tier set" or "No tier") then hit=true; pick(); assert(isSel()) else assert(name) end end); assert(hit and f.tier.__text==(v and "Tier set" or "No tier")) end
 sl(5).__s.OnClick(sl(5),"LeftButton")
 tier(true); assert(uw[1].tier.items[5]~=uw[1].items[5] and sl(5).entry.id==uw[1].tier.items[5] and on(uw[1].tier.items[5]) and curList()==1)
-assert(f.flyout:IsShown() and f.flyout.list.rows[1].entry.id==uw[1].tier.items[5],"flyout not updated")
-local o=f.flyout.list.rows[2]; local swapped=o.alt; o.__s.OnClick(o,"LeftButton"); assert(sl(5).entry.id==swapped)
+assert(f.flyout:IsShown() and opts()[1].entry.id==uw[1].tier.items[5],"flyout not updated")
+local o=opts()[2]; local swapped=o.alt; o.__s.OnClick(o,"LeftButton"); assert(sl(5).entry.id==swapped)
 tier(false); assert(sl(5).entry.id==uw[1].items[5],"tier change leaked"); tier(true); assert(sl(5).entry.id==swapped)
-f.flyout.reset.__s.OnClick(); assert(next(TomzopoToolsGearDB.custom)==nil)
+sl(5).__s.OnClick(sl(5),"LeftButton"); f.flyout.reset.__s.OnClick(); assert(next(TomzopoToolsGearDB.custom)==nil)
 pickList(2); assert(curList()==2 and sl(5).entry.id==uw[2].tier.items[5] and TomzopoToolsGearCharDB.list.last=="PreBiS")
 pickClass("MAGE"); assert(curList()==2 and not f.tier:IsShown() and f.dropdown.__w==190)
 madeUp("PALADIN",3); assert(curList()==2 and f.tier:IsShown() and f.tier.__text=="Tier set" and sl(5).entry.id==uw[2].tier.items[5])
@@ -139,7 +156,7 @@ local on={} for _,l in ipairs(tried) do on[l]=true end; assert(on["item:1000"] a
 assert(f.progress.text.__text==before,"cosmetics counted")
 for _,r in ipairs(f.rows.rows) do assert(not (r.entry and r.entry.cosmetic),"cosmetic in list") end
 for id in pairs(ns.CosmeticNames) do equip[id]=ns.CosmeticNames[id]:lower():find("tabard") and "INVTYPE_TABARD" or "INVTYPE_BODY" end; equip[1000]="INVTYPE_BODY"; equip[1001]="INVTYPE_TABARD"
-owned[23705]=1; local s19=slot(19); s19.__s.OnClick(s19,"LeftButton"); local pick=f.flyout.list.rows[2]; assert(pick.alt==23705,"collected tabard not first")
+owned[23705]=1; local s19=slot(19); s19.__s.OnClick(s19,"LeftButton"); local pick=opts()[2]; assert(pick.alt==23705,"collected tabard not first")
 pick.__s.OnClick(pick,"LeftButton"); assert(s19.entry.id==23705); pickList(2); assert(slot(19).entry.id==23705)
 s19.__s.OnClick(s19,"RightButton"); menu["Clear slot"](); assert(s19.entry.id==nil)
 s19.__s.OnClick(s19,"RightButton"); menu["Use what I'm wearing"](); assert(s19.entry.id==1001)
@@ -159,7 +176,11 @@ assert(f:IsShown() and f.__w==410 and f.__h==464 and f.__pt[4]==44 and tab.__che
 assert(f.specDropdown:IsShown() and not f.classDropdown:IsShown() and not f.lists:IsShown())
 assert(TomzopoToolsCharDB.sheet.class=="DRUID" and TomzopoToolsCharDB.last.class=="MAGE","sheet must use own class")
 pickSpec(2); local n2=0; versions(function(name,isSel,pick) n2=n2+1; pick(); assert(isSel()) end); assert(n2==2)
-f.viewButton.__s.OnClick(); assert(f.list:IsShown() and not f.left:IsShown()); f.viewButton.__s.OnClick(); assert(f.left:IsShown() and not f.list:IsShown())
+f.viewButton.__s.OnClick(); assert(f.list:IsShown() and not f.left:IsShown() and f.edges:IsShown() and not f.edges.divider:IsShown()); 
+do local r=f.rows.rows[1]; r.__s.OnClick(r,"LeftButton"); assert(f.flyout:IsShown() and not f.rowsPane:IsShown() and not f.flyout.show:IsShown(),"no pane on the sheet's list") end
+f.viewButton.__s.OnClick(); assert(f.left:IsShown() and not f.list:IsShown() and not f.flyout:IsShown() and f.rowsPane:IsShown())
+do local s for _,x in ipairs(frames) do if x.empty and x.entry and x.entry.slot==1 then s=x end end; s.__s.OnClick(s,"LeftButton")
+ assert(f.flyout:IsShown() and f.flyout.close:IsShown() and not f.flyout.back:IsShown() and f.flyout.__pt[2]==f.left,"no menu beside the dressing room"); f.flyout.close.__s.OnClick(); assert(not f.flyout:IsShown()) end
 tab.__up(tab,"LeftButton",true); assert(not f:IsShown() and tab.__checked==false)
 tab.__up(tab,"LeftButton",true); assert(f:IsShown())
 tab.__up(tab,"RightButton",true); menu["Open the full window"](); assert(f.__w==780); f:Hide(); tab.__up(tab,"LeftButton",true); assert(f.__w==410)
@@ -175,21 +196,31 @@ UnitClass=druid; TomzopoToolsCharDB.sheet=kept; tab.__up(tab,"LeftButton",true);
 TomzopoTools_Toggle(); assert(f:IsShown() and f.__w==780 and f.list:IsShown() and f.left:IsShown() and f.classDropdown:IsShown() and f.classDropdown.__text:find("MAGE")); sheet(false); assert(f:IsShown(),"floating window closed with sheet")
 TomzopoTools_Toggle(); assert(not f:IsShown())
 assert(f.settings and f.export.icon.__tex:find("Export"))
----- beside the game's windows: follows them, shrinks to fit, and can be dragged only with the setting off
+---- with the game's art, which the rest of these checks do without: the model's buttons, and the pieces of the panes
+do local core=TomzopoTools; local set={}; local Atlas=function(s,a) assert(type(a)=="string"); set[a]=s end
+ C_Texture={GetAtlasInfo=function() return {} end}; local create=CreateFrame; local function Watch(o) local tex=o.CreateTexture; o.CreateTexture=function() local t=tex(o); t.SetAtlas=Atlas; return t end; return o end; CreateFrame=function(...) return Watch(create(...)) end
+ local m=CreateFrame("DressUpModel",nil,f,"ModelWithControlsTemplate"); for _,b in ipairs(m.controlFrame.__children) do Watch(b) end; core.ModernModelControls(m)
+ for _,i in ipairs({"zoomin","zoomout","rotateleft","rotateright","undo"}) do assert(set["common-icon-"..i],i) end
+ assert(not m.controlFrame.panButton:IsShown()); local b=m.controlFrame.__children[1]; b.__s.OnMouseDown(b); assert(set["common-button-square-gray-down"]); b.__s.OnMouseUp(b)
+ local pane=core.SidePane(f); core.PaneEdges(f,pane):Fit(400); core.MenuBackground(pane); local add=core.AddButton(pane); add:Setup("x","y"); assert(set["common-button-tertiary-disabled"]); add:Setup("x","y",noop2); assert(set["common-framedivider"] and set["common-insideframe"] and set["common-button-tertiary-normal"])
+ CreateFrame=create; C_Texture=nil end
+---- beside the game's windows: follows them, closes when there's no room, and can be dragged only with the setting off
 local function gameWindow(place,right,name) local w=new("f"); w.__r=right; w.GetName=function() return name end; panels[place]=w; ShowUIPanel(w); flush(); return w end
 local function close(place) local w=panels[place]; panels[place]=nil; w:Hide(); flush() end
 local function at(w,x) return f.__pt[1]=="TOPLEFT" and f.__pt[2]==w and f.__pt[4]==x end
-local home=function() return at(UIParent,20) and f.__pt[5]==-50 and f.__scale==1 end
+local home=function() return at(UIParent,20) and f.__pt[5]==-50 end
 GetUIPanelLayoutAttribute=function(k) return ({LEFT_OFFSET=20,TOP_OFFSET=-116})[k] end; ClampUIPanelY=function(w,y) assert(w==f and y==-116); return -50 end
 TomzopoToolsDB.pos=nil; TomzopoTools_Toggle(); assert(home())
 local moving; f.StartMoving=function() moving=true end; local function drag() moving=false; f.__s.OnDragStart(f); f.__s.OnDragStop(f); return moving end
 assert(not drag() and TomzopoToolsDB.pos==nil,"dragged like a floating window")
-local prof=gameWindow("left",700,"ProfessionsFrame"); assert(at(prof,4) and f.__scale==1,"not beside professions")
+local prof=gameWindow("left",700,"ProfessionsFrame"); assert(at(prof,4),"not beside professions")
 local side=new("t"); side.__l,side.__r=700,740; prof.__children={side}; prof.__s.OnSizeChanged(prof); flush(); assert(at(prof,44),"over the window's own tabs")
-local second=gameWindow("center",1200,"DressUpFrame"); assert(at(second,4) and f.__scale<1 and f.__scale>=0.7,"no room, not smaller")
-close("center"); assert(at(prof,44) and f.__scale==1)
+gameWindow("center",1200,"DressUpFrame"); assert(not f:IsShown() and prof:IsShown(),"no room, not closed"); flush(); assert(not f:IsShown())
+-- opened by the player it's the newest, so the others close, from the right, until it fits; not in combat
+combat=true; TomzopoTools_Toggle(); flush(); assert(f:IsShown() and panels.center,"closed a window in combat"); TomzopoTools_Toggle(); combat=false
+TomzopoTools_Toggle(); flush(); assert(f:IsShown() and not panels.center and panels.left==prof and at(prof,44),"didn't make room")
 TomzopoTools_Toggle(); TomzopoTools_Toggle(); assert(at(prof,44),"opened after the other window")
-setOption("besideWindows",false); assert(f.__pt[1]=="CENTER" and f.__scale==1)
+setOption("besideWindows",false); assert(f.__pt[1]=="CENTER")
 assert(drag() and TomzopoToolsDB.pos[3]==1); TomzopoTools_Toggle(); TomzopoTools_Toggle(); assert(f.__pt[1]=="CENTER" and f.__pt[4]==1,"dragged place lost")
  setOption("besideWindows",true); assert(at(prof,44))
 assert(not drag())
@@ -197,7 +228,16 @@ close("left"); assert(home(),"not back in the game's spot")
 UIPanelWindows.GameMenuFrame={area="center"}; gameWindow("center",900,"GameMenuFrame"); assert(home(),"beside a centred window"); close("center")
 TomzopoTools_Toggle(); assert(not f:IsShown())
 -- so does the panel beside the sheet, once another window is right of it
-sheet(true); assert(f:IsShown() and at(CharacterFrame,44)); prof=gameWindow("right",1200,"ProfessionsFrame"); assert(at(prof,4)); close("right"); assert(at(CharacterFrame,44)); sheet(false)
+sheet(true); assert(f:IsShown() and at(CharacterFrame,44)); prof=gameWindow("right",1200,"ProfessionsFrame"); assert(at(prof,4)); close("right"); assert(at(CharacterFrame,44))
+gameWindow("right",1600,"ProfessionsFrame"); assert(not f:IsShown() and CharacterFrame:IsShown()); sheet(false); sheet(true); assert(not f:IsShown() and panels.right,"opened with the sheet without room")
+close("right"); sheet(false); sheet(true); assert(f:IsShown(),"stayed off")
+-- the button beside the cross: the full window on the same spec, version and list. Without room for both, the sheet closes
+do local db=TomzopoToolsCharDB; local before=db.last; db.last={class="MAGE"}; pickSpec(1); assert(f.expand:IsShown()); local spec=db.sheet.spec; TomzopoToolsGearCharDB.list.sheet="PreBiS"; TomzopoToolsGearCharDB.list.last="BiS"
+ CharacterFrame.GetName=function() return "CharacterFrame" end; CharacterFrame.__r=1300; panels.left=CharacterFrame; CharacterFrame.__s.OnHide=eye.__s.OnHide
+ f.expand.__s.OnClick(f.expand); flush(); assert(f:IsShown() and f.__w==780 and not f.expand:IsShown() and not CharacterFrame:IsShown(),"didn't expand")
+ assert(db.last.class=="DRUID" and db.last.spec==spec and db.last~=db.sheet and curList()==2 and TomzopoToolsDB.dock,"not the same list")
+ CharacterFrame.__s.OnHide=nil; CharacterFrame.__r=nil; db.last=before; TomzopoToolsGearCharDB.list.last="BiS"; TomzopoToolsGearCharDB.list.sheet="BiS"; TomzopoTools_Toggle() end
+sheet(true); sheet(false)
 TomzopoToolsDB.pos=nil
 ---- settings page: opened from the slash command and the tab, not in combat; changes apply at once
 assert(options.registered=="Tomzopo Tools"); SlashCmdList.TOMZOPOTOOLS("settings"); assert(optionsPage=="Tomzopo Tools" and not f:IsShown())
@@ -205,8 +245,8 @@ optionsPage=nil; combat=true; SlashCmdList.TOMZOPOTOOLS("settings"); assert(opti
 tab.__up(tab,"RightButton",true); menu["Settings"](); assert(optionsPage=="Tomzopo Tools")
 sheet(true); assert(f:IsShown() and f.__w==410 and tab:IsShown())
 setOption("sheetTab",false); assert(not tab:IsShown() and not f:IsShown()); sheet(false); sheet(true); assert(not f:IsShown() and not tab:IsShown(),"sheet used with the tab off")
-setOption("sheetTab",true); assert(tab:IsShown() and f:IsShown())
-setOption("dock",false); assert(not f:IsShown() and tab:IsShown()); sheet(false); sheet(true); assert(not f:IsShown()); setOption("dock",true); assert(f:IsShown()); sheet(false)
+setOption("sheetTab",true); flush(); assert(tab:IsShown() and f:IsShown())
+setOption("dock",false); assert(not f:IsShown() and tab:IsShown()); sheet(false); sheet(true); assert(not f:IsShown()); setOption("dock",true); flush(); assert(f:IsShown()); sheet(false)
 SlashCmdList.TOMZOPOTOOLS(""); assert(f:IsShown() and f.__w==780); setOption("sheetTab",false); assert(f:IsShown(),"full window closed with the tab"); setOption("sheetTab",true)
 optionsPage=nil; f.settings.__s.OnEnter(f.settings); f.settings.__s.OnMouseDown(f.settings); f.settings.__s.OnMouseUp(f.settings); f.settings.__s.OnClick(f.settings); f.settings.__s.OnLeave(f.settings); assert(optionsPage=="Tomzopo Tools" and f:IsShown())
 TomzopoTools_Toggle(); assert(not f:IsShown())
