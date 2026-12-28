@@ -194,22 +194,40 @@ the thread in it. Don't create worktrees yourself.
 
 ## To do
 
-- [ ] Screenshot the panel beside the character sheet on a hunter: Survival, Melee weave, Pre-Raid, Max.
+Take finished items out, rather than ticking them. Anything new goes under the part of the addon it's about.
+
+### 1. Before the first public release
+
+- [ ] Look at the panel beside the character sheet on a hunter: Survival, Melee weave, Pre-Raid, Max.
   Check that the budget dropdown fits and whether the list name is cut off; shorten its label if so.
+- [ ] Try a release in the game (`./addon.sh release beta`), as players get it, without the dev window.
+- [ ] Update the actions in `release.yml` that GitHub warns about: `checkout`, `setup-python` and `upload-artifact`.
+- [ ] Take screenshots for the CurseForge page: the full window, the panel beside the sheet, and Consumables.
+- [ ] Write the CurseForge description.
 
-## Before publishing
+### 2. Publishing on CurseForge
 
-In this order; the README has the details.
+In this order; the README has the details. Only the user does the first three.
 
-- [ ] Create the CurseForge project and an API token.
+- [ ] Create the CurseForge project, "TomzopoTools: BiS Gear & Consumables", and an API token.
 - [ ] Add the token to the GitHub repo as the secret `CF_API_TOKEN`.
 - [ ] Last, since it turns publishing on: add the project's ID as the variable `CURSEFORGE_PROJECT_ID`.
+- [ ] Tag the next beta, the first to go out, and install it from CurseForge to check it.
 
-## Ideas not started
+### 3. Ideas, not started
 
-- Consumable lists for each raid, with cheaper alternatives where a raid allows it, and what it calls for,
-  such as protection potions.
+Gear:
 - BiS markers on the real gear slots of the character sheet.
 - Ranked alternatives, for any spec.
 - Show weapon enchants that have a visual effect on the dressing room model.
+- Lists from other guides, once their authors agree (see Data sources).
+
+Consumables:
+- Lists for each raid, with cheaper alternatives where a raid allows it, and what it calls for,
+  such as protection potions.
+
+Export:
+- Copy the whole character, with race and professions, as text for the site's Addon Import. WowSimsExporter does this already.
+
+Whole addon:
 - Controller support.
