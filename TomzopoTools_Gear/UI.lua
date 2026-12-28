@@ -10,12 +10,14 @@ local EDGE = core.EDGE
 -- the item list's columns in the full window: the width of the names, where the sources start, and from the right,
 -- where they end and where the enchants' text starts and ends
 local NAME_W, SOURCE_X, SOURCE_END, EFFECT_X, EFFECT_END = 185, 235, 166, 122, 36
+local HEAD_H = 42 -- the band with the slot's name on its page
 local SLOT_INSET = 2 -- like ROW_INSET, for the bigger slots
 
 local module = { id = "gear", name = "Gear", icon = "Interface\\Icons\\INV_Chest_Plate16", order = 1, credit = "Gear sets", Init = ns.InitDB, Scan = ns.ScanAll }
 module.saved = {
   ["TomzopoToolsGearDB.custom"] = "lists", ["TomzopoToolsGearCharDB.cosmetic"] = "lists",
   ["TomzopoToolsGearDB.added"] = "lists", ["TomzopoToolsGearCharDB.added"] = "lists",
+  ["TomzopoToolsGearDB.enchants"] = "lists",
   ["TomzopoToolsGearCharDB.seen"] = "collected", ["TomzopoToolsGearCharDB.manual"] = "collected",
   ["TomzopoToolsGearCharDB.enchanted"] = "collected",
 }
@@ -27,6 +29,12 @@ local hidden = {}                          -- slots taken off the model
 local slotButtons = {}
 local redress                              -- an item the model needs has loaded
 local CloseFlyout, OpenFlyout
+
+-- The game's picture of an empty slot.
+local function SlotArt(slot)
+  local ok, _, art = pcall(GetInventorySlotInfo, ns.SLOT_INFO[slot][1])
+  return ok and art or "Interface\\PaperDoll\\UI-Backpack-EmptySlot"
+end
 
 local function CosmeticKey()
   local k = ""
@@ -57,9 +65,20 @@ local function Dress(keep, pSlot, pID)
   end
 end
 
-local function ResetHidden()
+-- What's hidden is saved for the character, whatever list is open. Weapons are for each class, since hunters start with the
+-- ranged one in view and the others with melee.
+local WEAPONS = { [16] = true, [17] = true, [18] = true }
+local function LoadHidden()
   wipe(hidden)
-  if class == "HUNTER" then hidden[16], hidden[17] = true, true else hidden[18] = true end
+  for slot in pairs(TomzopoToolsGearCharDB.hidden) do hidden[slot] = true end
+  local weapons = TomzopoToolsGearCharDB.hiddenWeapons[class] or class == "HUNTER" and { [16] = true, [17] = true } or { [18] = true }
+  for slot in pairs(weapons) do hidden[slot] = true end
+end
+
+local function SaveHidden()
+  local saved, weapons = {}, {}
+  for slot in pairs(hidden) do (WEAPONS[slot] and weapons or saved)[slot] = true end
+  TomzopoToolsGearCharDB.hidden, TomzopoToolsGearCharDB.hiddenWeapons[class] = saved, weapons
 end
 
 local function ToggleOnModel(slot)
@@ -68,6 +87,7 @@ local function ToggleOnModel(slot)
     if slot == 18 then hidden[16], hidden[17] = true, true
     elseif slot == 16 or slot == 17 then hidden[18] = true end
   end
+  SaveHidden()
   Dress(true)
   core.Refresh()
 end
@@ -190,19 +210,24 @@ local function RowEnter(self)
   if e and e.id then ItemTooltip(self, e.id, e.status, "Click for alternatives. Right-click for options.", e.suffix, e.enchant) end
 end
 
-local function EnchantTooltip(owner, e)
+-- The game's own words for what it does say more than the effect for ones like Crusader.
+local function EnchantTooltip(owner, id, enchant, on, hint)
   GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
-  GameTooltip:SetText(e.enchant[2])
-  GameTooltip:AddLine(e.enchant[1], 0.12, 0.9, 0.12, true)
-  if e.enchanted then GameTooltip:AddLine("Your " .. ns.ItemText(e.id) .. " has it", 0.1, 1, 0.1)
-  else GameTooltip:AddLine("Not on your " .. ns.ItemText(e.id) .. " yet", 1, 0.25, 0.25) end
+  GameTooltip:SetText(enchant[2])
+  GameTooltip:AddLine(enchant[1], 0.12, 0.9, 0.12, true)
+  local spell = enchant.spell or select(2, C_Item.GetItemSpell(enchant.item))
+  local text = spell and core.SpellText(spell) or ""
+  if text ~= "" then GameTooltip:AddLine(text, 1, 0.82, 0, true) end
+  if on then GameTooltip:AddLine("Your " .. ns.ItemText(id) .. " has it", 0.1, 1, 0.1)
+  else GameTooltip:AddLine("Not on your " .. ns.ItemText(id) .. " yet", 1, 0.25, 0.25) end
+  if hint then GameTooltip:AddLine(hint, 0.6, 0.6, 0.6) end
   GameTooltip:Show()
 end
 local function EnchantEnter(self)
   local row = self:GetParent()
   if not (row.entry and row.entry.enchant) then return end
   row:Light(true) -- the mouse has left the row for this
-  EnchantTooltip(self, row.entry)
+  EnchantTooltip(self, row.entry.id, row.entry.enchant, row.entry.enchanted)
 end
 
 -- The game's own icon, which is the same for most enchanting spells.
@@ -239,16 +264,19 @@ local function CreateEnchant(row)
   return b
 end
 
-local SHORT_STAT = { ["Spell Power"] = "SP", Stamina = "Sta", Intellect = "Int", Spirit = "Spi", Defense = "Def" }
+local SHORT_STAT = { ["Attack Power"] = "AP", ["Spell Power"] = "SP", Stamina = "Sta", Intellect = "Int", Spirit = "Spi", Defense = "Def" }
 -- An enchant's effect short enough for its column, and the second one if it has two. The tooltip has it in full.
 local function ShortEffect(effect, compact)
   effect = effect:gsub("Critical Strike Chance", "Crit"):gsub("Healing and Spell Damage", "Heal & Damage"):gsub("Resistances?", "Resist")
-    :gsub("Weapon Damage", "Damage"):gsub("^Scope %((.+)%)$", "%1"):gsub(" %(.+%)$", "")
+    :gsub("Weapon Damage", "Damage"):gsub("^Scope %((.+)%)$", "%1"):gsub(" %(.+%)$", ""):gsub("(%a+) Spells", "%1")
+    :gsub(" Increase$", ""):gsub("Elemental Slayer", "Elem. Slayer"):gsub("^Mana Regen (%d+) per 5 sec%.$", "+%1 Mana / 5 sec")
   local first, second = effect:match("^(.+) and (%+.+)$")
+  if not first then first, second = effect:match("^(.-), (%+.+)$") end
   if not first then return effect end
   if not compact then return first, second end
   local function Short(s) return (s:gsub("(%d+%%?) (.+)", function(n, stat) return n .. " " .. (SHORT_STAT[stat] or stat) end)) end
-  return Short(first) .. ", " .. Short(second)
+  local both = Short(first) .. ", " .. Short(second)
+  return #both <= 17 and both or first -- no room for the second
 end
 
 local function FillEnchant(b, e, compact)
@@ -331,10 +359,11 @@ end
 
 ---------------------------------------------------------------- the picker: a slot's options
 -- With the item list in view it takes the list's place, with an arrow back. On the sheet with the dressing room
--- in view there's no list, so it's a menu beside it. It has a section each for the item in use
--- (row.entry), the alternatives (row.alt) and the enchant (row.enchanted), the last two with a button to add one.
+-- in view there's no list, so it's a menu beside it. It has a section for the gear, with the item in
+-- use (row.entry) and under a divider the alternatives (row.alt), and one for the enchant (row.enchanted). Each ends in a button.
+-- The enchant's opens a list of all there are (flyout.choosing), with an arrow back to the slot.
 function CloseFlyout()
-  f.flyout.slot = nil
+  f.flyout.slot, f.flyout.choosing = nil, nil
   f.flyout:Hide()
   f.rowsPane:Show()
 end
@@ -347,7 +376,7 @@ function OpenFlyout(e)
   elseif not e.id and #OptionsFor(e) == 0 then
     return AskForItem(e.slot)
   else
-    p.slot = e.slot
+    p.slot, p.choosing = e.slot, nil
     p.list:SetVerticalScroll(0)
   end
   PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
@@ -367,7 +396,38 @@ local function OpenAddedMenu(self)
   end)
 end
 
+local function ShowEnchants(choosing) -- all there are for the slot, or back to the slot
+  f.flyout.choosing = choosing
+  f.flyout.list:SetVerticalScroll(0)
+  PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
+  core.Refresh()
+end
+
+local function SetEnchant(slot, enchant) -- 0 for none, nil restores the list's
+  ns.SetSlotEnchant(key, set, slot, enchant)
+  core.Refresh()
+end
+
+local function OpenEnchantMenu(self)
+  local e = self.enchanted
+  if not self.selected then return end
+  MenuUtil.CreateContextMenu(self, function(_, root)
+    root:CreateTitle(e.enchant[2])
+    root:CreateButton("Remove enchant", function() SetEnchant(e.slot, 0) end)
+    if e.pickedEnchant then root:CreateButton("Restore original enchant", function() SetEnchant(e.slot, nil) end) end
+  end)
+end
+
+-- The one on the slot's page opens the list of them all, and picking one there replaces it.
+local function EnchantClick(self, button)
+  if button == "RightButton" then return OpenEnchantMenu(self) end
+  if not f.flyout.choosing then return ShowEnchants(true) end
+  if not self.selected then ns.SetSlotEnchant(key, set, self.enchanted.slot, self.enchantID) end
+  ShowEnchants(nil)
+end
+
 local function OptionClick(self, button)
+  if self.enchanted then return EnchantClick(self, button) end
   local e = self.entry
   if not e or ReceiveCursor(self) or core.LinkClicked(self.alt or e.id) then return end
   if button == "RightButton" then
@@ -381,7 +441,10 @@ local function OptionClick(self, button)
 end
 
 local function OptionEnter(self)
-  if self.enchanted then return EnchantTooltip(self, self.enchanted) end
+  if self.enchanted then
+    return EnchantTooltip(self, self.enchanted.id, ns.Enchants[self.enchanted.slot][self.enchantID], self.has,
+      not f.flyout.choosing and "Click to change it. Right-click for options." or self.selected and "In use. Right-click for options." or "Click to use this instead.")
+  end
   local e = self.entry
   if not e then return end
   if not self.alt then return ItemTooltip(self, e.id, e.status, "In use. Right-click for options.", e.suffix, e.enchant) end
@@ -400,6 +463,7 @@ local function CreateOption(parent)
   core.HeadingArt(r.band)
   r.heading = r:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   r.heading:SetPoint("CENTER", 0, 1)
+  core.AddDivider(r)
   r:SetScript("OnClick", OptionClick)
   r:SetScript("OnReceiveDrag", ReceiveCursor)
   r:SetScript("OnEnter", OptionEnter)
@@ -416,31 +480,35 @@ local function AddItem(self)
   if not ReceiveCursor(self) then AskForItem(self.entry.slot) end
 end
 
--- line: { heading }, { enchanted = entry }, { entry, alt, mine = added by the player }, or { add = "item" or "enchant", to = entry }.
+-- line: { heading }, { divider }, { enchanted = entry, id = its enchant or another }, { entry, alt, mine = added by the player }, or { add = "item" or "enchant", to = entry }.
 local function FillOption(r, line)
   local e, alt, enchanted = line.entry, line.alt, line.enchanted
   r.entry, r.alt, r.enchanted, r.mine = e, alt, enchanted, line.mine
-  r.selected, r.still = e ~= nil and not alt, e == nil
-  local plain = line.heading == nil and line.add == nil
+  r.enchantID = line.id
+  r.selected, r.still = e ~= nil and not alt or enchanted ~= nil and line.id == enchanted.enchantID, e == nil and not enchanted
+  local plain = line.heading == nil and line.divider == nil and line.add == nil
   r:EnableMouse(plain)
   r.heading:SetText(line.heading or "")
   r.band:SetShown(line.heading ~= nil)
+  r:ShowDivider(line.divider)
   r.add:SetShown(line.add ~= nil)
   for _, part in ipairs({ r.box, r.icon, r.border, r.mark, r.name, r.source }) do part:SetShown(plain) end
   if line.add then
     r.add.entry = line.to -- for an item dropped on it
     if line.add == "item" then r.add:Setup("Add another item", "Drop an item here, or click to enter its link or ID.", AddItem)
-    else r.add:Setup("Add another enchant", "Not available yet.") end
+    else r.add:Setup(line.to.enchant and "Change enchant" or "Add an enchant", "Choose from every enchant for this slot.", function() ShowEnchants(true) end) end
   end
   if not plain then return r:Show() end
   local status
   if enchanted then
-    status = enchanted.enchanted
-    r.icon:SetTexture(EnchantIcon(enchanted.enchant))
+    local enchant = ns.Enchants[enchanted.slot][line.id]
+    if r.selected then status = enchanted.enchanted else status = ns.HasEnchant(enchanted.id, line.id) end
+    r.has = status
+    r.icon:SetTexture(EnchantIcon(enchant))
     r.border:SetVertexColor(0.5, 0.5, 0.5)
-    r.name:SetText(enchanted.enchant[2])
+    r.name:SetText(enchant[2])
     r.name:SetTextColor(1, 1, 1)
-    r.source:SetText(enchanted.enchant[1])
+    r.source:SetText(enchant[1])
   else
     status = e.status
     if alt then status = ns.GetStatus(alt) end
@@ -458,11 +526,25 @@ local function CreateFlyout()
   p:Hide()
   p:EnableMouse(true)
   p.background = core.MenuBackground(p)
-  p.title = p:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  p.back = core.BackButton(p, function() CloseFlyout(); core.Refresh() end)
+  p.band = core.PageBand(p, HEAD_H)
+  p.icon = p:CreateTexture(nil, "ARTWORK")
+  p.icon:SetSize(28, 28)
+  local border = p:CreateTexture(nil, "OVERLAY")
+  border:SetTexture("Interface\\Common\\WhiteIconFrame")
+  border:SetAllPoints(p.icon)
+  border:SetVertexColor(0.5, 0.5, 0.5)
+  p.title = p:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+  p.title:SetPoint("LEFT", p.icon, "RIGHT", 9, 0)
+  p.back = core.BackButton(p, function()
+    if p.choosing then return ShowEnchants(nil) end
+    CloseFlyout()
+    core.Refresh()
+  end)
+  p.back:SetPoint("TOPLEFT", 10, -7)
+  p.back:SetHeight(30)
   p.close = CreateFrame("Button", nil, p, "UIPanelCloseButtonNoScripts")
   p.close:SetSize(18, 18)
-  p.close:SetPoint("TOPRIGHT", -8, -7)
+  p.close:SetPoint("TOPRIGHT", -8, -13)
   p.close:SetScript("OnClick", function() CloseFlyout(); core.Refresh() end)
   p.list = core.CreateRowList(p, CreateOption, FillOption)
   p.show = core.IconCheck(p, "Interface\\Minimap\\Tracking\\Transmogrifier", "Show on model",
@@ -475,10 +557,11 @@ end
 local function PlaceFlyout(pane, height)
   local p = f.flyout
   for _, part in ipairs(p.background) do part:SetShown(not pane) end
-  p.back:SetShown(pane)
+  local back = pane or p.choosing ~= nil
+  p.back:SetShown(back)
   p.close:SetShown(not pane)
-  p.show:SetPoint("TOPRIGHT", pane and -12 or -30, -6)
-  p.title:SetPoint("TOPLEFT", pane and 40 or 14, -11)
+  p.show:SetPoint("TOPRIGHT", pane and -14 or -30, -11)
+  p.icon:SetPoint("LEFT", p, "TOPLEFT", back and 42 or 12, -HEAD_H / 2 - 1)
   p:SetClampedToScreen(not pane)
   p:SetFrameStrata(pane and f:GetFrameStrata() or "DIALOG")
   p:SetFrameLevel(f.list:GetFrameLevel() + 10)
@@ -491,37 +574,58 @@ local function PlaceFlyout(pane, height)
   else p:SetPoint("BOTTOMLEFT", f.left, "BOTTOMRIGHT", x, 4) end
 end
 
+-- What's on a slot's page, and on the one with every enchant for it.
+local function SlotLines(e, common, rest)
+  local lines = {}
+  local options, mine = OptionsFor(e)
+  lines[1] = { heading = "Gear" }
+  if e.id then
+    lines[2] = { entry = e }
+    if #options > 0 then lines[3] = { divider = e.cosmetic and "Other choices" or "Alternatives", slim = true } end
+  end
+  local add = { add = "item", to = e }
+  if e.cosmetic then lines[#lines + 1] = add end -- above the many shirts and tabards
+  for _, id in ipairs(options) do lines[#lines + 1] = { entry = e, alt = id, mine = mine[id] } end
+  if not e.cosmetic then lines[#lines + 1] = add end
+  if e.enchant or #common + #rest > 0 then
+    lines[#lines + 1] = { heading = "Enchants" }
+    if e.enchant then lines[#lines + 1] = { enchanted = e, id = e.enchantID } end
+    lines[#lines + 1] = { add = "enchant", to = e }
+  end
+  return lines
+end
+
+local function EnchantLines(e, common, rest)
+  local lines = {}
+  local function Section(heading, ids)
+    if #ids == 0 then return end
+    lines[#lines + 1] = { heading = heading }
+    for _, id in ipairs(ids) do lines[#lines + 1] = { enchanted = e, id = id } end
+  end
+  Section("Used in this spec's lists", common)
+  Section(#common > 0 and "All others" or "All enchants", rest)
+  return lines
+end
+
 local function DrawFlyout()
   local p = f.flyout
   local e
   for _, entry in ipairs(entries) do if entry.slot == p.slot then e = entry end end
   if not e then return CloseFlyout() end
   local pane = f.list:IsShown()
-  local lines = {}
-  if e.id then
-    lines[1] = { heading = "In use" }
-    lines[2] = { entry = e }
-  end
-  lines[#lines + 1] = { heading = e.cosmetic and "Other choices" or "Alternatives" }
-  local add = { add = "item", to = e }
-  if e.cosmetic then lines[#lines + 1] = add end -- above the many shirts and tabards
-  local options, mine = OptionsFor(e)
-  for _, id in ipairs(options) do lines[#lines + 1] = { entry = e, alt = id, mine = mine[id] } end
-  if not e.cosmetic then lines[#lines + 1] = add end
-  if ns.Enchants[e.slot] then
-    lines[#lines + 1] = { heading = "Enchant" }
-    if e.enchant then lines[#lines + 1] = { enchanted = e } end
-    lines[#lines + 1] = { add = "enchant", to = e }
-  end
-  p.title:SetText(ns.SLOT_INFO[e.slot][2])
+  local common, rest = ns.AllEnchants(class, spec, e)
+  if #common + #rest == 0 then p.choosing = nil end -- the slot was emptied, or another list has something else in it
+  local lines = p.choosing and EnchantLines(e, common, rest) or SlotLines(e, common, rest)
+  p.icon:SetTexture(SlotArt(e.slot))
+  p.title:SetText(ns.SLOT_INFO[e.slot][2] .. (p.choosing and ": enchants" or ""))
   p.show.box:SetChecked(not hidden[e.slot])
   p.reset.text:SetText(e.cosmetic and "Use what I'm wearing" or "Restore original item")
-  p.show:SetShown(e.id ~= nil and ns.HasLook(e.id) and f.left:IsShown())
-  p.back:SetPoint("RIGHT", p.show:IsShown() and -64 or -10, 0)
-  p.reset:SetShown(e.custom and (e.cosmetic or set.items[e.slot] ~= nil) and true or false)
+  p.show:SetShown(not p.choosing and e.id ~= nil and ns.HasLook(e.id) and f.left:IsShown())
+  p.back:SetPoint("RIGHT", p.show:IsShown() and -64 or pane and -10 or -30, 0) -- clear of the button or the cross
+  p.reset:SetShown(not p.choosing and e.custom and (e.cosmetic or set.items[e.slot] ~= nil) and true or false)
 
-  local side, top, foot = pane and 12 or 8, 34, p.reset:IsShown() and 34 or 12
-  local want = #lines * PICK_H
+  local side, top, foot = pane and 12 or 8, HEAD_H + 8, p.reset:IsShown() and 34 or 12
+  local want = p.list:LinesHeight(lines)
   local room = pane and f.list:GetHeight() - top - foot or PICK_ROWS * PICK_H
   local rows = math.max(1, math.min(want, room))
   p.list:SetPoint("TOPLEFT", side, -top)
@@ -530,6 +634,7 @@ local function DrawFlyout()
   p.reset:SetPoint("BOTTOMLEFT", side, 10)
   p.reset:SetPoint("RIGHT", -side, 0)
   PlaceFlyout(pane, top + rows + foot)
+  p.band:Fit(pane and f.list:GetWidth() or PICK_W)
   f.rowsPane:SetShown(not pane)
   p.list:SetLines(lines)
   p:Show()
@@ -560,8 +665,7 @@ local function CreateSlot(parent, slot)
   b:SetSize(38, 38)
   b.empty = b:CreateTexture(nil, "BACKGROUND")
   b.empty:SetAllPoints()
-  local ok, _, tex = pcall(GetInventorySlotInfo, ns.SLOT_INFO[slot][1])
-  b.empty:SetTexture(ok and tex or "Interface\\PaperDoll\\UI-Backpack-EmptySlot")
+  b.empty:SetTexture(SlotArt(slot))
   b.icon = b:CreateTexture(nil, "ARTWORK")
   b.icon:SetPoint("TOPLEFT", SLOT_INSET, -SLOT_INSET)
   b.icon:SetPoint("BOTTOMRIGHT", -SLOT_INSET, SLOT_INSET)
@@ -660,7 +764,7 @@ local function UseList(i, keep)
   key = ns.SetKey(class, spec, version, set)
   TomzopoToolsGearCharDB.list[core.PlaceKey()] = listed.name
   if not keep then
-    ResetHidden()
+    LoadHidden()
     CloseFlyout()
   end
   entries = ns.BuildEntries(key, set)

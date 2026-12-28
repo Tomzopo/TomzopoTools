@@ -408,22 +408,87 @@ impl Builder {
     }
 }
 
-/// An enchant's effect, always written "+7 Agility", its name, and the item or spell that puts it on.
-/// One ID can be several enchants, told apart by the type of item they go on.
-fn enchant_info(db: &Value, effects: &Value, enchant: i64, slot: i64) -> Result<String> {
-    let kind = item_type(slot).with_context(|| format!("no type of item for slot {slot}"))?;
-    let fits = |e: &&Value| e["effectId"] == enchant && (e["type"] == kind || list(e, "extraTypes").iter().any(|t| *t == kind));
-    let quality = |e: &Value| e["quality"].as_i64().unwrap_or(0);
-    // the first of the best ones
-    let row = list(db, "enchants").iter().filter(fits).reduce(|best, e| if quality(e) > quality(best) { e } else { best });
-    let row = row.with_context(|| format!("no enchant {enchant} for slot {slot}"))?;
-    let effect = text(effects, &enchant.to_string())?;
-    let effect = if effect.starts_with('+') { effect.into() } else { re(r"([A-Z][A-Za-z ]*?) (\+\d+%?)").replace_all(effect, "$2 $1") };
-    let by = match id(row, "itemId") {
-        Some(item) => format!("item = {item}"),
-        None => format!("spell = {}", row["applySpellIds"][0].as_i64().with_context(|| format!("nothing puts on enchant {enchant}"))?),
+/// WowSims' phase. What it isn't sure is in Forever, such as enchants from Classic's later raids, has a higher one, "Unknown".
+fn current_phase(repo: &Path) -> Result<i64> {
+    let file = read(repo.join("ui/sim/constants/other.ts"))?;
+    Ok(re(r"CURRENT_PHASE = Phase\.Phase(\d+)").captures(&file).context("no current phase")?[1].parse()?)
+}
+
+/// What an enchant needs, if it doesn't go on everything its slot takes. None: it never goes there.
+fn goes_on(row: &Value, slot: i64) -> Option<Option<&'static str>> {
+    let name = row["name"].as_str().unwrap_or_default();
+    if name.contains("Fishing Line") {
+        return None; // for fishing poles
+    }
+    match (row["enchantType"].as_i64().unwrap_or(0), slot) {
+        (0, 16) if name.contains("2H Weapon") => Some(Some("2H")),
+        (1, 16) => Some(Some("2H")),
+        (2, 17) => Some(Some("Shield")),
+        (5, 17) => Some(Some("Off-hand")),
+        (0, _) => Some(None),
+        _ => None,
+    }
+}
+
+/// An effect always written "+7 Agility".
+fn effect_text(effect: &str) -> String {
+    let effect = match effect {
+        "Counterweight +3% Attack Speed" => "+3% Attack Speed",
+        "Weapon Chain -Immune Disarm" => "Immune to Disarm",
+        _ => effect.trim_start_matches("Enchant: "),
     };
-    Ok(format!("{{ {}, {}, {by} }}", q(&effect), q(text(row, "name")?)))
+    if effect.starts_with('+') { effect.into() } else { re(r"([A-Z][A-Za-z ]*?) (\+\d+%?)").replace_all(effect, "$2 $1").into() }
+}
+
+/// Every enchant for a slot up to a phase, and the ones the lists use whatever their phase: its effect, its name, the item or
+/// spell that puts it on, and what it needs. One ID can be several enchants, told apart by the type of item they go on.
+fn slot_enchants(db: &Value, effects: &Value, slot: i64, phase: i64, used: &BTreeSet<i64>) -> Result<Vec<String>> {
+    let kind = item_type(slot).with_context(|| format!("no type of item for slot {slot}"))?;
+    // one for any weapon before one for two-handers only, then the best, then the first
+    let rank = |e: &Value| (goes_on(e, slot) == Some(None), e["quality"].as_i64().unwrap_or(0));
+    let mut best: BTreeMap<i64, &Value> = BTreeMap::new();
+    for row in list(db, "enchants") {
+        let enchant = int(row, "effectId")?;
+        let fits = row["type"] == kind || list(row, "extraTypes").iter().any(|t| *t == kind);
+        let out = row["phase"].as_i64().unwrap_or(1) <= phase || used.contains(&enchant);
+        if fits && out && goes_on(row, slot).is_some() && best.get(&enchant).is_none_or(|b| rank(row) > rank(b)) {
+            best.insert(enchant, row);
+        }
+    }
+    if let Some(missing) = used.iter().find(|e| !best.contains_key(e)) {
+        bail!("no enchant {missing} for slot {slot}");
+    }
+    let lua = |(enchant, row): (&i64, &&Value)| {
+        let mut by = match id(row, "itemId") {
+            Some(item) => format!("item = {item}"),
+            None => format!("spell = {}", row["applySpellIds"][0].as_i64().with_context(|| format!("nothing puts on enchant {enchant}"))?),
+        };
+        if let Some(on) = goes_on(row, slot).flatten() {
+            by += &format!(", on = {}", q(on));
+        }
+        if let Some(class) = row["classAllowlist"][0].as_i64() {
+            by += &format!(", class = {}", q(class_name(class).with_context(|| format!("unknown class {class}"))?));
+        }
+        let effect = effect_text(text(effects, &enchant.to_string())?);
+        Ok(format!("[{enchant}] = {{ {}, {}, {by} }}", q(&effect), q(text(row, "name")?)))
+    };
+    best.iter().map(lua).collect()
+}
+
+/// WowSims' and the game's number for a class
+fn class_name(id: i64) -> Option<&'static str> {
+    Some(match id {
+        1 => "WARRIOR",
+        2 => "PALADIN",
+        3 => "HUNTER",
+        4 => "ROGUE",
+        5 => "PRIEST",
+        7 => "SHAMAN",
+        8 => "MAGE",
+        9 => "WARLOCK",
+        11 => "DRUID",
+        _ => return None,
+    })
 }
 
 /// What was checked out: its commit and date.
@@ -511,11 +576,25 @@ pub fn run(repo: &Path, out: &Path) -> Result<()> {
         gear.push(format!("  [{i}] = {{ {}, {}, {} }},", q(name), item["quality"].as_i64().unwrap_or(1), q(&source)));
     }
     let effects = read_json(repo.join("assets/enchants/descriptions.json"))?;
-    gear.extend(["}", "-- [slotID] = { [enchantID] = { effect, name, item or spell that puts it on } }", "ns.Enchants = {"].map(String::from));
-    for (&slot, enchants) in &b.enchants {
-        let enchants = enchants.iter().map(|&e| Ok(format!("[{e}] = {}", enchant_info(&db, &effects, e, slot)?)));
-        gear.push(format!("  [{slot}] = {{ {} }},", enchants.collect::<Result<Vec<_>>>()?.join(", ")));
+    let phase = current_phase(repo)?;
+    gear.extend(
+        [
+            "}",
+            "-- [slotID] = { [enchantID] = { effect, name, item or spell that puts it on, on = what it needs, class = the only one it's for } }",
+            "ns.Enchants = {",
+        ]
+        .map(String::from),
+    );
+    for (_, slot) in SLOTS {
+        if item_type(slot).is_none() {
+            continue;
+        }
+        let used = b.enchants.remove(&slot).unwrap_or_default();
+        gear.push(format!("  [{slot}] = {{"));
+        gear.extend(slot_enchants(&db, &effects, slot, phase, &used)?.into_iter().map(|e| format!("    {e},")));
+        gear.push("  },".into());
     }
+    ensure!(b.enchants.is_empty(), "enchants on slots that take none: {:?}", b.enchants);
 
     // Anything called a shirt or tabard; the addon asks the game which slot each really fits.
     let left = read_json(repo.join("assets/database/leftover_db.json"))?;
@@ -565,6 +644,27 @@ pub fn run(repo: &Path, out: &Path) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn enchants_by_slot() -> Result<()> {
+        let row = |id: i64, name: &str, kind: i64, on: i64, phase: i64| {
+            serde_json::json!({ "effectId": id, "name": name, "type": 13, "enchantType": on, "phase": phase, "quality": kind, "applySpellIds": [id * 10] })
+        };
+        let db = serde_json::json!({ "enchants": [
+            row(1, "2H Weapon - Same", 3, 1, 1), row(1, "Weapon - Same", 1, 0, 1), row(2, "Shield - Block", 1, 2, 1), row(3, "Weapon - Later", 1, 0, 2),
+            row(4, "2H Weapon - Big", 1, 1, 1), row(5, "Eternium Fishing Line", 1, 0, 1),
+        ] });
+        let effects = serde_json::json!({ "1": "Strength +5", "2": "Blocking +2%", "3": "Later", "4": "+9 Strength", "5": "Line" });
+        let get = |slot, phase, used: &[i64]| slot_enchants(&db, &effects, slot, phase, &used.iter().copied().collect());
+        let same = r#"[1] = { "+5 Strength", "Weapon - Same", spell = 10 }"#;
+        let later = r#"[3] = { "Later", "Weapon - Later", spell = 30 }"#;
+        let big = r#"[4] = { "+9 Strength", "2H Weapon - Big", spell = 40, on = "2H" }"#;
+        assert_eq!(get(16, 1, &[])?, [same, big]);
+        assert_eq!(get(16, 1, &[3])?, [same, later, big]);
+        assert_eq!(get(17, 2, &[])?, [same, r#"[2] = { "+2% Blocking", "Shield - Block", spell = 20, on = "Shield" }"#, later]);
+        assert!(get(17, 1, &[4]).is_err());
+        Ok(())
+    }
 
     /// No list in the data is from a guide now, so what they can carry is checked on a made-up one.
     #[test]
