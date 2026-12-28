@@ -15,6 +15,7 @@ local SLOT_INSET = 2 -- like ROW_INSET, for the bigger slots
 local module = { id = "gear", name = "Gear", icon = "Interface\\Icons\\INV_Chest_Plate16", order = 1, credit = "Gear sets", Init = ns.InitDB, Scan = ns.ScanAll }
 module.saved = {
   ["TomzopoToolsGearDB.custom"] = "lists", ["TomzopoToolsGearCharDB.cosmetic"] = "lists",
+  ["TomzopoToolsGearDB.added"] = "lists", ["TomzopoToolsGearCharDB.added"] = "lists",
   ["TomzopoToolsGearCharDB.seen"] = "collected", ["TomzopoToolsGearCharDB.manual"] = "collected",
   ["TomzopoToolsGearCharDB.enchanted"] = "collected",
 }
@@ -81,6 +82,7 @@ end
 local function AssignItem(slot, id)
   if not id or not C_Item.GetItemInfoInstant(id) then return core.Print("I don't recognise that item.") end
   if not ns.FitsSlot(id, slot) then return core.Print("That item doesn't go in the " .. ns.SLOT_INFO[slot][2]:lower() .. " slot.") end
+  ns.AddItem(key, slot, id)
   SetSlot(slot, id)
 end
 
@@ -117,7 +119,7 @@ if HandleModifiedItemClick then hooksecurefunc("HandleModifiedItemClick", OnLink
 
 local function OptionsFor(e)
   if e.cosmetic then return ns.GetCosmeticOptions(e.slot, e.id) end
-  return ns.GetAlternatives(spec, set, e.slot, e.id)
+  return ns.GetAlternatives(spec, set, e.slot, e.id, key)
 end
 
 local function OpenMenu(owner, e)
@@ -357,11 +359,19 @@ local function Pick(slot, id)
   SetSlot(slot, id)
 end
 
+local function OpenAddedMenu(self)
+  local slot, id = self.entry.slot, self.alt
+  MenuUtil.CreateContextMenu(self, function(_, root)
+    root:CreateTitle((ns.ItemText(id)))
+    root:CreateButton("Remove from alternatives", function() ns.RemoveItem(key, slot, id); core.Refresh() end)
+  end)
+end
+
 local function OptionClick(self, button)
   local e = self.entry
   if not e or ReceiveCursor(self) or core.LinkClicked(self.alt or e.id) then return end
   if button == "RightButton" then
-    if not self.alt then OpenMenu(self, e) end
+    if not self.alt then OpenMenu(self, e) elseif self.mine then OpenAddedMenu(self) end
   elseif self.alt then
     Pick(e.slot, self.alt)
   else -- already in use
@@ -375,7 +385,7 @@ local function OptionEnter(self)
   local e = self.entry
   if not e then return end
   if not self.alt then return ItemTooltip(self, e.id, e.status, "In use. Right-click for options.", e.suffix, e.enchant) end
-  ItemTooltip(self, self.alt, ns.GetStatus(self.alt), "Click to use this instead.")
+  ItemTooltip(self, self.alt, ns.GetStatus(self.alt), "Click to use this instead." .. (self.mine and " Right-click to remove it." or ""))
   if f.left:IsShown() and ns.HasLook(self.alt) then Dress(true, e.slot, self.alt); self.previewing = true end
 end
 
@@ -406,10 +416,10 @@ local function AddItem(self)
   if not ReceiveCursor(self) then AskForItem(self.entry.slot) end
 end
 
--- line: { heading }, { enchanted = entry }, { entry, alt }, or { add = "item" or "enchant", to = entry }.
+-- line: { heading }, { enchanted = entry }, { entry, alt, mine = added by the player }, or { add = "item" or "enchant", to = entry }.
 local function FillOption(r, line)
   local e, alt, enchanted = line.entry, line.alt, line.enchanted
-  r.entry, r.alt, r.enchanted = e, alt, enchanted
+  r.entry, r.alt, r.enchanted, r.mine = e, alt, enchanted, line.mine
   r.selected, r.still = e ~= nil and not alt, e == nil
   local plain = line.heading == nil and line.add == nil
   r:EnableMouse(plain)
@@ -435,7 +445,7 @@ local function FillOption(r, line)
     status = e.status
     if alt then status = ns.GetStatus(alt) end
     FillItem(r, alt or e.id, not alt and e.suffix or nil,
-      e.cosmetic and (status and "Collected" or "Not collected") or not alt and e.custom and "Added by you" or "Source unknown")
+      e.cosmetic and (status and "Collected" or "Not collected") or (line.mine or not alt and e.custom) and "Added by you" or "Source unknown")
   end
   r:Light(r:IsMouseOver() or false)
   r.icon:SetDesaturated(not status)
@@ -495,7 +505,8 @@ local function DrawFlyout()
   lines[#lines + 1] = { heading = e.cosmetic and "Other choices" or "Alternatives" }
   local add = { add = "item", to = e }
   if e.cosmetic then lines[#lines + 1] = add end -- above the many shirts and tabards
-  for _, id in ipairs(OptionsFor(e)) do lines[#lines + 1] = { entry = e, alt = id } end
+  local options, mine = OptionsFor(e)
+  for _, id in ipairs(options) do lines[#lines + 1] = { entry = e, alt = id, mine = mine[id] } end
   if not e.cosmetic then lines[#lines + 1] = add end
   if ns.Enchants[e.slot] then
     lines[#lines + 1] = { heading = "Enchant" }

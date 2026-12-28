@@ -86,6 +86,8 @@ Four addons in one repo and one download. The modules need the core and never ea
   adds the gear.
 - Addons can't open a browser or use the clipboard (`LaunchURL` is restricted), so links are
   shown in a box to copy.
+- Items the player adds to a slot are kept in `TomzopoToolsGearDB.added`, by the same names (shirts and tabards in
+  `TomzopoToolsGearCharDB.added`), apart from the one in use in `custom`. They stay among the alternatives until removed by right-click.
 - Shirt and tabard (slots 4 and 19) are per character, shared by all lists, shown only in
   the dressing room, and never counted in the progress. Gear's settings page turns them off as a whole;
   the window has no checkbox for it, since right-clicking a slot hides one on the model.
