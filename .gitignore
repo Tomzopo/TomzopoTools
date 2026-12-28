@@ -1,7 +1,6 @@
-.venv/
+tools/target/
 .cache/
 dist/
-__pycache__/
 .DS_Store
 .claude/worktrees/
 TomzopoTools/DevInfo.lua

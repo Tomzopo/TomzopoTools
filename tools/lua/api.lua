@@ -1,0 +1,56 @@
+banked, frames, owned, tried, timers, menus = {}, {}, {}, {}, {}, {}
+local mt = {}
+function new(kind,name) local o = setmetatable({__s={},__kind=kind,__shown=true}, mt); frames[#frames+1]=o; if name then _G[name]=o end; return o end
+local M = {
+ SetScript=function(s,k,v) s.__s[k]=v end, Show=function(s) local w=s.__shown; s.__shown=true; if not w and s.__s.OnShow then s.__s.OnShow(s) end end,
+ Hide=function(s) local w=s.__shown; s.__shown=false; if w and s.__s.OnHide then s.__s.OnHide(s) end end, IsShown=function(s) return s.__shown end, SetShown=function(s,v) assert(type(v)=="boolean","SetShown needs boolean"); s.__shown=v end,
+ SetText=function(s,t) s.__text=t end, GetText=function(s) return s.__text end, CreateTexture=function() return new("t") end, CreateFontString=function() return new("fs") end,
+ SetColorTexture=function(s,...) s.__col=table.concat({...},",") end,
+ SetTitle=function(s,t) s.__title=t end,
+ SetID=function(s,i) s.__id=i end, GetID=function(s) return s.__id end, GetChecked=function(s) return s.__checked end, SetTexture=function(s,t) s.__tex=t end,
+ Undress=function() tried={} end, TryOn=function(s,l,h) tried[#tried+1]=l end, SetupMenu=function(s,g) s.__gen=g end, OverrideText=function(s,t) s.__text=t end,
+ RegisterEvent=function(s,e) s.__ev=s.__ev or {}; s.__ev[e]=true end, SetValue=function(s,v) s.__v=v end,
+}
+local noop=function() end
+M.SetEnabled=function(s,v) assert(type(v)=='boolean'); s.__en=v end; M.SetHeight=function(s,h) s.__h=h end; M.SetWidth=function(s,w) s.__w=w end; M.SetVerticalScroll=function(s,v) s.__v=v end; M.GetVerticalScroll=function(s) return s.__v or 0 end; M.SetScale=function(s,v) assert(v>0); s.__scale=v end; M.GetScale=function(s) return s.__scale or 1 end; M.GetName=noop; M.GetChildren=function(s) return unpack(s.__children or {}) end
+M.HookScript=function(s,k,fn) local old=s.__s[k]; s.__s[k]=function(...) if old then old(...) end; fn(...) end end
+M.GetHeight=function(s) return s.__h or 424 end; M.GetEffectiveScale=function() return 1 end
+M.SetSize=function(s,w,h) s.__w,s.__h=w,h end; M.IsVisible=M.IsShown
+M.GetRight=function(s) return s.__r or 500 end; M.GetLeft=function(s) return s.__l or 0 end
+M.SetPoint=function(s,...) s.__pt={...} end; M.GetPoint=function() return "CENTER",nil,"CENTER",1,2 end
+M.GetFrameLevel=function() return 1 end; M.GetWidth=function(s) return s.__w or 40 end
+M.SetChecked=function(s,v) s.__checked=v end
+M.SetCustomOnMouseUpHandler=function(s,fn) s.__up=fn end
+mt.__index=function(s,k) if M[k] then return M[k] end; if type(k)=="string" and k:match("^%u%l+%u") then return noop end end
+function CreateFrame(k,n,p,t) local o=new(k,n); o.__parent=p; if t=='LargeSideTabButtonTemplate' then o.Icon=new('t'); o.__l,o.__r=500,540 end; if t=='PortraitFrameTemplate' then o.CloseButton=new('b') end; return o end
+UIParent=new("f"); Minimap=new("f"); Minimap.__w,Minimap.__h=190,190; Minimap.GetCenter=function() return 1000,800 end; GetCursorPosition=function() return unpack(mouse) end
+GameTooltip=setmetatable({},{__index=function() return noop end})
+wipe=function(t) for k in pairs(t) do t[k]=nil end end; tinsert=table.insert; UISpecialFrames={}; StaticPopupDialogs={}; SlashCmdList={}; SOUNDKIT={}
+-- the game's windows, by the place it gives them
+panels,UIPanelWindows={},{}; GetUIPanel=function(k) return panels[k] end; ShowUIPanel=noop; UIParent.__r=1920
+hooksecurefunc=function(name,fn) local old=_G[name]; _G[name]=function(...) old(...); fn(...) end end
+PlaySound=noop; HandleModifiedItemClick=noop; IsModifiedClick=function() return false end
+GetCursorInfo=function() if cursor then return "item",cursor end end; ClearCursor=function() cursor=nil end
+GetInventorySlotInfo=function(n) return 1,"tex" end; UnitClass=function() return "Druid","DRUID" end; UnitRace=function() return "Troll","Troll",8 end
+local function lists(fn) local i=0; TomzopoToolsFrame.lists.__gen(nil,{CreateRadio=function(_,name,isSel,pick) i=i+1; fn(i,name,isSel,pick) end}); return i end
+function numLists() return lists(noop) end
+function curList() local hit; lists(function(i,_,isSel) if isSel() then assert(not hit,"two lists selected"); hit=i end end); return hit end
+function pickList(n) local done; lists(function(i,name,isSel,pick) if i==n then pick(); assert(isSel() and TomzopoToolsFrame.lists.__text==name); done=true end end); assert(done) end
+StaticPopup_Show=function(n,t,_,data) popup=data; popupTitle=t end; StaticPopup_Hide=function() popup=nil end; wornLinks={}; GetInventoryItemLink=function(_,s) return wornLinks[s] end; StaticPopup_Visible=noop
+addonVersion='v0.0.0'; C_AddOns={GetAddOnMetadata=function(name,field) assert(name=='TomzopoTools' and field=='Version'); return addonVersion end}
+C_Spell={GetSpellTexture=function(i) return 'spell'..i end}
+C_Timer={After=function(_,fn) timers[#timers+1]=fn end}
+equip={}
+faction='Horde'; UnitFactionGroup=function() return faction end
+worn={}; GetInventoryItemID=function(_,s) return worn[s] end
+C_Item={GetItemCount=function(i,all) return (owned[i] or 0)+(all and banked[i] or 0) end, IsEquippedItem=function() return false end, GetItemInfo=noop,
+ GetItemInfoInstant=function(i) return i,"","",equip[i] or "INVTYPE_HEAD" end, IsItemDataCachedByID=function() return false end, RequestLoadItemDataByID=noop, GetItemIconByID=function(i) return i end}
+MenuUtil={CreateContextMenu=function(_,g) menu={}; g(nil,{CreateTitle=noop,CreateRadio=function(_,t,_,fn) menu[t]=fn end,CreateButton=function(_,t,fn) menu[t]=fn or true; return {CreateButton=function(_,t2,fn2) menu.alts=menu.alts or {}; menu.alts[#menu.alts+1]={t2,fn2} end} end}) end}
+-- the game's options: like the real ones, a setting reads and writes the addon's own table
+options,optionsPage={},nil; InCombatLockdown=function() return combat end; CreateSettingsListSectionHeaderInitializer=function(t) return t end
+Settings={VarType={Boolean="boolean"},RegisterVerticalLayoutCategory=function(n) return {GetID=function() return n end},{AddInitializer=function(_,i) assert(i) end} end,
+ RegisterAddOnSetting=function(_,var,key,db,kind,name,default) assert(type(db)=="table" and type(db[key])==kind and type(default)==kind and not options[var]); options[var]={db=db,key=key}; return options[var] end,
+ SetOnValueChangedCallback=function(var,fn) options[var].changed=fn end, CreateCheckbox=function(_,s,tip) assert(tip); s.row=true end,
+ RegisterAddOnCategory=function(c) options.registered=c:GetID() end, OpenToCategory=function(id) optionsPage=id end}
+function setOption(key,v) local s=options["TomzopoTools_"..key]; assert(s.row); s.db[s.key]=v; s.changed(nil,s,v) end
+function flush() local t=timers; timers={}; for _,fn in ipairs(t) do fn() end end
