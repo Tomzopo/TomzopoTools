@@ -19,12 +19,24 @@ end
 
 function ns.InitDB()
   TomzopoToolsConsumablesDB = TomzopoToolsConsumablesDB or {}
+  if TomzopoToolsConsumablesDB.compactConsumes == nil then TomzopoToolsConsumablesDB.compactConsumes = true end
   TomzopoToolsConsumablesDB.picks = TomzopoToolsConsumablesDB.picks or {}
   TomzopoToolsConsumablesCharDB = TomzopoToolsConsumablesCharDB or {}
   TomzopoToolsConsumablesCharDB.wants = TomzopoToolsConsumablesCharDB.wants or {}
 end
 
 function ns.ItemText(id) return core.ItemName(id, ns.Consumables[id][1]) end
+function ns.ItemSource(id) return ns.Consumables[id][2] end
+
+-- What it does, in the game's own words, or nil until those have loaded. Food starts with how much it heals, which
+-- is left out where the game is in English.
+function ns.ItemEffect(id)
+  local _, spell = C_Item.GetItemSpell(id)
+  local text = spell and core.SpellText(spell) or ""
+  if text == "" then return end
+  text = text:gsub("%s*[\r\n]+%s*", " "):gsub("^Restores .-Must remain seated[^.]*%. ", ""):gsub("^If you spend .-well fed and ", "")
+  return text:sub(1, 1):upper() .. text:sub(2)
+end
 
 -- Picks and wanted amounts are saved for each version of a spec, whichever of its lists is chosen.
 function ns.ConsumeKey(class, spec, version) return table.concat({ class, spec.name, version.name }, "/") end
@@ -121,4 +133,31 @@ function ns.BuildConsumes(key, version)
     if e.id then e.covered, e.nothing = ns.Overlap(entries, e.slot, e.id) end
   end
   return entries, ready, bank, total
+end
+
+-- What's still missing for the picks, an item once however many slots use it: what to get, by where it comes from, and
+-- what to take from the bank. Both are lists of { entry = the first slot with it, id, n }.
+function ns.ShoppingList(entries)
+  local last, order = {}, {}
+  for _, e in ipairs(entries) do
+    if e.id then
+      if not last[e.id] then order[#order + 1] = { entry = e, id = e.id } end
+      last[e.id] = e -- its needed counts the slots before it too
+    end
+  end
+  local get, fetch = {}, {}
+  for i, item in ipairs(order) do
+    local e = last[item.id]
+    local short = e.needed - e.bags
+    local banked = math.min(math.max(short, 0), e.bank)
+    if short > banked then get[#get + 1] = { entry = item.entry, id = item.id, n = short - banked, order = i } end
+    if banked > 0 then fetch[#fetch + 1] = { entry = item.entry, id = item.id, n = banked } end
+  end
+  table.sort(get, function(a, b)
+    local from, other = ns.ItemSource(a.id), ns.ItemSource(b.id)
+    if from == other then return a.order < b.order end
+    if from == "" or other == "" then return other == "" end -- unknown ones last
+    return from < other
+  end)
+  return get, fetch
 end

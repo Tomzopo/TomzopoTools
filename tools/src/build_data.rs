@@ -217,13 +217,70 @@ fn by_id(db: &Value, key: &str) -> Result<Names> {
     list(db, key).iter().map(|v| Ok((int(v, "id")?, text(v, "name")?.to_string()))).collect()
 }
 
+/// The names of who and where items come from.
+pub struct Places {
+    npcs: Names,
+    zones: Names,
+    factions: Names,
+}
+
+impl Places {
+    pub fn new(db: &Value) -> Result<Self> {
+        Ok(Self { npcs: by_id(db, "npcs")?, zones: by_id(db, "zones")?, factions: by_id(db, "factions")? })
+    }
+
+    /// Adds the names it doesn't have yet. Some there have none.
+    pub fn add(&mut self, db: &Value) -> Result<()> {
+        for (names, key) in [(&mut self.npcs, "npcs"), (&mut self.zones, "zones"), (&mut self.factions, "factions")] {
+            for v in list(db, key) {
+                if let Some(name) = v["name"].as_str().filter(|n| !n.is_empty()) {
+                    names.entry(int(v, "id")?).or_insert(name.into());
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Where an item comes from: the first two places, and how many more there are.
+    pub fn source(&self, item: &Value) -> String {
+        let name = |names: &Names, v: &Value| v.as_i64().and_then(|i| names.get(&i)).filter(|n| !n.is_empty()).cloned();
+        let own = |v: &Value| v.as_str().filter(|n| !n.is_empty()).map(String::from);
+        let mut parts: Vec<String> = vec![];
+        for s in list(item, "sources") {
+            let part = if let Some(d) = s.get("drop") {
+                let who = name(&self.npcs, &d["npcId"]).or(own(&d["otherName"]));
+                let at = join(who.into_iter().chain(name(&self.zones, &d["zoneId"])), ", ");
+                if at.is_empty() { "Drop".into() } else { at }
+            } else if let Some(c) = s.get("crafted") {
+                format!("Crafted: {}", c["profession"].as_i64().and_then(profession).unwrap_or("profession"))
+            } else if let Some(quest) = s.get("quest") {
+                format!("Quest: {}", quest["name"].as_str().unwrap_or("unknown"))
+            } else if let Some(v) = s.get("soldBy") {
+                let who = own(&v["npcName"]).or(name(&self.npcs, &v["npcId"]));
+                format!("Vendor: {}", join(who.into_iter().chain(name(&self.zones, &v["zoneId"])), ", "))
+            } else if let Some(r) = s.get("rep") {
+                let who = name(&self.factions, &r["repFactionId"]).unwrap_or("Reputation".into());
+                format!("{who} ({})", reputation(r["repLevel"].as_i64().unwrap_or(0)))
+            } else if s.get("pvp").is_some() {
+                "PvP reward".into()
+            } else {
+                continue;
+            };
+            if !parts.contains(&part) {
+                parts.push(part);
+            }
+        }
+        let more = if parts.len() > 2 { format!(" (+{} more)", parts.len() - 2) } else { String::new() };
+        parts.truncate(2);
+        parts.join("; ") + &more
+    }
+}
+
 struct Builder {
     specs: PathBuf,
     names: Value,
     items: HashMap<i64, Value>,
-    npcs: Names,
-    zones: Names,
-    factions: Names,
+    places: Places,
     suffixes: Names,
     /// { slot: the enchants the lists use }
     enchants: BTreeMap<i64, BTreeSet<i64>>,
@@ -241,9 +298,7 @@ impl Builder {
             specs: repo.join("ui/specs"),
             names,
             items: list(db, "items").iter().map(|i| Ok((int(i, "id")?, i.clone()))).collect::<Result<_>>()?,
-            npcs: by_id(db, "npcs")?,
-            zones: by_id(db, "zones")?,
-            factions: by_id(db, "factions")?,
+            places: Places::new(db)?,
             suffixes: by_id(db, "randomSuffixes")?,
             enchants: BTreeMap::new(),
             used: BTreeSet::new(),
@@ -284,40 +339,6 @@ impl Builder {
             gear.insert(*slot, item);
         }
         Ok(gear)
-    }
-
-    /// Where an item comes from: the first two places, and how many more there are.
-    fn source(&self, item: &Value) -> String {
-        let name = |names: &Names, v: &Value| v.as_i64().and_then(|i| names.get(&i)).filter(|n| !n.is_empty()).cloned();
-        let own = |v: &Value| v.as_str().filter(|n| !n.is_empty()).map(String::from);
-        let mut parts: Vec<String> = vec![];
-        for s in list(item, "sources") {
-            let part = if let Some(d) = s.get("drop") {
-                let who = name(&self.npcs, &d["npcId"]).or(own(&d["otherName"]));
-                let at = join(who.into_iter().chain(name(&self.zones, &d["zoneId"])), ", ");
-                if at.is_empty() { "Drop".into() } else { at }
-            } else if let Some(c) = s.get("crafted") {
-                format!("Crafted: {}", c["profession"].as_i64().and_then(profession).unwrap_or("profession"))
-            } else if let Some(quest) = s.get("quest") {
-                format!("Quest: {}", quest["name"].as_str().unwrap_or("unknown"))
-            } else if let Some(v) = s.get("soldBy") {
-                let who = own(&v["npcName"]).or(name(&self.npcs, &v["npcId"]));
-                format!("Vendor: {}", join(who.into_iter().chain(name(&self.zones, &v["zoneId"])), ", "))
-            } else if let Some(r) = s.get("rep") {
-                let who = name(&self.factions, &r["repFactionId"]).unwrap_or("Reputation".into());
-                format!("{who} ({})", reputation(r["repLevel"].as_i64().unwrap_or(0)))
-            } else if s.get("pvp").is_some() {
-                "PvP reward".into()
-            } else {
-                continue;
-            };
-            if !parts.contains(&part) {
-                parts.push(part);
-            }
-        }
-        let more = if parts.len() > 2 { format!(" (+{} more)", parts.len() - 2) } else { String::new() };
-        parts.truncate(2);
-        parts.join("; ") + &more
     }
 
     /// The sim's page for a spec: its own where there is one, otherwise the class's.
@@ -482,7 +503,7 @@ pub fn run(repo: &Path, out: &Path) -> Result<()> {
     let mut unsourced = 0;
     for i in &b.used {
         let item = &b.items[i];
-        let (name, source) = (text(item, "name")?, b.source(item));
+        let (name, source) = (text(item, "name")?, b.places.source(item));
         if source.is_empty() {
             println!("no source: {i} {name}");
             unsourced += 1;

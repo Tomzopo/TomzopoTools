@@ -39,21 +39,23 @@ function curList() local hit; lists(function(i,_,isSel) if isSel() then assert(n
 function pickList(n) local done; lists(function(i,name,isSel,pick) if i==n then pick(); assert(isSel() and TomzopoToolsFrame.lists.__text==name); done=true end end); assert(done) end
 StaticPopup_Show=function(n,t,_,data) popup=data; popupTitle=t end; StaticPopup_Hide=function() popup=nil end; wornLinks={}; GetInventoryItemLink=function(_,s) return wornLinks[s] end; StaticPopup_Visible=noop
 addonVersion='v0.0.0'; C_AddOns={GetAddOnMetadata=function(name,field) assert(name=='TomzopoTools' and field=='Version'); return addonVersion end}
-C_Spell={GetSpellTexture=function(i) return 'spell'..i end}
+C_Spell={GetSpellTexture=function(i) return 'spell'..i end,GetSpellDescription=function(i) return spellTexts[i] or '' end}; spellTexts={}; Spell={CreateFromSpellID=function(_,i) return {ContinueOnSpellLoad=function(_,fn) spellAsked=i; spellLoaded=fn end} end}
 C_Timer={After=function(_,fn) timers[#timers+1]=fn end}
 equip={}
 faction='Horde'; UnitFactionGroup=function() return faction end
 worn={}; GetInventoryItemID=function(_,s) return worn[s] end
-C_Item={GetItemCount=function(i,all) return (owned[i] or 0)+(all and banked[i] or 0) end, IsEquippedItem=function() return false end, GetItemInfo=noop,
+C_Item={GetItemCount=function(i,all) return (owned[i] or 0)+(all and banked[i] or 0) end, IsEquippedItem=function() return false end, GetItemSpell=function(i) return "Use",i+1000000 end, GetItemInfo=noop,
  GetItemInfoInstant=function(i) return i,"","",equip[i] or "INVTYPE_HEAD" end, IsItemDataCachedByID=function() return false end, RequestLoadItemDataByID=noop, GetItemIconByID=function(i) return i end}
 MenuUtil={CreateContextMenu=function(_,g) menu={}; g(nil,{CreateTitle=noop,CreateRadio=function(_,t,_,fn) menu[t]=fn end,CreateButton=function(_,t,fn) menu[t]=fn or true; return {CreateButton=function(_,t2,fn2) menu.alts=menu.alts or {}; menu.alts[#menu.alts+1]={t2,fn2} end} end}) end}
 -- the game's options: like the real ones, a setting reads and writes the addon's own table
 options,optionsPage={},nil; InCombatLockdown=function() return combat end; CreateSettingsListSectionHeaderInitializer=function(t) return t end
-Settings={VarType={Boolean="boolean"},RegisterVerticalLayoutCategory=function(n) return {GetID=function() return n end},{AddInitializer=function(_,i) assert(i) end} end,
- RegisterAddOnSetting=function(_,var,key,db,kind,name,default) assert(type(db)=="table" and type(db[key])==kind and type(default)==kind and not options[var]); options[var]={db=db,key=key}; return options[var] end,
- SetOnValueChangedCallback=function(var,fn) options[var].changed=fn end, CreateCheckbox=function(_,s,tip) assert(tip); s.row=true end,
+optionPages={}; local function page(n) local p={GetID=function() return n end}; optionPages[#optionPages+1]=n; return p,{AddInitializer=function(_,i) assert(i) end} end
+Settings={VarType={Boolean="boolean"},RegisterVerticalLayoutCategory=page,RegisterVerticalLayoutSubcategory=function(parent,n) assert(parent:GetID()=="Tomzopo Tools"); return page(n) end,
+ RegisterAddOnSetting=function(p,var,key,db,kind,name,default) assert(type(db)=="table" and type(db[key])==kind and type(default)==kind and not options[var]); options[var]={db=db,key=key,page=p:GetID()}; return options[var] end,
+ SetOnValueChangedCallback=function(var,fn) options[var].changed=fn end, CreateCheckbox=function(p,s,tip) assert(tip and p:GetID()==s.page); s.row=true end,
  RegisterAddOnCategory=function(c) options.registered=c:GetID() end, OpenToCategory=function(id) optionsPage=id end}
-function setOption(key,v) local s=options["TomzopoTools_"..key]; assert(s.row); s.db[s.key]=v; s.changed(nil,s,v) end
+function option(key) for var,s in pairs(options) do if var~="registered" and s.key==key then return s end end end
+function setOption(key,v) local s=option(key); assert(s.row); s.db[s.key]=v; s.changed(nil,s,v) end
 function flush() local t=timers; timers={}; for _,fn in ipairs(t) do fn() end end
 -- what only the dev window uses
 M.GetFontString=function(s) s.__fs=s.__fs or new("fs"); return s.__fs end

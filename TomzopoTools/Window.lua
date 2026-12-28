@@ -3,6 +3,7 @@ local _, ns = ...
 local CLASS_ORDER = { "DRUID", "HUNTER", "MAGE", "PALADIN", "PRIEST", "ROGUE", "SHAMAN", "WARLOCK", "WARRIOR" }
 local FULL_W, FULL_H, BESIDE_W, BESIDE_MIN_H = 980, 588, 410, 464
 local TOP, FOOT = 90, 24 -- heights of the header, and on the sheet the footer, around the tabs' own parts
+local ICON = "Interface\\Icons\\INV_Sword_22" -- Teebu's Blazing Longsword: the window's portrait, and its tab on the character sheet
 ns.TOP, ns.FOOT, ns.BESIDE_W = TOP, FOOT, BESIDE_W
 
 local f                 -- main window
@@ -268,7 +269,7 @@ end
 
 local function CreateWindow()
   f = CreateFrame("Frame", "TomzopoToolsFrame", UIParent, "PortraitFrameTemplate")
-  f:SetPortraitToAsset("Interface\\Icons\\INV_Sword_22") -- Teebu's Blazing Longsword
+  f:SetPortraitToAsset(ICON)
   f:Hide()
   f:SetSize(FULL_W, FULL_H)
   f:SetPoint("CENTER")
@@ -567,7 +568,7 @@ end
 local function CreateTab()
   if tab or not CharacterFrame or #ns.pages == 0 then return end
   tab = ns.MakeSideTab("TomzopoToolsCharacterTab", CharacterFrame, OnTabClick)
-  tab.Icon:SetTexture("Interface\\Icons\\INV_Chest_Plate16")
+  tab.Icon:SetTexture(ICON)
   tab.tooltipText = "Tomzopo Tools (right-click for options)"
   tab:SetShown(TomzopoToolsDB.sheetTab)
   -- a child of the sheet, so it shows and hides with it

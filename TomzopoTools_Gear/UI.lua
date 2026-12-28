@@ -273,14 +273,7 @@ end
 local function CreateRow(parent)
   local r = core.CreateRow(parent)
   r.enchant = CreateEnchant(r)
-  r.sourceIcon = r:CreateTexture(nil, "ARTWORK")
-  r.sourceIcon:SetSize(16, 16)
-  r.sourceIcon:SetPoint("LEFT", SOURCE_X, 0)
-  r.place = r:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-  r.place:SetJustifyH("LEFT")
-  r.place:SetWordWrap(false)
-  r.place:SetPoint("BOTTOMLEFT", r, "LEFT", SOURCE_X + 22, -12) -- level with the foot of the item's icon
-  r.place:SetPoint("RIGHT", -SOURCE_END, 0)
+  core.AddSourceColumn(r, SOURCE_X, SOURCE_END)
   r.arrowButton = core.ArrowButton(r, "Next")
   r.arrowButton.texture:SetPoint("RIGHT", -5, 0)
   r:SetScript("OnClick", RowClick)
@@ -308,60 +301,15 @@ local function FillItem(r, id, suffix, fallback)
   r.source:SetText(src ~= "" and src or fallback)
 end
 
-local PROFESSION_ICON = {
-  Alchemy = "Trade_Alchemy", Blacksmithing = "Trade_BlackSmithing", Enchanting = "Trade_Engraving", Engineering = "Trade_Engineering",
-  Leatherworking = "INV_Misc_ArmorKit_17", Tailoring = "Trade_Tailoring",
-}
--- Splits the first of an item's sources, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge", into
--- who (with +1 for the others), place, kind ("Vendor") and an icon. The tooltip has all of it.
-local function SplitSource(src)
-  local first, rest = src:match("^([^;]+)(.*)$")
-  local _, more = rest:gsub(";", "")
-  more = more + (tonumber(src:match("%(%+(%d+) more%)$")) or 0)
-  local kind, who = first:match("^(%a+): (.+)$")
-  if kind ~= "Vendor" and kind ~= "Quest" and kind ~= "Crafted" then kind, who = nil, first end
-  local place
-  if kind ~= "Quest" and who:find(", ") then who, place = who:match("^(.*), ([^,]+)$") end -- a quest's name can have a comma
-  local icon = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8" -- a skull, for bosses
-  if kind == "Vendor" then icon = "Interface\\GossipFrame\\VendorGossipIcon"
-  elseif kind == "Quest" then icon = "Interface\\GossipFrame\\AvailableQuestIcon"
-  elseif kind == "Crafted" then icon = "Interface\\Icons\\" .. (PROFESSION_ICON[who] or "Trade_BlackSmithing")
-  elseif who == "World Drop" then icon = "Interface\\Buttons\\UI-GroupLoot-Dice-Up"
-  elseif who == "PvP reward" then icon = "Interface\\Minimap\\Tracking\\BattleMaster"
-  elseif who:find("%(%a+%)$") then icon = "Interface\\Icons\\INV_Shirt_GuildTabard_01" end -- a reputation
-  return more > 0 and who .. " +" .. more or who, place, kind, icon
-end
-
--- The full window's rows are item, source, enchant and arrow, each at the same place on every row. Compact rows have who
--- it's from; the others have where, or what kind of source it is, under that. On the sheet there's no room, so the source
--- goes after or under the name, in words.
+-- The full window's rows are item, source, enchant and arrow, each at the same place on every row. On the sheet there's no
+-- room, so the source goes after or under the name, in words.
 local function FillSource(r, id)
-  local columns, src = not core.Docked(), id and select(3, ns.ItemText(id)) or ""
-  local who, place, kind, icon
-  if src ~= "" then who, place, kind, icon = SplitSource(src) end
-  if not columns then
-    if r.columns then r:PlaceText() end
-    if who and r.compact then r.source:SetText((kind and kind .. ": " or "") .. who) end
-  else
-    r.columns = true
-    r.source:SetText(who or r.source:GetText())
-    r.place:SetText(place or kind or "")
-    r.name:ClearAllPoints()
-    r.name:SetPoint("LEFT", r.border, "RIGHT", 10, 0)
-    r.name:SetWidth(NAME_W)
-    r.source:ClearAllPoints()
-    r.source:SetJustifyH("LEFT")
-    r.source:SetAlpha(1)
-    if r.compact or not (place or kind) then r.source:SetPoint("LEFT", SOURCE_X + 22, 0)
-    else r.source:SetPoint("TOPLEFT", r, "LEFT", SOURCE_X + 22, 12) end
-    r.source:SetPoint("RIGHT", -SOURCE_END, 0)
-    if icon then
-      r.sourceIcon:SetTexture(icon)
-      if icon:find("\\Icons\\") then r.sourceIcon:SetTexCoord(0.07, 0.93, 0.07, 0.93) else r.sourceIcon:SetTexCoord(0, 1, 0, 1) end
-    end
-  end
-  r.sourceIcon:SetShown(columns and icon ~= nil)
-  r.place:SetShown(columns and not r.compact)
+  local src = id and select(3, ns.ItemText(id)) or ""
+  if not core.Docked() then return r:ShowSource(src, NAME_W) end
+  r:HideSource()
+  if src == "" then return end
+  local who, _, kind = core.SplitSource(src)
+  if r.compact then r.source:SetText((kind and kind .. ": " or "") .. who) else r.source:SetText((src:gsub("Crafted: ", ""))) end
 end
 
 local function FillRow(r, line)
@@ -448,7 +396,8 @@ local function CreateOption(parent)
   r:HookScript("OnLeave", OptionLeave)
   core.MakeRowButton(r)
   r.add = core.AddButton(r)
-  r.add:SetPoint("CENTER")
+  r.add:SetPoint("LEFT")
+  r.add:SetPoint("RIGHT")
   r.add:SetScript("OnReceiveDrag", function(self) if self.onClick then ReceiveCursor(self) end end)
   return r
 end
@@ -505,7 +454,7 @@ local function CreateFlyout()
   p.close:SetSize(18, 18)
   p.close:SetPoint("TOPRIGHT", -8, -7)
   p.close:SetScript("OnClick", function() CloseFlyout(); core.Refresh() end)
-  p.list = core.CreateRowList(p, CreateOption, FillOption, PICK_H)
+  p.list = core.CreateRowList(p, CreateOption, FillOption)
   p.show = core.IconCheck(p, "Interface\\Minimap\\Tracking\\Transmogrifier", "Show on model",
     function() if p.slot then ToggleOnModel(p.slot) end end)
   p.reset = core.MenuLine(p, "", function() if p.slot then Pick(p.slot, nil) end end)
@@ -804,7 +753,7 @@ function module.Create(window)
   f.edges:SetPoint("TOPLEFT", EDGE, -core.TOP)
   f.rowsPane = CreateFrame("Frame", nil, list) -- the rows and their scroll bar, hidden while a slot is open
   f.rowsPane:SetAllPoints()
-  f.rows = core.CreateRowList(f.rowsPane, CreateRow, FillRow)
+  f.rows = core.CreateRowList(f.rowsPane, CreateRow, FillRow, function() return TomzopoToolsGearDB.compactGear end)
   f.rows:SetPoint("TOPLEFT", 10, -9)
   f.rows:SetPoint("BOTTOMRIGHT", -22, 8)
 end
@@ -884,7 +833,7 @@ function module.Refresh()
     if not e.cosmetic then lines[#lines + 1] = { entry = e } end
   end
   -- the room for the scroll bar only when there is one
-  f.rows:SetPoint("BOTTOMRIGHT", #lines * core.RowHeight() > f.rows:GetHeight() and -22 or -10, 8)
+  f.rows:SetPoint("BOTTOMRIGHT", #lines * f.rows:RowHeight() > f.rows:GetHeight() and -22 or -10, 8)
   f.rows:SetLines(lines)
   if f.flyout.slot then DrawFlyout() end
 
@@ -895,6 +844,10 @@ function module.Show() Dress() end
 module.Hide = CloseFlyout
 
 function module.Settings(Header, Check)
+  Header("Item list")
+  Check(TomzopoToolsGearDB, "compactGear", "Compact gear list",
+    "One line for each item, so the whole list fits without scrolling. Turn this off for taller rows, "
+    .. "which also say where each boss or vendor is.", core.Refresh)
   Header("Dressing room")
   Check(TomzopoToolsGearCharDB, "showCosmetic", "Shirt and tabard slots",
     "Adds your shirt and tabard to the dressing room. To hide just one of them for now, right-click its slot. "
