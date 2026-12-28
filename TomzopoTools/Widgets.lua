@@ -282,9 +282,9 @@ function ns.MakeRowButton(r)
   r.tint:ClearAllPoints()
   r.tint:SetPoint("TOPLEFT", r.box, 2, -2)
   r.tint:SetPoint("BOTTOMRIGHT", r.box, -2, 2)
-  function r:Light(on)
+  function r:Light(on) -- row.selected is lit all the time, unless it's row.unlit
     on = on and not self.still
-    ListButtonArt(self.box, on and "-hover" or self.selected and "-selected" or "")
+    ListButtonArt(self.box, on and "-hover" or self.selected and not self.unlit and "-selected" or "")
     if self.arrowButton then self.arrowButton:Light(on) end
   end
   function r:Press(down)
@@ -318,6 +318,36 @@ function ns.ArrowButton(parent, way)
     if not on then glow:Hide() end
   end
   return arrow
+end
+
+-- Two circling arrows and a word at the right end of a row, in a soft yellow. It's the row's arrowButton, so the row
+-- lights and presses it. swap.width is the room it takes.
+function ns.SwapMark(row, text)
+  local label = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  label:SetPoint("RIGHT", -10, 0)
+  label:SetText(text)
+  local icon = row:CreateTexture(nil, "ARTWORK")
+  icon:SetSize(14, 14)
+  icon:SetPoint("RIGHT", label, "LEFT", -4, 0)
+  icon:SetTexture("Interface\\Buttons\\UI-RefreshButton")
+  icon:SetDesaturated(true) -- its own yellow is stronger
+  local swap = { text = label, icon = icon, width = label:GetStringWidth() + 36 }
+  function swap:Light(on)
+    local r, g, b = 0.88, 0.8, 0.58
+    if on then r, g, b = 1, 1, 1 end
+    label:SetTextColor(r, g, b)
+    icon:SetVertexColor(r, g, b)
+  end
+  function swap:Press(down)
+    label:SetAlpha(down and 0.6 or 1)
+    icon:SetAlpha(down and 0.6 or 1)
+  end
+  function swap:SetShown(on)
+    label:SetShown(on)
+    icon:SetShown(on)
+  end
+  swap:Light(false)
+  return swap
 end
 
 -- The top of a page that has taken a list's place: an arrow and the page's name (back.title), both going back.

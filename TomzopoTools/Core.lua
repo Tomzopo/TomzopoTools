@@ -56,12 +56,12 @@ function ns.HasGearSet() return GearModule() ~= nil end
 function ns.GearSet() return GearModule().GearSet() end
 
 ---------------------------------------------------------------- helpers
--- What the window title starts with: [Dev], or [v0.8.0 Beta 1] for v0.8.0-beta1. Nothing in a full release.
+-- What the window title starts with: [Dev], or [v0.8.0 Beta] for v0.8.0-beta. Nothing in a full release.
 function ns.BuildTag()
   if ns.dev then return "[Dev]" end
-  local number, kind, n = (C_AddOns.GetAddOnMetadata(ADDON, "Version") or ""):match("^(v[%d.]+)%-(%a)(%a+%d+)$")
+  local number, first, rest = (C_AddOns.GetAddOnMetadata(ADDON, "Version") or ""):match("^(v[%d.]+)%-(%a)(%a+)$")
   if not number then return end
-  return "[" .. number .. " " .. kind:upper() .. n:gsub("(%d+)", " %1") .. "]"
+  return "[" .. number .. " " .. first:upper() .. rest .. "]"
 end
 
 function ns.Print(msg) print("|cffffd100Tomzopo Tools:|r " .. msg) end
