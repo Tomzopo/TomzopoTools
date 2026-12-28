@@ -390,11 +390,21 @@ do local trees=ns.Talents.DRUID; local nodes={[1]={trees[1][1],5},[2]={trees[1][
   assert(talents()=="502--01",ns.WornTalents()); talentLink=popup; assert(popup:find("/druid/balance/?i=gt#",1,true) and popupTitle:find("^WowSims: your gear and talents as Balance\n.*Tauren, Engineering"),popupTitle)
   spent={8,0,1}; assert(talents(5)==nil and popup:find("?i=g#",1,true) and popupTitle:find("^WowSims: your gear as Balance\n"),"a talent the data doesn't know"); spent={7,0,1}
   for i=1,3 do nodes[i][2]=0 end; assert(talents()==nil and popup:find("?i=g#",1,true)); GetProfessions=nil end
-TomzopoToolsCharDB.sheet={class="DRUID",spec="Feral Bear"}; assert(export(40,5,0)=="druid/balance" and export(0,40,5)=="druid/feralbear" and export(1,2,40)=="druid/restoration")
+TomzopoToolsCharDB.feral=nil; TomzopoToolsCharDB.sheet={class="DRUID",spec="Feral Bear"}; assert(export(40,5,0)=="druid/balance" and export(0,40,5)=="druid/feralbear" and export(1,2,40)=="druid/restoration")
 assert(export(0,0,0)=="druid/feralbear" and export(20,20,0)=="druid/feralbear","no clear spec: the last one looked at")
 TomzopoToolsCharDB.sheet={class="DRUID",spec="Restoration"}; assert(export(0,40,5)=="druid/feralcat")
 TomzopoToolsCharDB.sheet=nil; assert(export(0,0,0)=="druid/balance")
 for c,n in pairs({WARRIOR="warrior/protection",PRIEST="priest/dps",PALADIN="paladin/retribution",SHAMAN="shaman/restoration"}) do local was=UnitClass; UnitClass=function() return c,c end; assert(export(1,2,40)==n,c); UnitClass=was end
+-- on login the window and the sheet start on that spec, once; a reload or loading screen leaves them where they were
+do f:Hide(); CharacterFrame.__shown=false
+  local function enter(login,reload) for _,x in ipairs(frames) do if x.__ev and x.__ev.PLAYER_ENTERING_WORLD and x~=ev then x.__s.OnEvent(x,"PLAYER_ENTERING_WORLD",login,reload) end end; flush(); f:Hide() end
+  local function open() TomzopoTools_Toggle(); local l=TomzopoToolsCharDB.last; f:Hide(); return l.class.."/"..l.spec.."/"..l.version end
+  export(0,40,5); TomzopoToolsCharDB.feral="Feral Bear"; TomzopoToolsCharDB.last={class="MAGE",spec="Fire",version="Standard"}
+  enter(false,true); assert(open()=="MAGE/Fire/Standard","moved by a reload"); enter(true,false); assert(open()=="DRUID/Feral Bear/Bear",open())
+  TomzopoTools_Toggle(); versions(function(n,_,pick) if n=="Hybrid" then pick() end end); f:Hide(); enter(true,false); assert(open()=="DRUID/Feral Bear/Hybrid","version forgotten")
+  TomzopoTools_Toggle(); pickClass("MAGE"); f:Hide(); assert(open():find("^MAGE"),"moved again in the same session"); enter(false,false); assert(open():find("^MAGE"),"moved by a loading screen")
+  TomzopoToolsCharDB.sheet={class="DRUID",spec="Balance",version="Standard"}; enter(true,false); sheet(true); if not f:IsShown() then tab.__up(tab,"LeftButton",true) end
+  assert(f.__w==410 and TomzopoToolsCharDB.sheet.spec=="Feral Bear",TomzopoToolsCharDB.sheet.spec); sheet(false); TomzopoToolsCharDB.sheet=nil; TomzopoTools_Toggle(); pickClass("DRUID"); pickSpec(1) end
 C_Traits.GetConfigInfo=function() error("not loaded") end; worn.__s.OnClick(worn); assert(popup:find("/druid/balance/"),"talents not loaded")
 C_ClassTalents,C_Traits=nil,nil; TomzopoToolsCharDB.sheet=place; worn.__s.OnClick(worn); wornLink=popup; assert(popupTitle:find("^WowSims: your gear as "))
 local links0=wornLinks; wornLinks={}; popup=nil; worn.__s.OnClick(worn); assert(popup==nil,"nothing worn"); wornLinks=links0; pickClass("DRUID"); pickSpec(1)

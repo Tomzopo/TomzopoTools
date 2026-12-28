@@ -2,7 +2,7 @@
 
 A World of Warcraft: Forever addon. Best-in-slot sets for every spec, previewed on your
 character, with what you've collected ticked off. Open it with `/tzt`, the minimap button or the tab on
-the character sheet. Its settings are in the game's options under AddOns: click the gear at the top right of the window, or type `/tzt settings`.
+the character sheet. It starts on your own class and spec when you log in. Its settings are in the game's options under AddOns: click the gear at the top right of the window, or type `/tzt settings`.
 
 The wardrobe opens at the left, where the game's own windows do. With one of those open, such as your professions,
 it sits to its right, and moves as they open and close. Turn off **Snap to game windows** in the settings to drag

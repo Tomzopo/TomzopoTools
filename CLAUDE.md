@@ -52,7 +52,7 @@ Four addons in one repo and one download. The modules need the core and never ea
 - With one tab there are no tabs on the window's edge. A module without an `id` has none: Export only adds buttons.
 - Export gets the open list through the core: `core.GearSet` asks the module that has `GearSet`, which is Gear. Without
   one there's no button in the window. The one on the character sheet needs no other module.
-- For worn gear, `ns.PlayerSpec` is the talent tree with the most points; `GetSpecialization` is 1 for everybody on this client.
+- `core.PlayerSpec` is the talent tree with the most points; `GetSpecialization` is 1 for everybody on this client.
 - The worn gear's link has the talents too (`?i=gt`), as a digit each in the order of `ns.Talents`, from WowSims' trees. Race
   and professions are only named in the box: on the site they share a category (`m`) with reaction time, distance, weapon skills and
   class options, and a link with that category resets all of them. Gear and talents have a category each.
@@ -97,6 +97,7 @@ Four addons in one repo and one download. The modules need the core and never ea
 - "Collected" covers equipped, bags and bank, and stays on after an item leaves.
 - `mode` is `"float"` (full window) or `"beside"` (next to the character sheet, own class
   only). Each remembers its own selection: `last` and `sheet`, and the same keys in Gear's `list`.
+  On login, not on `/reload`, both start on the character's own class and spec (`StartingPlace` in Window.lua).
 - The window title starts with [Dev] when `ns.dev` is set, or like [v0.8.0 Beta 1] in a beta or alpha
   (`ns.BuildTag`). The `@do-not-package@` block in Core.lua that
   sets it is cut from releases by `addon.sh` and the packager; the tests run with and without it. The same goes

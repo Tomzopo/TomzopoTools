@@ -73,6 +73,7 @@ function ns.Select(class, specName, versionName)
   local version = ns.Named(spec.versions, versionName)
   selected.class, selected.spec, selected.version = class, spec, version
   TomzopoToolsCharDB[ns.PlaceKey()] = { class = class, spec = spec.name, version = version.name }
+  if spec.name:find("^Feral") then TomzopoToolsCharDB.feral = spec.name end -- for ns.PlayerSpec
   local tag = ns.BuildTag()
   if f.SetTitle then f:SetTitle((tag and "|cffff8000" .. tag .. "|r " or "") .. "Tomzopo Tools: " .. spec.name .. " " .. ns.ClassName(class)) end
   ns.SetDropdownText(f.classDropdown, ClassLabel(class))
@@ -356,6 +357,20 @@ function ns.PlaceLater()
 end
 if ShowUIPanel then hooksecurefunc("ShowUIPanel", ns.PlaceLater) end
 
+-- On login both the sheet and the full window start on the player's own spec, then stay where they're left, even
+-- through a /reload.
+local fresh = {}
+local function StartingPlace()
+  local key, class = ns.PlaceKey(), ns.PlayerClass()
+  local at = TomzopoToolsCharDB[key]
+  if fresh[key] or not at or not ns.Classes[at.class] or (Docked() and at.class ~= class) then
+    fresh[key] = nil
+    local spec = ns.PlayerSpec().name
+    if not (at and at.class == class and at.spec == spec) then at = { class = class, spec = spec } end -- else keep its version
+  end
+  return at
+end
+
 local function Open(newMode)
   if #ns.pages == 0 then
     return ns.Print("There's nothing to show. Turn on a module, such as TZT: Gear, in the game's AddOns list.")
@@ -365,9 +380,8 @@ local function Open(newMode)
   ns.ApplyLayout()
   Place()
   f:Show()
-  local at = TomzopoToolsCharDB[ns.PlaceKey()] or {}
-  local c = not Docked() and ns.Classes[at.class] and at.class or ns.PlayerClass()
-  ns.Select(c, at.spec, at.version)
+  local at = StartingPlace()
+  ns.Select(at.class, at.spec, at.version)
   ns.UpdateTab()
 end
 
@@ -450,7 +464,10 @@ end
 
 local loader = CreateFrame("Frame")
 loader:RegisterEvent("PLAYER_ENTERING_WORLD")
-loader:SetScript("OnEvent", CreateTab)
+loader:SetScript("OnEvent", function(_, _, isLogin)
+  if isLogin then fresh.last, fresh.sheet = true, true end
+  CreateTab()
+end)
 
 -- The full window. Place decides where.
 function TomzopoTools_Toggle()

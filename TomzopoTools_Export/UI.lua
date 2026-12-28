@@ -14,7 +14,7 @@ function ns.ExportShown()
 end
 
 function ns.ExportWorn()
-  local spec, talents = ns.PlayerSpec(), ns.WornTalents()
+  local spec, talents = core.PlayerSpec(), ns.WornTalents()
   local what = (talents and "your gear and talents as " or "your gear as ") .. spec.name
   local mine = table.concat(ns.RaceAndProfessions(), ", ")
   if mine ~= "" then what = what .. "\n\nThe link can't set these, so choose them on the site: |cffffffff" .. mine .. "|r" end
