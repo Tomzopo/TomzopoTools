@@ -36,8 +36,9 @@ local function SlotArt(slot)
   return ok and art or "Interface\\PaperDoll\\UI-Backpack-EmptySlot"
 end
 
+-- What can change without a new list: the shirt and tabard, and the side in view. The model is dressed again when it does.
 local function CosmeticKey()
-  local k = ""
+  local k = (core.Faction() or "") .. " "
   for _, e in ipairs(entries) do if e.cosmetic then k = k .. e.slot .. ":" .. (e.id or 0) .. " " end end
   return k
 end
@@ -186,6 +187,11 @@ local function ItemTooltip(owner, id, status, hint, suffix, enchant)
   if enchant then GameTooltip:AddLine(enchant[2] .. ": " .. enchant[1], 0.12, 0.9, 0.12, true) end
   local _, _, src = ns.ItemText(id)
   if src ~= "" then GameTooltip:AddLine(src, 1, 0.82, 0, true) end
+  local upgrade = ns.Upgrades[id]
+  if upgrade then
+    GameTooltip:AddLine("Quest: " .. upgrade[1], 1, 0.82, 0, true)
+    GameTooltip:AddLine("Needs " .. upgrade[2] .. ": " .. upgrade[3], 1, 0.82, 0, true)
+  end
   local s = STATUS_TEXT[status] or { "Not collected", 1, 0.25, 0.25 }
   GameTooltip:AddLine(s[1], s[2], s[3], s[4])
   GameTooltip:AddLine(hint, 0.6, 0.6, 0.6)
@@ -318,6 +324,14 @@ local function CreateRow(parent)
   return r
 end
 
+-- Who drops the dungeon set's piece that a Tier 0.5 one takes, and in the second text where too: "Gyth", "Gyth, Blackrock Spire".
+local function UpgradeDrop(upgrade)
+  local who, place = core.SplitSource(upgrade[3])
+  local others = who:match("^Trash(.*)$")
+  if others then return place .. " trash" .. others, place .. " trash" .. others end
+  return who, who .. ", " .. place
+end
+
 -- An item's icon, name and source, or an empty slot. fallback: said when the source isn't known.
 local function FillItem(r, id, suffix, fallback)
   r.icon:SetShown(id ~= nil)
@@ -333,6 +347,8 @@ local function FillItem(r, id, suffix, fallback)
   r.border:SetVertexColor(core.QualityColor(quality))
   r.name:SetText(suffix and (name .. " " .. suffix) or name)
   r.name:SetTextColor(core.QualityColor(quality))
+  local upgrade = ns.Upgrades[id]
+  if upgrade then src = "Quest: " .. upgrade[1] .. "; " .. upgrade[2] .. " from " .. select(2, UpgradeDrop(upgrade)) end
   r.source:SetText(src ~= "" and src or fallback)
 end
 
@@ -340,8 +356,21 @@ end
 -- room, so the source goes after or under the name, in words.
 local function FillSource(r, id)
   local src = id and select(3, ns.ItemText(id)) or ""
-  if not core.Docked() then return r:ShowSource(src, NAME_W) end
+  local upgrade = ns.Upgrades[id]
+  local tier = upgrade and "Tier 0.5: " .. UpgradeDrop(upgrade)
+  if not core.Docked() then
+    r:ShowSource(src, NAME_W)
+    if tier then
+      r.source:SetText(tier)
+      r.place:SetText("Quest: " .. upgrade[1])
+    end
+    return
+  end
   r:HideSource()
+  if upgrade then
+    if r.compact then r.source:SetText(tier) end -- otherwise it has the quest and piece already
+    return
+  end
   if src == "" then return end
   local who, _, kind = core.SplitSource(src)
   if r.compact then r.source:SetText((kind and kind .. ": " or "") .. who) else r.source:SetText((src:gsub("Crafted: ", ""))) end
@@ -725,7 +754,7 @@ end
 
 local function RepName(darkspear)
   if not darkspear then return "Alterac Valley" end
-  return UnitFactionGroup("player") == "Alliance" and "Theramore" or "Darkspear"
+  return core.Faction() == "Alliance" and "Theramore" or "Darkspear"
 end
 
 -- Full window: list, version, then tier, budget and reputation, the first two under class and spec. On

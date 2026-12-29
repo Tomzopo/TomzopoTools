@@ -38,6 +38,8 @@ Four addons in one repo and one download. The modules need the core and never ea
 - `TomzopoTools/Specs.lua`, and each module's `Data.lua`: **generated**. Change `tools/src/build_data.rs` and run `./addon.sh data` instead.
 - `tools/`: a Rust crate, one program with `test`, `data` and `icon` commands (`src/main.rs`). Its build goes in `tools/target`, git-ignored.
 - `tools/src/consumables.rs`: the consumables part of the data: slots, WowSims' picks and their options.
+- `tools/src/factions.rs`: which side can get an item, and the other side's version of it.
+- `tools/src/upgrades.rs`: the Tier 0.5 sets: their quests, and the dungeon set's pieces those take.
 - `tools/src/build_icon.rs`: draws `TomzopoTools_Export/Media/Export.tga`, since the game has no export icon:
   `cargo run --manifest-path tools/Cargo.toml -- icon out.tga [preview.png]`.
 - `.github/logo.svg` is the logo, and `logo.png` the README's copy. `.github/minimap.svg` is its round cut for the minimap button,
@@ -144,7 +146,14 @@ Four addons in one repo and one download. The modules need the core and never ea
 - Healer lists (Resto Druid, Holy Paladin, Disc and Holy Priest, Resto Shaman) are blank on
   purpose, for the player to fill.
 - WowSims gives one item per slot, so its lists offer the spec's other lists as alternatives.
-- `ns.FactionTwins` pairs Horde items with the Alliance's version of them; Gear.lua shows the right one.
+- `ns.FactionTwins` pairs Horde items with the Alliance's version of them. WowSims doesn't pair them, so `factions.rs` does: only for
+  one side each and the same but for the name, or for PvP and reputation gear nearly so. The names beside them are for checking.
+  Lists and saved changes keep either ID, and Gear.lua (`ForFaction`) shows the player's side's, also in export links.
+- Sources differ by side too: an item has the Horde's, then the Alliance's if it's another, and `core.SideSource` picks when it's shown.
+  Ask `core.Faction` for the side, not the game: the faction symbols in the dev window change it, until a reload.
+- Tier 0.5 is told by who sells it (`TIER_HALF` in build_data.rs), and its source says the set first, then the seller.
+  `ns.Upgrades` (`upgrades.rs`) has each piece's quest, the dungeon set's piece it takes and where that drops. The quests come from WowSims' AllTheThings extract.
+- `ns.Items` has the items in lists, with their twins. `ns.Sources` has the sources of all other gear in db.json, for items players add. "Added by you" is only for what neither knows.
 
 Only WowSims' data goes in this repo. Don't add another site's lists or data without its author's written permission,
 which has to allow open source; the tests refuse lists credited to another site. The addon can already show such lists:
