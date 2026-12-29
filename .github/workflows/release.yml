@@ -16,7 +16,7 @@ jobs:
     env:
       PUBLISH: ${{ github.ref_type == 'tag' && vars.CURSEFORGE_PROJECT_ID != '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # the packager reads the tags and history
 
@@ -45,7 +45,7 @@ jobs:
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           GH_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: TomzopoTools
           path: .release/*.zip
