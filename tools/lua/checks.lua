@@ -223,6 +223,9 @@ C_Container=nil; owned[hid]=nil; TomzopoToolsGearCharDB.enchanted={}; ns.SetManu
 -- WowSims lists offer what the spec's other lists use
 pickClass("WARRIOR"); pickSpec(2); local a=ns.GetAlternatives(ns.Classes.WARRIOR[2],ns.Classes.WARRIOR[2].versions[1].sets[1],16,sl(16).entry.id); assert(#a>=1)
 pickClass("MAGE"); assert(f.credit.__text:find("WowSims"))
+-- with one version the credit follows the heading, which has to be level with the dropdowns or the credit moves
+pickClass("HUNTER"); pickSpec(1); assert(f.headerEnd==f.heading and not f.dropdown:IsShown())
+assert(f.heading.__pt[1]=="LEFT" and f.heading.__pt[2]==f.dropdown and f.heading.__pt[4]==0,"heading not level with the dropdowns"); pickClass("MAGE")
 local uw,ret=madeUp("PALADIN",3),ns.Classes.PALADIN[3]; assert(ret.name=="Retribution")
 versions(function(name,isSel,pick) if name=="Holy Shock" then pick() end end); assert(f.credit.__text:find("WowSims") and not f.tier:IsShown(),"tier dropdown on a list without one")
 -- the tier dropdown swaps the list in place, stays on across lists, and saves its own changes

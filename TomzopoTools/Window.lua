@@ -71,7 +71,7 @@ function ns.PlaceHeader()
   ns.SetDropdownText(f.dropdown, selected.version.name)
   f.heading:SetShown(not dropdown)
   f.heading:ClearAllPoints()
-  f.heading:SetPoint("TOPLEFT", 72, -64)
+  f.heading:SetPoint("LEFT", f.dropdown, 4, 0) -- in its place, and level with it even when empty, since the credit lines up with either
   f.heading:SetText(selected.version.name == "Standard" and "" or selected.version.name)
   f.headerEnd = dropdown and f.dropdown or f.heading -- modules that add to the row set the last thing in it
   ns.CallModules("Header", docked)
