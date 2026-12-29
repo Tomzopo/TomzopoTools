@@ -57,6 +57,28 @@ madeUp("ROGUE",1); pickList(1); assert(f.credit.__text:find("Some Guide by Someo
 local function sl(i) for _,x in ipairs(frames) do if x.empty and x.entry and x.entry.slot==i then return x end end end
 local trinket; for _,i in ipairs({13,14}) do if sl(i).entry.id==19120 then trinket=i end; assert(sl(i).entry.id~=270275) end; assert(trinket,"no Horde trinket")
 faction="Alliance"; ns.Refresh(); assert(sl(trinket).entry.id==270275); faction="Horde"; ns.Refresh()
+-- each side sees its own source, and its own version of an item the player added on the other
+do local function from(id) return (select(3,ns.ItemText(id))) end
+ local function sides(fn) local horde=fn(); faction="Alliance"; ns.Refresh(); local alliance=fn(); faction="Horde"; ns.Refresh(); return horde,alliance end
+ local a,b=sides(function() return from(13965) end); assert(a=="Quest: For The Horde!" and from(226773)=="Tier 0.5: Mokvar, Orgrimmar" and b=="Quest: General Drakkisath's Demise",a..b)
+ local HELM,ALLY=272515,272760; assert(not ns.Items[HELM] and from(HELM)=="PvP reward" and from(777)=="" and ns.FactionTwins[HELM]==ALLY)
+ local set={name="x",items={}}; ns.AddItem("k",1,HELM); ns.SetSlotItem("k",set,1,HELM); ns.AddItem("k",1,ALLY); assert(#TomzopoToolsGearDB.added.k[1]==1,"both sides' versions added")
+ a,b=sides(function() return ns.GetSlotItem("k",set,1) end); assert(a==HELM and b==ALLY); a,b=sides(function() return ns.ListGear("k",set)[1][1] end); assert(a==HELM and b==ALLY,"exported the other side's")
+ ns.SetSlotItem("k",set,1,nil); a,b=sides(function() local list,mine=ns.GetAlternatives({versions={}},set,1,nil,"k"); assert(#list==1 and mine[list[1]]); return list[1] end); assert(a==HELM and b==ALLY)
+ set.items[1]=HELM; ns.SetSlotItem("k",set,1,ALLY); assert(TomzopoToolsGearDB.custom.k==nil,"the list's own item saved as a change"); ns.RemoveItem("k",1,ALLY); assert(TomzopoToolsGearDB.added.k==nil)
+ -- in the window it says where it's from, not that it was added
+ local was=sl(1).entry.id; cursor=HELM; sl(1).__s.OnReceiveDrag(sl(1)); local row; for _,r in ipairs(f.rows.rows) do if r.entry and r.entry.slot==1 then row=r end end
+ a,b=sides(function() assert(row.source.__text=="PvP reward",row.source.__text); return row.entry.id end); assert(a==HELM and b==ALLY and was~=HELM); TomzopoToolsGearDB.custom,TomzopoToolsGearDB.added={},{}; ns.Refresh(); assert(sl(1).entry.id==was)
+ for id,c in pairs(con.Consumables) do if c.alliance then a,b=sides(function() return con.ItemSource(id) end); assert(a==c[2] and b==c.alliance and a~=b); break end end end
+-- Tier 0.5: the boss that drops the dungeon set's piece, and the quest that takes it
+do pickClass("DRUID"); pickSpec(3); local function row(slot) for _,r in ipairs(f.rows.rows) do if r:IsShown() and r.entry and r.entry.slot==slot then return r end end end
+ local head,wrist=row(1),row(9); assert(head.entry.id==226801 and head.source.__text=="Tier 0.5: Darkmaster Gandling" and head.sourceIcon.__tex:find("Shoulder_30"),head.source.__text); assert(wrist.source.__text=="Tier 0.5: Scholomance trash +1",wrist.source.__text)
+ setOption("compactGear",false); assert(row(1).place.__text=="Quest: Saving the Best for Last"); local docked=core.Docked; core.Docked=function() return true end
+ ns.Refresh(); assert(row(1).source.__text=="Quest: Saving the Best for Last; Wildheart Cowl from Darkmaster Gandling, Scholomance",row(1).source.__text)
+ setOption("compactGear",true); assert(row(1).source.__text=="Tier 0.5: Darkmaster Gandling"); core.Docked=docked; ns.Refresh()
+ local said={}; rawset(GameTooltip,"AddLine",function(_,t) said[t]=true end); row(1).__s.OnEnter(row(1)); row(1).__s.OnLeave(row(1)); rawset(GameTooltip,"AddLine",nil)
+ assert(said["Tier 0.5: Mokvar, Orgrimmar"] and said["Quest: Saving the Best for Last"] and said["Needs Wildheart Cowl: Darkmaster Gandling, Scholomance"],"tooltip")
+ for id in pairs(ns.Items) do assert((ns.Upgrades[id]~=nil)==(select(3,ns.ItemText(id)):find("^Tier 0.5")~=nil),id) end end
 -- ranked alternatives: known items, never the one in use
 for _,specs in pairs(ns.Classes) do for _,sp in ipairs(specs) do for _,v in ipairs(sp.versions) do for _,base in ipairs(v.sets) do for _,s in ipairs({base,base.tier}) do
   if s.alts then for slot,id in pairs(s.items) do local a=ns.GetAlternatives(sp,s,slot,id); assert(v.name~="Made up" or #a>=1,slot.." has none"); for _,x in ipairs(a) do assert(ns.Items[x] and x~=id) end end end end end end end end
@@ -183,7 +205,7 @@ assert(f.rows.__pt[2]==-22); f.rows.__h=480; ns.Refresh(); assert(f.rows.__pt[2]
 do local e=r1.entry; local item=ns.Items[e.id]; local src=item[3]; assert(r1.columns and r1.compact and r1.__h==28 and f.rows.child.__h==17*28 and not r1.place:IsShown())
  local function short(s,icon) item[3]=s; ns.Refresh(); assert(r1.sourceIcon:IsShown() and r1.sourceIcon.__tex:find(icon,1,true),s..": "..r1.sourceIcon.__tex); return r1.source.__text.."|"..r1.place.__text end
  local function all() assert(short("Vendor: A, Town; Vendor: B, City","Vendor")=="A +1|Town"); assert(short("A, Cave; B, Hold (+2 more)","Icon_8")=="A +3|Cave"); assert(short("Bandalar, Summit Guardian, Hyjal Summit","Icon_8")=="Bandalar, Summit Guardian|Hyjal Summit")
-  assert(short("Quest: One, Two","Quest")=="One, Two|Quest"); assert(short("Crafted: Tailoring","Trade_Tailoring")=="Tailoring|"); assert(short("World Drop","Dice")=="World Drop|"); assert(short("PvP reward","BattleMaster")=="PvP reward|"); assert(short("The Watchers (Exalted)","Tabard")=="The Watchers (Exalted)|") end
+  assert(short("Quest: One, Two","Quest")=="One, Two|Quest"); assert(short("Crafted: Tailoring","Trade_Tailoring")=="Tailoring|"); assert(short("World Drop","Dice")=="World Drop|"); assert(short("Tier 0.5: Mokvar, Orgrimmar","Shoulder_30")=="Tier 0.5|Mokvar, Orgrimmar"); assert(short("PvP reward","BattleMaster")=="PvP reward|"); assert(short("The Watchers (Exalted)","Tabard")=="The Watchers (Exalted)|") end
  all(); setOption("compactGear",false); assert(not r1.compact and r1.columns and r1.__h==36 and r1.place:IsShown() and f.rows.child.__h==17*36); all()
  item[3]=""; ns.Refresh(); assert(r1.source.__text=="Source unknown" and not r1.sourceIcon:IsShown() and r1.place.__text==""); item[3]=src
  f.rows.__h=480; ns.Refresh(); assert(f.rows.__pt[2]==-22,"no room for the scroll bar"); f.rows.__h=nil
@@ -282,7 +304,7 @@ do local r=f.rows.rows[1]; assert(not r.columns and not r.sourceIcon:IsShown() a
  -- there the name comes first: the source goes without room for it, and a name too long is cut
  local name=r.name.__text; r.__w=400; local room=400-38-r.textEnd; r.name.__text="x"; r:Fit(); assert(r.name.__w==0 and r.source.__alpha==1)
  r.name.__text=("x"):rep(math.floor(room/6)); r:Fit(); assert(r.name.__w==0 and r.source.__alpha==0); r.name.__text=("x"):rep(90); r:Fit(); assert(r.name.__w==room); r.name.__text=name; r.__w=nil
- setOption("compactGear",false); assert(r.source.__text==select(3,ns.ItemText(r.entry.id)) and r.source.__alpha==1); setOption("compactGear",true)
+ setOption("compactGear",false); local upgrade=ns.Upgrades[r.entry.id]; assert(r.source.__alpha==1); if upgrade then assert(r.source.__text:find("Quest: "..upgrade[1].."; "..upgrade[2],1,true)==1) else assert(r.source.__text==select(3,ns.ItemText(r.entry.id))) end; setOption("compactGear",true)
  r.__s.OnClick(r,"LeftButton"); assert(f.flyout:IsShown() and not f.rowsPane:IsShown() and not f.flyout.show:IsShown(),"no pane on the sheet's list") end
 f.viewButton.__s.OnClick(); assert(f.left:IsShown() and not f.list:IsShown() and not f.flyout:IsShown() and f.rowsPane:IsShown())
 do local s for _,x in ipairs(frames) do if x.empty and x.entry and x.entry.slot==1 then s=x end end; s.__s.OnClick(s,"LeftButton")
@@ -488,7 +510,7 @@ do local function shop() local t={} for _,r in ipairs(f.shopping.rows.rows) do i
 for text,want in pairs({["Restores 2688 health over 30 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 20 Strength for 15 min."]="Gain 20 Strength for 15 min.",
  ["Restores 5514 mana over 30 sec. Must remain seated while drinking. Also increases your Spirit by 10 for 10 min."]="Also increases your Spirit by 10 for 10 min.",["Restores 900 to 1500 mana."]="Restores 900 to 1500 mana."}) do spellTexts[1020452]=text; assert(con.ItemEffect(20452)==want,con.ItemEffect(20452)) end
 -- every source has an icon, and most consumables have a source
-do local none,all=0,0; for id,c in pairs(con.Consumables) do all=all+1; assert(type(c[2])=="string",id); if c[2]=="" then none=none+1 else local who,_,_,icon=core.SplitSource(c[2]); assert(who and icon,id); assert(not c[2]:find("Inscription"),id) end end; assert(none<all/8,none) end
+do local none,all=0,0; for id,c in pairs(con.Consumables) do all=all+1; assert(type(c[2])=="string",id); if c[2]=="" then none=none+1 else for _,src in ipairs({c[2],c.alliance}) do local who,_,_,icon=core.SplitSource(src); assert(who and icon,id) end; assert(not c[2]:find("Inscription"),id) end end; assert(none<all/8,none) end
 row("flask").__s.OnEnter(row("flask")); assert(want("flask","2")=="2" and look("flask")=="ready:0.1,0.8,0.2,0.18"); assert(want("flask","6")=="6" and look("flask")=="short:1,0.2,0.15,0.18")
 assert(want("mh_imbue","4")=="4" and row("mh_imbue").entry.status=="ready" and row("oh_imbue").entry.status=="ready"); want("mh_imbue","5"); assert(row("oh_imbue").entry.status=="short","one stone counted for both hands")
 pickSpec(1); assert(row("flask").want.__text=="1","amount leaked to another spec"); pickSpec(2); pickList(2); assert(row("flask").want.__text=="6","amount changed with the list"); pickList(1)

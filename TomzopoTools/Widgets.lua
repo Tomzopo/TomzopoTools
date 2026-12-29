@@ -148,6 +148,8 @@ function ns.SplitSource(src)
   local first, rest = src:match("^([^;]+)(.*)$")
   local _, more = rest:gsub(";", "")
   more = more + (tonumber(src:match("%(%+(%d+) more%)$")) or 0)
+  local set, seller = first:match("^(Tier 0%.5): (.+)$") -- the set says more than who sells it
+  if set then return more > 0 and set .. " +" .. more or set, seller, nil, "Interface\\Icons\\INV_Shoulder_30" end -- the Spaulders of Heroism
   local kind, who = first:match("^(%a+): (.+)$")
   if kind ~= "Vendor" and kind ~= "Quest" and kind ~= "Crafted" and kind ~= "Conjured" then kind, who = nil, first end
   local place

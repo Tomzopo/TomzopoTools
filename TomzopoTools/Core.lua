@@ -126,6 +126,14 @@ function ns.ItemName(id, name, quality)
   return loaded or name or ("Item " .. id), loadedQuality or quality or 1
 end
 
+-- The side whose gear and sources are shown. The dev window can flip it.
+function ns.Faction() return ns.otherFaction or UnitFactionGroup("player") end
+
+-- Where the player's side gets an item: the source given, or the Alliance's where that's another.
+function ns.SideSource(source, alliance)
+  return alliance and ns.Faction() == "Alliance" and alliance or source
+end
+
 -- Loads an item the game doesn't have ready, then calls onLoaded, if given, and redraws.
 local waiting = {}
 function ns.LoadItem(id, onLoaded)
