@@ -205,8 +205,7 @@ fn classes() -> Vec<(&'static str, Vec<Spec>)> {
         ("WARRIOR", vec![
             spec("Arms", "Ability_Warrior_SavageBlow", one(two(warrior, "bis_arms.gear.json", "prebis_arms.gear.json"))),
             spec("Fury", "Ability_Warrior_InnerRage", vec![
-                version("Dual wield", two(warrior, "bis_fury.gear.json", "prebis_fury.gear.json")),
-                version("Two-handed", two(warrior, "bis_fury_2h.gear.json", "prebis_fury_2h.gear.json"))]),
+                version("Dual wield", two(warrior, "bis_fury.gear.json", "prebis_fury.gear.json"))]),
             spec("Protection", "Ability_Warrior_DefensiveStance", vec![
                 version("Balanced", two(tank, "bis_balanced.gear.json", "prebis_balanced.gear.json")),
                 version("Offensive", two(tank, "bis_offensive.gear.json", "prebis_offensive.gear.json"))])]),
