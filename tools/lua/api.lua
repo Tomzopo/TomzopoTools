@@ -40,6 +40,11 @@ function pickList(n) local done; lists(function(i,name,isSel,pick) if i==n then 
 StaticPopup_Show=function(n,t,_,data) popup=data; popupTitle=t end; StaticPopup_Hide=function() popup=nil end; wornLinks={}; GetInventoryItemLink=function(_,s) return wornLinks[s] end; StaticPopup_Visible=noop
 addonVersion='v0.0.0'; C_AddOns={GetAddOnMetadata=function(name,field) assert(name=='TomzopoTools' and field=='Version'); return addonVersion end}
 C_Spell={GetSpellTexture=function(i) return 'spell'..i end,GetSpellDescription=function(i) return spellTexts[i] or '' end}; spellTexts={}; Spell={CreateFromSpellID=function(_,i) return {ContinueOnSpellLoad=function(_,fn) spellAsked=i; spellLoaded=fn end} end}
+-- addon messages: what was sent, as "channel version"
+sent,clock,inGuild,group={},1000000,false,nil; time=function() return clock end; LE_PARTY_CATEGORY_HOME,LE_PARTY_CATEGORY_INSTANCE=1,2
+C_ChatInfo={RegisterAddonMessagePrefix=function(p) assert(#p<=16); prefix=p end,SendAddonMessage=function(p,text,channel) assert(p==prefix and channel); sent[#sent+1]=channel.." "..text end}
+IsInGuild=function() return inGuild end
+IsInGroup=function(c) assert(c); if c==2 then return group=="INSTANCE_CHAT" end; return group=="PARTY" or group=="RAID" end; IsInRaid=function(c) assert(c==1); return group=="RAID" end
 C_Timer={After=function(_,fn) timers[#timers+1]=fn end}
 equip={}
 faction='Horde'; UnitFactionGroup=function() return faction end

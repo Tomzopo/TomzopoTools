@@ -57,6 +57,7 @@ local function Create()
     GameTooltip:AddLine("Click to open or close")
     GameTooltip:AddLine("Right-click for settings")
     GameTooltip:AddLine("Drag to move")
+    if ns.update then GameTooltip:AddLine(ns.update .. " is available", 0.25, 1, 0.35) end
     GameTooltip:Show()
   end)
   button:SetScript("OnLeave", function() GameTooltip:Hide() end)
