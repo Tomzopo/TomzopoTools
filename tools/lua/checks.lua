@@ -562,6 +562,21 @@ cov,none=ns.Overlap(two,"D",10309); assert(cov.Agility==9187 and none); assert(n
 local before=#rows(); assert(not row("Agility") and not row("Rum")); local last=rows()[#rows()]; assert(last.toggle:find("^Show %d+ empty")); click(last)
 assert(#rows()>before and row("Agility").entry.id==nil and not row("Rum"),"a slot with no use for the spec"); last=rows()[#rows()]; assert(last.toggle=="Hide empty slots"); click(last); assert(#rows()==before)
 -- class items stay with their class
+do local seen=0; for c,list in pairs(con.Classes) do for _,sp in ipairs(list) do for _,v in ipairs(sp.versions) do local id=(con.ConsumeSets[v.consumes] or {}).ammo
+ assert((id~=nil)==(c=="HUNTER"),c..": ammo"); assert((#ns.GetConsumeOptions(c,sp,v,"ammo")>0)==(c=="HUNTER" or c=="ROGUE" or c=="WARRIOR"),c.." offered ammo"); if id then seen=seen+1; assert(con.Consumables[id].ammo) end end end end; assert(seen>=3) end
+-- a hunter's ammo: a thousand unless told otherwise, bullets among the options, the strongest first, and on the shopping list
+pickClass("HUNTER"); pickSpec(1); assert(not row("ammo").entry.custom)
+do local id=row("ammo").entry.id; assert(id==18042 and row("ammo").want.__text=="1000" and row("ammo").effect.__text=="+17.5 DPS (arrow)",row("ammo").effect.__text)
+ local function toBuy() for _,r in ipairs(f.shopping.rows.rows) do if r:IsShown() and r.entry and r.entry.slot=="ammo" then return r.count.__text end end end
+ assert(toBuy()==1000); owned[id]=400; banked[id]=200; ns.Refresh(); assert(toBuy()==400 and row("ammo").entry.status=="short")
+ owned[id]=1000; banked[id]=nil; ns.Refresh(); assert(not toBuy() and row("ammo").entry.status=="ready")
+ assert(want("ammo","2400")=="2400" and toBuy()==1400 and want("ammo","1")=="1" and want("ammo","0")=="1000" and next(TomzopoToolsConsumablesCharDB.wants)==nil); owned[id]=nil; ns.Refresh()
+ local kinds,last={},99; for _,o in ipairs(con.ConsumeOptions.ammo) do local a=con.Consumables[o].ammo; kinds[a[1]]=true; assert(a[2]<=last,"order"); last=a[2] end; assert(kinds.arrow and kinds.bullet)
+ click(row("ammo")); assert(row("ammo",15997).effect.__text=="+17.5 DPS (bullet)"); click(row("ammo",15997)); assert(row("ammo").entry.id==15997); click(row("ammo"),"RightButton"); menu["Restore recommended"](); assert(row("ammo").entry.id==id) end
+-- rogues and warriors have it in view, empty until they pick one, and a stack is enough
+pickClass("ROGUE"); pickSpec(1); assert(row("ammo") and not row("ammo").entry.id and row("ammo").arrowButton.texture:IsShown()); click(row("ammo")); click(row("ammo",15997))
+assert(row("ammo").entry.id==15997 and row("ammo").want.__text=="200"); click(row("ammo"),"RightButton"); menu["Clear slot"](); assert(row("ammo") and not row("ammo").entry.id and next(TomzopoToolsConsumablesDB.picks)==nil)
+pickClass("MAGE"); pickSpec(1); assert(not row("ammo")); pickClass("WARRIOR"); pickSpec(2); pickList(1); assert(row("ammo"))
 for _,id in ipairs(ns.GetConsumeOptions("WARRIOR",con.Classes.WARRIOR[2],con.Classes.WARRIOR[2].versions[1],"mh_weapon_imbue")) do error("offered "..id) end
 f.source.__s.OnClick(f.source); assert(popup=="https://www.wowsims.com/forever/warrior/dps/" and popupTitle=="WowSims")
 madeUp("ROGUE",1); f.source.__s.OnClick(f.source); assert(popup=="https://www.wowsims.com/forever/rogue/dps/" and f.credit.__text:find("WowSims"))

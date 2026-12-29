@@ -39,7 +39,7 @@ const SECTIONS: &[(&str, &[(&str, &str)])] = &[
         ("Health Regeneration", "Health Regeneration"), ("Shadow Resistance", "Shadow Resistance"), ("Familiar", "Familiar")]),
     ("Food and drink", &[("food", "Food"), ("chili", "Extra food"), ("Rum", "Rum")]),
     ("Weapons", &[("mh_imbue", "Main hand stone or oil"), ("oh_imbue", "Off hand stone or oil"),
-                  ("mh_weapon_imbue", "Main hand imbue"), ("oh_weapon_imbue", "Off hand imbue")]),
+                  ("mh_weapon_imbue", "Main hand imbue"), ("oh_weapon_imbue", "Off hand imbue"), ("ammo", "Ammo")]),
     ("Potions (shared cooldown)", &[("offensive_pot", "Offensive"), ("defensive_pot", "Defensive"), ("resource_pot", "Resource")]),
     ("Other", &[("Zanza", "Blasted Lands"), ("conjured", "Conjured"), ("explosive", "Explosive"), ("sapper", "Sapper charge")]),
 ];
@@ -106,6 +106,30 @@ fn mob(id: i64) -> Option<&'static str> {
 
 /// Weaker ranks are left out, unless a slot has nothing better.
 const MIN_LEVEL: i64 = 35;
+/// The same for ammo, which has no level in WowSims' data: the damage per second of the vendors' level 40 kind.
+const MIN_AMMO: f64 = 13.0;
+/// Who can shoot a bow or gun: warriors, hunters and rogues.
+const AMMO_CLASSES: [i64; 3] = [1, 3, 4];
+
+/// Every arrow and bullet worth offering, made to look like the consumables in db.json, and its ID by its name in the code.
+fn ammo(go: &str) -> Result<(Vec<Value>, HashMap<String, i64>)> {
+    let bullets = go.find("var bullets").context("no bullets in WowSims' ammo")?;
+    let (mut items, mut ids) = (vec![], HashMap::new());
+    for m in re(r#""(\w+)":\s*\{Name: "([^"]+)", ItemID: (\d+), DPS: ([\d.]+)\}"#).captures_iter(go) {
+        let (id, dps): (i64, f64) = (m[3].parse()?, m[4].parse()?);
+        ids.insert(m[1].to_string(), id);
+        if dps < MIN_AMMO {
+            continue;
+        }
+        let kind = if m.get(0).unwrap().start() < bullets { "arrow" } else { "bullet" };
+        // the level only sorts them, by damage
+        let level = MIN_LEVEL + ((dps - MIN_AMMO) * 2.0) as i64;
+        items
+            .push(serde_json::json!({ "id": id, "name": &m[2], "lvl": level, "classAllowlist": AMMO_CLASSES, "ammo": { "kind": kind, "dps": dps } }));
+    }
+    ensure!(!items.is_empty(), "no ammo in WowSims' data");
+    Ok((items, ids))
+}
 
 #[derive(Clone)]
 struct Row {
@@ -148,6 +172,9 @@ fn stats_of(unit: &Value, place: Option<&str>) -> Result<Vec<Row>> {
 
 /// The slots a consumable can go in; none for the ones the addon leaves out.
 fn slots(c: &Value) -> Result<Vec<&'static str>> {
+    if c["ammo"].is_object() {
+        return Ok(vec!["ammo"]);
+    }
     match int(c, "id")? {
         // Elixirs not typed as such, in the slot of the stat they share with them, as WowSims' settings show them.
         12451 => return Ok(vec!["Strength"]),
@@ -197,6 +224,8 @@ pub struct Consumables {
     names: Value,
     db: BTreeMap<i64, Value>,
     ts: HashMap<String, i64>,
+    /// [its name in WowSims' code] = itemID
+    ammo: HashMap<String, i64>,
     /// Recommended sets, shared by the versions that use the same one.
     sets: Vec<BTreeMap<&'static str, i64>>,
     picked: BTreeSet<i64>,
@@ -261,11 +290,13 @@ impl Consumables {
         let ts = read(repo.join("ui/features/settings/model/consumables_auto_gen.ts"))?;
         let constant = re(r"export const (\w+) = \{ id: (\d+) \}");
         let ts = constant.captures_iter(&ts).map(|m| Ok((m[1].to_string(), m[2].parse()?)));
+        let (arrows, ammo) = ammo(&read(repo.join("sim/hunter/ammo_auto_gen.go"))?)?;
         Ok(Self {
             specs: repo.join("ui/specs"),
             names: names["items"].clone(),
-            db: list(db, "consumables").iter().map(|c| Ok((int(c, "id")?, c.clone()))).collect::<Result<_>>()?,
+            db: list(db, "consumables").iter().chain(&arrows).map(|c| Ok((int(c, "id")?, c.clone()))).collect::<Result<_>>()?,
             ts: ts.collect::<Result<_>>()?,
+            ammo,
             sets: vec![],
             picked: BTreeSet::new(),
             sources: Sources::new(repo, db)?,
@@ -313,6 +344,11 @@ impl Consumables {
             let ids = split.split(m[2].trim()).map(|n| self.names[n].as_i64().with_context(|| format!("{path}: no item {n:?}")));
             picks.insert(field.into(), ids.collect::<Result<_>>()?);
         }
+        // a hunter's ammo is among the settings
+        if let Some(m) = re(r"(?m)^  ammo (\w+)").captures(&text) {
+            let name = re(r"(?:^|_)(\w)").replace_all(&m[1], |m: &Captures| m[1].to_uppercase());
+            picks.insert("ammo".into(), vec![*self.ammo.get(&*name).with_context(|| format!("{path}: no ammo {name}"))?]);
+        }
         Ok(picks)
     }
 
@@ -332,6 +368,7 @@ impl Consumables {
             ("offensivePot", "offensive_pot"),
             ("defensivePot", "defensive_pot"),
             ("resourcePot", "resource_pot"),
+            ("ammo", "ammo"),
             ("elixir", "elixir"),
             ("extra", "extra"),
         ] {
@@ -468,7 +505,7 @@ impl Consumables {
         lua.extend(
             [
                 "}",
-                "-- [itemID] = { name, source, alliance = the Alliance's source if it's another, stats = { { stat, amount, percent, where } }, classes, prof, mana = restores mana, melee,",
+                "-- [itemID] = { name, source, alliance = the Alliance's source if it's another, stats = { { stat, amount, percent, where } }, classes, prof, mana = restores mana, melee, ammo = { kind, damage per second },",
                 "-- elixir = its stats don't add to other elixirs', same = the same item under other IDs }",
                 "ns.Consumables = {",
             ]
@@ -505,6 +542,9 @@ impl Consumables {
             }
             if let Some(p) = id(c, "requiredProfession") {
                 line += &format!(", prof = {}", q(profession(p).with_context(|| format!("unknown profession {p}"))?));
+            }
+            if let Some(dps) = c["ammo"]["dps"].as_f64() {
+                line += &format!(", ammo = {{ {}, {} }}", q(text(&c["ammo"], "kind")?), number(dps));
             }
             // and the plain stones, which only add weapon damage
             if [CHILI, 12404, 12643].contains(i) {
