@@ -4,7 +4,7 @@
 
 Best-in-slot gear for World of Warcraft: Forever, previewed on your own character, with what you've collected ticked off.
 
-- **Gear:** Tier 1 and Pre-Raid lists, with alternatives for each slot and budget versions where there are any
+- **Gear:** Tier 1 and Pre-Raid lists, with budget versions where there are any, and your own alternatives for any slot
 - **Consumables:** what to bring for your spec, and whether you have enough in your bags or bank
 - **Export:** a link that opens a list, or your own gear and talents, in WowSims
 
