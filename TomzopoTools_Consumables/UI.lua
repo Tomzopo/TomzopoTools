@@ -41,6 +41,7 @@ local function ConsumeText(id, covered)
   for _, s in ipairs(c.stats or {}) do
     parts[#parts + 1] = covered and covered[s[1]] and "|cff808080" .. StatText(s) .. "|r" or StatText(s)
   end
+  if c.ammo then parts[#parts + 1] = ("+%s DPS (%s)"):format(c.ammo[2], c.ammo[1]) end
   if c.prof then parts[#parts + 1] = "Needs " .. c.prof end
   return table.concat(parts, ", ")
 end
@@ -107,10 +108,10 @@ end
 -- How many the player wants. Saved as it's typed, since clicking elsewhere doesn't end the typing.
 local function CreateWant(row)
   local box = CreateFrame("EditBox", nil, row, "InputBoxTemplate")
-  box:SetSize(30, 18)
+  box:SetSize(34, 18)
   box:SetAutoFocus(false)
   box:SetNumeric(true)
-  box:SetMaxLetters(3)
+  box:SetMaxLetters(4) -- ammo goes in thousands
   box:SetJustifyH("CENTER")
   box:SetFontObject("GameFontHighlightSmall")
   box:SetScript("OnTextChanged", function(self, typed)
@@ -121,7 +122,7 @@ local function CreateWant(row)
   box:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
   box:SetScript("OnEditFocusLost", function(self)
     self:HighlightText(0, 0)
-    if self.slot then self:SetText(tostring(ns.GetWant(self.key, self.slot))) end -- blank and 0 are 1
+    if self.slot then self:SetText(tostring(ns.GetWant(self.key, self.slot))) end -- blank and 0 are the default
   end)
   box:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
   box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
@@ -228,7 +229,8 @@ local function FillConsume(r, line)
   local mine = e ~= nil and not alt and id ~= nil
   local right = line.current and 10 or 36 -- the amounts line up, with an arrow after them or not
   r.want:SetPoint("RIGHT", -right, 0)
-  r:EndText(mine and right + (e.bank > 0 and 90 or 70) or right)
+  local counts = mine and (e.bank > 0 and 94 or 74) + (e.bags + e.bank > 999 and 30 or 0) or 0 -- more room for ammo
+  r:EndText(right + counts)
   -- what's in the bank goes under what's in the bags, or in a compact row after it
   local banked = mine and e.bank > 0
   r.count:SetText(mine and (banked and r.compact and e.bags .. " |cff808080+" .. e.bank .. "|r" or e.bags) or "")
@@ -428,8 +430,8 @@ function module.Refresh()
   for _, e in ipairs(consumes) do
     local options = ns.GetConsumeOptions(class, spec, version, e.slot, e.id)
     hasOptions[e.slot] = #options > 0
-    -- a slot the player cleared stays in view, so it can be filled again
-    local hide = not e.id and not e.custom
+    -- a slot the player cleared stays in view, so it can be filled again, and so does ammo, which WowSims only picks for hunters
+    local hide = not e.id and not e.custom and not (e.slot == "ammo" and #options > 0)
     if hide and #options > 0 then empty = empty + 1 end
     if not hide or (showEmpty and #options > 0) then
       if section ~= e.section then
