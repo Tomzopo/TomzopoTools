@@ -237,18 +237,18 @@ impl Sources {
     }
 
     /// Who makes it, if it's made: drops and quest rewards of those aren't worth naming. Otherwise as for gear.
-    fn of(&self, id: i64, name: &str, profession: impl Fn(i64) -> Option<&'static str>) -> String {
+    fn of(&self, id: i64, name: &str, profession: impl Fn(i64) -> Option<&'static str>) -> (String, Option<String>) {
         if re(r"^Mana (Jade|Citrine|Ruby)$").is_match(name) {
-            return "Conjured: Mage".into();
+            return ("Conjured: Mage".into(), None);
         }
         if re(r"(Health|Spell|Fire)stone$").is_match(name) {
-            return "Conjured: Warlock".into();
+            return ("Conjured: Warlock".into(), None);
         }
         const INSCRIPTION: i64 = 6; // not in this game, though AtlasLoot's data has it
         let (made, found): (Vec<Value>, Vec<Value>) = self.items.get(&id).into_iter().flatten().cloned().partition(|s| s.get("crafted").is_some());
         let made = made.iter().filter_map(|s| s["crafted"]["profession"].as_i64()).find(|&p| p != INSCRIPTION).and_then(profession);
         match made.or(self.recipes.get(name).map(String::as_str)) {
-            Some(profession) => format!("Crafted: {profession}"),
+            Some(profession) => (format!("Crafted: {profession}"), None),
             None => self.places.source(&serde_json::json!({ "sources": found })),
         }
     }
@@ -468,7 +468,7 @@ impl Consumables {
         lua.extend(
             [
                 "}",
-                "-- [itemID] = { name, source, stats = { { stat, amount, percent, where } }, classes, prof, mana = restores mana, melee,",
+                "-- [itemID] = { name, source, alliance = the Alliance's source if it's another, stats = { { stat, amount, percent, where } }, classes, prof, mana = restores mana, melee,",
                 "-- elixir = its stats don't add to other elixirs', same = the same item under other IDs }",
                 "ns.Consumables = {",
             ]
@@ -479,10 +479,13 @@ impl Consumables {
         for i in &used {
             let Kept { c, name, rows, same, .. } = &kept[i];
             let source = self.sources.of(*i, name, &profession);
-            if source.is_empty() {
+            if source.0.is_empty() {
                 unsourced.push(*name);
             }
-            let mut line = format!("  [{i}] = {{ {}, {}", q(name), q(&source));
+            let mut line = format!("  [{i}] = {{ {}, {}", q(name), q(&source.0));
+            if let Some(alliance) = &source.1 {
+                line += &format!(", alliance = {}", q(alliance));
+            }
             if !rows.is_empty() {
                 let rows = rows.iter().map(|r| {
                     let mut parts = vec![q(r.label), number(r.amount)];

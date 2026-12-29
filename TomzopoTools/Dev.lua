@@ -278,7 +278,32 @@ function ns.CreateDevWindow(f)
     TomzopoToolsDB.devAdvanced = not TomzopoToolsDB.devAdvanced or nil
     Arrange()
   end)
-  dev.toggle:SetWidth(249)
+  -- The side in view, until the next reload: its symbol is lit, the other's grey.
+  dev.sides = {}
+  local function ShowSide()
+    for side, b in pairs(dev.sides) do
+      local on = ns.Faction() == side
+      b.icon:SetDesaturated(not on)
+      b.icon:SetAlpha(on and 1 or 0.5)
+    end
+  end
+  for i, side in ipairs({ "Alliance", "Horde" }) do
+    local b = ns.IconButton(tools, side, function(texture)
+      texture:SetTexture("Interface\\TargetingFrame\\UI-PVP-" .. side)
+      texture:SetTexCoord(2 / 64, 38 / 64, 2 / 64, 38 / 64) -- the rest of it is empty
+    end, function()
+      ns.otherFaction = side ~= UnitFactionGroup("player") and side or nil
+      ShowSide()
+      ns.PlaceHeader() -- it names a reputation
+      ns.Refresh()
+    end)
+    b:SetSize(26, 24)
+    b.icon:SetSize(24, 24)
+    b:SetPoint("CENTER", tools, "TOPLEFT", 315 + (i == 1 and -18 or 18), -37) -- in the middle of the third column
+    Tooltip(b, "View as " .. side, "Shows this side's gear and sources, until the UI reloads. Your character stays as it is.")
+    dev.sides[side] = b
+  end
+  ShowSide()
 
   Arrange()
   f:HookScript("OnSizeChanged", Arrange) -- from beside the sheet to the full window, or back

@@ -26,7 +26,7 @@ function ns.InitDB()
 end
 
 function ns.ItemText(id) return core.ItemName(id, ns.Consumables[id][1]) end
-function ns.ItemSource(id) return ns.Consumables[id][2] end
+function ns.ItemSource(id) return core.SideSource(ns.Consumables[id][2], ns.Consumables[id].alliance) end
 
 -- What it does, in the game's own words, or nil until those have loaded. Food starts with how much it heals, which
 -- is left out where the game is in English.

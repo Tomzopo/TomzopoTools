@@ -2,7 +2,9 @@
 mod build_data;
 mod build_icon;
 mod consumables;
+mod factions;
 mod test_addon;
+mod upgrades;
 mod util;
 
 use anyhow::{Result, bail};

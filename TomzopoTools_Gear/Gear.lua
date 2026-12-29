@@ -32,11 +32,11 @@ function ns.ListName(list)
   return (list.name:gsub("^PreBiS", "Pre-Raid"):gsub("^BiS", "Tier 1"))
 end
 
--- The same trinket, rewarded by a different quest on each side.
+-- The same item under each side's name, such as PvP gear. Lists and saved changes can have either; the player sees their own.
 local FACTION_TWINS = { Horde = {}, Alliance = ns.FactionTwins }
 for horde, alliance in pairs(ns.FactionTwins) do FACTION_TWINS.Horde[alliance] = horde end
 local function ForFaction(id)
-  local twins = FACTION_TWINS[UnitFactionGroup("player") or ""]
+  local twins = FACTION_TWINS[core.Faction() or ""]
   return twins and twins[id] or id
 end
 
@@ -63,7 +63,7 @@ function ns.BaseLists(version)
   return lists
 end
 
--- The items the player has added to a slot, in the order they were added. They stay on offer whichever is in use.
+-- The items the player has added to a slot, in the order they were added, as saved: maybe the other side's. They stay on offer whichever is in use.
 local function AddedItems(key, slot)
   local bySlot
   if ns.COSMETIC[slot] then bySlot = TomzopoToolsGearCharDB.added else bySlot = TomzopoToolsGearDB.added[key] end
@@ -80,14 +80,16 @@ end
 
 function ns.AddItem(key, slot, id)
   local ids = AddedItems(key, slot)
-  for _, other in ipairs(ids) do if other == id then return end end
+  for _, other in ipairs(ids) do if ForFaction(other) == ForFaction(id) then return end end
   ids[#ids + 1] = id
   SaveAdded(key, slot, ids)
 end
 
 function ns.RemoveItem(key, slot, id)
   local ids = {}
-  for _, other in ipairs(AddedItems(key, slot)) do if other ~= id then ids[#ids + 1] = other end end
+  for _, other in ipairs(AddedItems(key, slot)) do
+    if ForFaction(other) ~= ForFaction(id) then ids[#ids + 1] = other end
+  end
   SaveAdded(key, slot, ids)
 end
 
@@ -114,6 +116,7 @@ function ns.GetAlternatives(spec, set, slot, current, key)
   end
   local mine = {}
   for _, id in ipairs(key and AddedItems(key, slot) or {}) do
+    id = ForFaction(id)
     if not used[id] then used[id], mine[id] = true, true; list[#list + 1] = id end
   end
   return list, mine
@@ -165,14 +168,14 @@ function ns.GetSlotItem(key, set, slot)
   local custom = TomzopoToolsGearDB.custom[key]
   local id = custom and custom[slot]
   if id == 0 then return nil, true end
-  if id then return id, true end
+  if id then return ForFaction(id), true end
   return ForFaction(set.items[slot]), false
 end
 
 function ns.SetSlotItem(key, set, slot, id)
   if ns.COSMETIC[slot] then TomzopoToolsGearCharDB.cosmetic[slot] = id; return end
   local custom = TomzopoToolsGearDB.custom[key] or {}
-  if id and id == ForFaction(set.items[slot]) then id = nil end
+  if id and ForFaction(id) == ForFaction(set.items[slot]) then id = nil end
   if id == 0 and not set.items[slot] then id = nil end
   custom[slot] = id
   TomzopoToolsGearDB.custom[key] = next(custom) and custom or nil
@@ -361,10 +364,23 @@ function ns.BuildEntries(key, set)
   return entries, have, total
 end
 
+-- The source of an item no list uses, which the data has by source.
+local sources
+local function OtherSource(id)
+  if not sources then
+    sources = {}
+    for _, line in ipairs(ns.Sources) do
+      for i in line[1]:gmatch("%d+") do sources[tonumber(i)] = line end
+    end
+  end
+  local line = sources[id]
+  return line and core.SideSource(line[2], line[3]) or ""
+end
+
 function ns.ItemText(id)
   local info = ns.Items[id] or {}
   local name, quality = core.ItemName(id, info[1] or ns.CosmeticNames[id], info[2])
-  return name, quality, info[3] or ""
+  return name, quality, info[3] and core.SideSource(info[3], info[4]) or OtherSource(id)
 end
 
 function ns.InitDB()
@@ -390,12 +406,12 @@ function ns.ScanAll()
   for id in pairs(ns.Items) do ns.GetStatus(id) end
   for _, custom in pairs(TomzopoToolsGearDB.custom) do
     for _, id in pairs(custom) do
-      if id ~= 0 then ns.GetStatus(id) end
+      if id ~= 0 then ns.GetStatus(ForFaction(id)) end
     end
   end
   for _, bySlot in pairs(TomzopoToolsGearDB.added) do
     for _, ids in pairs(bySlot) do
-      for _, id in ipairs(ids) do ns.GetStatus(id) end
+      for _, id in ipairs(ids) do ns.GetStatus(ForFaction(id)) end
     end
   end
 end
