@@ -1,6 +1,8 @@
 //! Builds the addons' data from a checkout of github.com/wowsims/forever: the specs for the core, and a Data.lua for each module.
 use crate::{
     consumables::{self, Consumables},
+    factions::{self, ALLIANCE, HORDE},
+    upgrades,
     util::{id, int, join, list, q, re, read, read_json, text},
 };
 use anyhow::{Context, Result, bail, ensure};
@@ -20,8 +22,8 @@ const SLOTS: [(&str, i64); 17] = [
 ];
 const OFF_HAND: i64 = 17;
 
-/// Horde item: the Alliance's version of it, the same trinket from another quest
-const TWINS: [(i64, i64); 1] = [(19120, 270275)];
+/// Who sells the Tier 0.5 sets, one on each side. They sell nothing else.
+const TIER_HALF: [&str; 2] = ["Mokvar", "Deliana"];
 
 fn profession(id: i64) -> Option<&'static str> {
     Some(match id {
@@ -241,12 +243,24 @@ impl Places {
         Ok(())
     }
 
-    /// Where an item comes from: the first two places, and how many more there are.
-    pub fn source(&self, item: &Value) -> String {
+    /// Where the Horde gets an item, and the Alliance if that's elsewhere. What only one side can get shows its source to both.
+    pub fn source(&self, item: &Value) -> (String, Option<String>) {
+        let all: Vec<&Value> = list(item, "sources").iter().collect();
+        let side = |other: i64| {
+            let own: Vec<&Value> = all.iter().filter(|s| factions::of_source(s) != Some(other)).copied().collect();
+            self.describe(if own.is_empty() { &all } else { &own })
+        };
+        let (horde, alliance) = (side(ALLIANCE), side(HORDE));
+        let other = (alliance != horde).then_some(alliance);
+        (horde, other)
+    }
+
+    /// The first two of these sources, and how many more there are.
+    pub fn describe(&self, sources: &[&Value]) -> String {
         let name = |names: &Names, v: &Value| v.as_i64().and_then(|i| names.get(&i)).filter(|n| !n.is_empty()).cloned();
         let own = |v: &Value| v.as_str().filter(|n| !n.is_empty()).map(String::from);
         let mut parts: Vec<String> = vec![];
-        for s in list(item, "sources") {
+        for s in sources {
             let part = if let Some(d) = s.get("drop") {
                 let who = name(&self.npcs, &d["npcId"]).or(own(&d["otherName"]));
                 let at = join(who.into_iter().chain(name(&self.zones, &d["zoneId"])), ", ");
@@ -257,7 +271,8 @@ impl Places {
                 format!("Quest: {}", quest["name"].as_str().unwrap_or("unknown"))
             } else if let Some(v) = s.get("soldBy") {
                 let who = own(&v["npcName"]).or(name(&self.npcs, &v["npcId"]));
-                format!("Vendor: {}", join(who.into_iter().chain(name(&self.zones, &v["zoneId"])), ", "))
+                let kind = if who.as_deref().is_some_and(|n| TIER_HALF.contains(&n)) { "Tier 0.5" } else { "Vendor" };
+                format!("{kind}: {}", join(who.into_iter().chain(name(&self.zones, &v["zoneId"])), ", "))
             } else if let Some(r) = s.get("rep") {
                 let who = name(&self.factions, &r["repFactionId"]).unwrap_or("Reputation".into());
                 format!("{who} ({})", reputation(r["repLevel"].as_i64().unwrap_or(0)))
@@ -552,15 +567,14 @@ pub fn run(repo: &Path, out: &Path) -> Result<()> {
     cons.extend(consumes.lua(profession)?);
 
     gear.extend(["}", "-- [Horde item] = the Alliance's version of it", "ns.FactionTwins = {"].map(String::from));
-    for (horde, alliance) in TWINS {
-        if b.used.contains(&horde) || b.used.contains(&alliance) {
-            b.used.extend([horde, alliance]);
-            gear.push(format!("  [{horde}] = {alliance},"));
-        }
-    }
+    let twins = factions::twins(&b.items)?;
+    b.used.extend(
+        twins.iter().filter(|(horde, alliance)| b.used.contains(horde) || b.used.contains(alliance)).flat_map(|(h, a)| [*h, *a]).collect::<Vec<_>>(),
+    );
+    gear.extend(factions::lua(&twins, &b.items)?);
     gear.extend(["}", "-- { start of a sim link, its checksum }: see TomzopoTools_Export/Export.lua", "ns.SimSettings = {"].map(String::from));
     gear.extend(b.settings.iter().map(|(start, low, high)| format!("  {{ {}, {low}, {high} }},", q(start))));
-    gear.extend(["}", "-- [itemID] = { name, quality, source }", "ns.Items = {"].map(String::from));
+    gear.extend(["}", "-- [itemID] = { name, quality, source, the Alliance's source if it's another }", "ns.Items = {"].map(String::from));
     let missing: Vec<_> = b.used.iter().filter(|i| !b.items.contains_key(i)).collect();
     if !missing.is_empty() {
         bail!("items missing from db.json: {missing:?}");
@@ -569,12 +583,16 @@ pub fn run(repo: &Path, out: &Path) -> Result<()> {
     for i in &b.used {
         let item = &b.items[i];
         let (name, source) = (text(item, "name")?, b.places.source(item));
-        if source.is_empty() {
+        if source.0.is_empty() {
             println!("no source: {i} {name}");
             unsourced += 1;
         }
-        gear.push(format!("  [{i}] = {{ {}, {}, {} }},", q(name), item["quality"].as_i64().unwrap_or(1), q(&source)));
+        gear.push(format!("  [{i}] = {{ {}, {}, {} }},", q(name), item["quality"].as_i64().unwrap_or(1), factions::pair(&source)));
     }
+    gear.extend(["}", "-- every other item: { itemIDs, source, the Alliance's source if it's another }", "ns.Sources = {"].map(String::from));
+    gear.extend(factions::sources(&b.items, |item| b.places.source(item), &b.used)?);
+    gear.extend(["}", "-- Tier 0.5: [itemID] = { quest, the dungeon set's piece it takes, where that drops }", "ns.Upgrades = {"].map(String::from));
+    gear.extend(upgrades::lua(&b.items, &read_json(repo.join("assets/db_inputs/allthethings_db.json"))?, &b.places)?);
     let effects = read_json(repo.join("assets/enchants/descriptions.json"))?;
     let phase = current_phase(repo)?;
     gear.extend(
@@ -637,7 +655,14 @@ pub fn run(repo: &Path, out: &Path) -> Result<()> {
     ] {
         fs::write(out.join(path), part.join("\n") + "\n").with_context(|| path.to_string())?;
     }
-    println!("sets {} gear files {} blank {} items {} without source {unsourced}", b.lists, b.files.len(), b.blank, b.used.len());
+    println!(
+        "sets {} gear files {} blank {} items {} without source {unsourced} faction pairs {}",
+        b.lists,
+        b.files.len(),
+        b.blank,
+        b.used.len(),
+        twins.len()
+    );
     Ok(())
 }
 
@@ -647,9 +672,7 @@ mod tests {
 
     #[test]
     fn enchants_by_slot() -> Result<()> {
-        let row = |id: i64, name: &str, kind: i64, on: i64, phase: i64| {
-            serde_json::json!({ "effectId": id, "name": name, "type": 13, "enchantType": on, "phase": phase, "quality": kind, "applySpellIds": [id * 10] })
-        };
+        let row = |id: i64, name: &str, kind: i64, on: i64, phase: i64| serde_json::json!({ "effectId": id, "name": name, "type": 13, "enchantType": on, "phase": phase, "quality": kind, "applySpellIds": [id * 10] });
         let db = serde_json::json!({ "enchants": [
             row(1, "2H Weapon - Same", 3, 1, 1), row(1, "Weapon - Same", 1, 0, 1), row(2, "Shield - Block", 1, 2, 1), row(3, "Weapon - Later", 1, 0, 2),
             row(4, "2H Weapon - Big", 1, 1, 1), row(5, "Eternium Fishing Line", 1, 0, 1),
@@ -663,6 +686,21 @@ mod tests {
         assert_eq!(get(16, 1, &[3])?, [same, later, big]);
         assert_eq!(get(17, 2, &[])?, [same, r#"[2] = { "+2% Blocking", "Shield - Block", spell = 20, on = "Shield" }"#, later]);
         assert!(get(17, 1, &[4]).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn sources_by_side() -> Result<()> {
+        let places = Places::new(&serde_json::json!({}))?;
+        let quest = |name: &str, side: i64| serde_json::json!({ "quest": { "name": name, "faction": side } });
+        let source = |sources: &[Value]| places.source(&serde_json::json!({ "sources": sources }));
+        assert_eq!(source(&[quest("H", HORDE), quest("A", ALLIANCE)]), ("Quest: H".into(), Some("Quest: A".into())));
+        assert_eq!(source(&[quest("H", HORDE), quest("B", 0)]), ("Quest: H; Quest: B".into(), Some("Quest: B".into())));
+        assert_eq!(source(&[quest("A", ALLIANCE)]), ("Quest: A".into(), None));
+        assert_eq!(source(&[]), (String::new(), None));
+        let sold = |name: &str, side: i64| serde_json::json!({ "soldBy": { "npcName": name, "faction": side } });
+        assert_eq!(source(&[sold("Mokvar", HORDE), sold("Deliana", ALLIANCE)]), ("Tier 0.5: Mokvar".into(), Some("Tier 0.5: Deliana".into())));
+        assert_eq!(source(&[sold("Someone", 0)]), ("Vendor: Someone".into(), None));
         Ok(())
     }
 

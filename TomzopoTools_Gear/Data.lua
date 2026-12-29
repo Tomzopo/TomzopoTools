@@ -230,12 +230,651 @@ ns.Classes = {
 }
 -- [Horde item] = the Alliance's version of it
 ns.FactionTwins = {
-  [19120] = 270275,
+  [7133] = 6972, -- Brutal Hauberk: Fire Hardened Hauberk
+  [7888] = 7673, -- Jarkal's Enhancing Necklace: Talvash's Enhancing Necklace
+  [9588] = 9538, -- Nogg's Gold Ring: Talvash's Gold Ring
+  [9632] = 9631, -- Jangdor's Handcrafted Gloves: Pratt's Handcrafted Gloves
+  [9633] = 9630, -- Jangdor's Handcrafted Boots: Pratt's Handcrafted Boots
+  [10709] = 260208, -- Pyrestone Orb: Prelate's Orb
+  [11120] = 260209, -- Belgrom's Hammer: Truesong's Hammer
+  [11869] = 10739, -- Sha'ni's Ring: Ring of Fortitude
+  [12545] = 12543, -- Eye of Orgrimmar: Songstone of Ironforge
+  [14022] = 14023, -- Barov Peasant Caller: Barov Peasant Caller
+  [15200] = 18442, -- Senior Sergeant's Insignia: Master Sergeant's Insignia
+  [16335] = 18443, -- Senior Sergeant's Insignia: Master Sergeant's Insignia
+  [16345] = 12584, -- High Warlord's Blade: Grand Marshal's Longsword
+  [16486] = 18456, -- First Sergeant's Silk Cuffs: Sergeant Major's Silk Cuffs
+  [16488] = 16367, -- Legionnaire's Silk Belt: Knight-Captain's Silk Sash
+  [16493] = 16395, -- Legionnaire's Dragonhide Armguards: Knight-Captain's Dragonhide Armsplints
+  [16494] = 16393, -- Blood Guard's Dragonhide Boots: Knight-Lieutenant's Dragonhide Footwraps
+  [16495] = 16399, -- Legionnaire's Dragonhide Waistband: Knight-Captain's Dragonhide Girdle
+  [16496] = 16397, -- Blood Guard's Dragonhide Gauntlets: Knight-Lieutenant's Dragonhide Gloves
+  [16497] = 18452, -- First Sergeant's Leather Armguards: Sergeant Major's Leather Armsplints
+  [16500] = 16398, -- Legionnaire's Leather Girdle: Knight-Captain's Leather Belt
+  [16501] = 16423, -- Champion's Dragonhide Spaulders: Lieutenant Commander's Dragonhide Epaulets
+  [16502] = 16422, -- Legionnaire's Dragonhide Trousers: Knight-Captain's Dragonhide Leggings
+  [16503] = 16424, -- Champion's Dragonhide Helm: Lieutenant Commander's Dragonhide Shroud
+  [16504] = 16421, -- Legionnaire's Dragonhide Breastplate: Knight-Captain's Dragonhide Tunic
+  [16509] = 16405, -- Blood Guard's Plate Boots: Knight-Lieutenant's Plate Boots
+  [16510] = 16406, -- Blood Guard's Plate Gloves: Knight-Lieutenant's Plate Gauntlets
+  [16513] = 16430, -- Legionnaire's Plate Armor: Knight-Captain's Plate Chestguard
+  [16514] = 16429, -- Champion's Plate Headguard: Lieutenant Commander's Plate Helm
+  [16515] = 16431, -- Legionnaire's Plate Legguards: Knight-Captain's Plate Leggings
+  [16516] = 16432, -- Champion's Plate Pauldrons: Lieutenant Commander's Plate Pauldrons
+  [16517] = 16402, -- Legionnaire's Chain Bracers: Knight-Captain's Chain Armguards
+  [16525] = 16425, -- Legionnaire's Chain Breastplate: Knight-Captain's Chain Hauberk
+  [16527] = 16426, -- Legionnaire's Chain Leggings: Knight-Captain's Chain Leggings
+  [16528] = 16427, -- Champion's Chain Pauldrons: Lieutenant Commander's Chain Pauldrons
+  [16529] = 16400, -- Legionnaire's Chain Girdle: Knight-Captain's Chain Girdle
+  [16530] = 16403, -- Blood Guard's Chain Gauntlets: Knight-Lieutenant's Chain Gauntlets
+  [16531] = 16401, -- Blood Guard's Chain Boots: Knight-Lieutenant's Chain Boots
+  [16532] = 18448, -- First Sergeant's Mail Wristguards: Sergeant Major's Chain Armguards
+  [16533] = 16441, -- Warlord's Silk Cowl: Field Marshal's Coronet
+  [16534] = 16442, -- General's Silk Trousers: Marshal's Silk Leggings
+  [16535] = 16443, -- Warlord's Silk Raiment: Field Marshal's Silk Vestments
+  [16536] = 16444, -- Warlord's Silk Amice: Field Marshal's Silk Spaulders
+  [16537] = 16439, -- General's Silk Sash: Marshal's Silk Sash
+  [16538] = 16438, -- General's Silk Cuffs: Marshal's Silk Bracers
+  [16539] = 16437, -- General's Silk Boots: Marshal's Silk Footwraps
+  [16540] = 16440, -- General's Silk Handguards: Marshal's Silk Gloves
+  [16541] = 16477, -- Warlord's Plate Armor: Field Marshal's Plate Armor
+  [16542] = 16478, -- Warlord's Plate Headpiece: Field Marshal's Plate Helm
+  [16543] = 16479, -- General's Plate Leggings: Marshal's Plate Legguards
+  [16544] = 16480, -- Warlord's Plate Shoulders: Field Marshal's Plate Shoulderguards
+  [16545] = 16483, -- General's Plate Boots: Marshal's Plate Boots
+  [16546] = 16481, -- General's Plate Armguards: Marshal's Plate Bracers
+  [16547] = 16482, -- General's Plate Girdle: Marshal's Plate Girdle
+  [16548] = 16484, -- General's Plate Gauntlets: Marshal's Plate Gauntlets
+  [16549] = 16452, -- Warlord's Dragonhide Hauberk: Field Marshal's Dragonhide Breastplate
+  [16550] = 16451, -- Warlord's Dragonhide Helmet: Field Marshal's Dragonhide Helmet
+  [16551] = 16449, -- Warlord's Dragonhide Epaulets: Field Marshal's Dragonhide Spaulders
+  [16552] = 16450, -- General's Dragonhide Leggings: Marshal's Dragonhide Legguards
+  [16553] = 16445, -- General's Dragonhide Bracers: Marshal's Dragonhide Bracers
+  [16554] = 16459, -- General's Dragonhide Boots: Marshal's Dragonhide Boots
+  [16555] = 16448, -- General's Dragonhide Gloves: Marshal's Dragonhide Gauntlets
+  [16556] = 16447, -- General's Dragonhide Belt: Marshal's Dragonhide Waistguard
+  [16557] = 16458, -- General's Leather Girdle: Marshal's Leather Cinch
+  [16558] = 16446, -- General's Leather Treads: Marshal's Leather Footguards
+  [16559] = 16460, -- General's Leather Armsplints: Marshal's Leather Armsplints
+  [16560] = 16454, -- General's Leather Mitts: Marshal's Leather Handgrips
+  [16561] = 16455, -- Warlord's Leather Helm: Field Marshal's Leather Mask
+  [16562] = 16457, -- Warlord's Leather Spaulders: Field Marshal's Leather Epaulets
+  [16563] = 16453, -- Warlord's Leather Breastplate: Field Marshal's Leather Chestpiece
+  [16564] = 16456, -- General's Leather Legguards: Marshal's Leather Leggings
+  [16565] = 16466, -- Warlord's Chain Chestpiece: Field Marshal's Chain Breastplate
+  [16566] = 16465, -- Warlord's Chain Helmet: Field Marshal's Chain Helm
+  [16567] = 16467, -- General's Chain Legguards: Marshal's Chain Legguards
+  [16568] = 16468, -- Warlord's Chain Shoulders: Field Marshal's Chain Spaulders
+  [16569] = 16462, -- General's Chain Sabatons: Marshal's Chain Boots
+  [16570] = 16461, -- General's Chain Wristguards: Marshal's Chain Bracers
+  [16571] = 16463, -- General's Chain Gloves: Marshal's Chain Grips
+  [16572] = 16464, -- General's Chain Girdle: Marshal's Chain Girdle
+  [17570] = 17566, -- Champion's Dreadweave Hood: Lieutenant Commander's Headguard
+  [17571] = 17567, -- Legionnaire's Dreadweave Leggings: Knight-Captain's Dreadweave Leggings
+  [17572] = 17568, -- Legionnaire's Dreadweave Robe: Knight-Captain's Dreadweave Robe
+  [17573] = 17569, -- Champion's Dreadweave Shoulders: Lieutenant Commander's Dreadweave Mantle
+  [17574] = 17565, -- Legionnaire's Dreadweave Belt: Knight-Captain's Dreadweave Belt
+  [17575] = 17563, -- Legionnaire's Dreadweave Bracers: Knight-Captain's Dreadweave Bracers
+  [17576] = 17562, -- Blood Guard's Dreadweave Boots: Knight-Lieutenant's Dreadweave Boots
+  [17577] = 17564, -- Blood Guard's Dreadweave Gloves: Knight-Lieutenant's Dreadweave Gloves
+  [17586] = 17583, -- General's Dreadweave Boots: Marshal's Dreadweave Boots
+  [17587] = 17582, -- General's Dreadweave Bracers: Marshal's Dreadweave Cuffs
+  [17588] = 17584, -- General's Dreadweave Gloves: Marshal's Dreadweave Gloves
+  [17589] = 17585, -- General's Dreadweave Belt: Marshal's Dreadweave Sash
+  [17590] = 17580, -- Warlord's Dreadweave Mantle: Field Marshal's Dreadweave Shoulders
+  [17591] = 17578, -- Warlord's Dreadweave Hood: Field Marshal's Coronal
+  [17592] = 17581, -- Warlord's Dreadweave Robe: Field Marshal's Dreadweave Robe
+  [17593] = 17579, -- General's Dreadweave Pants: Marshal's Dreadweave Leggings
+  [17614] = 17597, -- Legionnaire's Satin Sash: Knight-Captain's Satin Cord
+  [17615] = 17595, -- Legionnaire's Satin Cuffs: Knight-Captain's Satin Cuffs
+  [17618] = 17607, -- General's Satin Boots: Marshal's Satin Sandals
+  [17619] = 17606, -- General's Satin Bracers: Marshal's Satin Bracers
+  [17620] = 17608, -- General's Satin Gloves: Marshal's Satin Gloves
+  [17621] = 17609, -- General's Satin Cinch: Marshal's Satin Sash
+  [17622] = 17604, -- Warlord's Satin Mantle: Field Marshal's Satin Mantle
+  [17623] = 17602, -- Warlord's Satin Cowl: Field Marshal's Headdress
+  [17624] = 17605, -- Warlord's Satin Robes: Field Marshal's Satin Vestments
+  [17625] = 17603, -- General's Satin Leggings: Marshal's Satin Pants
+  [17690] = 17691, -- Frostwolf Insignia Rank 1: Stormpike Insignia Rank 1
+  [17905] = 17900, -- Frostwolf Insignia Rank 2: Stormpike Insignia Rank 2
+  [17906] = 17901, -- Frostwolf Insignia Rank 3: Stormpike Insignia Rank 3
+  [17907] = 17902, -- Frostwolf Insignia Rank 4: Stormpike Insignia Rank 4
+  [17908] = 17903, -- Frostwolf Insignia Rank 5: Stormpike Insignia Rank 5
+  [17909] = 17904, -- Frostwolf Insignia Rank 6: Stormpike Insignia Rank 6
+  [18428] = 18444, -- Senior Sergeant's Insignia: Master Sergeant's Insignia
+  [18429] = 18445, -- First Sergeant's Plate Bracers: Sergeant Major's Plate Wristguards
+  [18430] = 18447, -- First Sergeant's Plate Bracers: Sergeant Major's Plate Wristguards
+  [18432] = 18449, -- First Sergeant's Mail Wristguards: Sergeant Major's Chain Armguards
+  [18434] = 18454, -- First Sergeant's Dragonhide Armguards: Sergeant Major's Dragonhide Armsplints
+  [18435] = 18453, -- First Sergeant's Leather Armguards: Sergeant Major's Leather Armsplints
+  [18436] = 18455, -- First Sergeant's Dragonhide Armguards: Sergeant Major's Dragonhide Armsplints
+  [18437] = 18457, -- First Sergeant's Silk Cuffs: Sergeant Major's Silk Cuffs
+  [18826] = 18825, -- High Warlord's Shield Wall: Grand Marshal's Aegis
+  [18828] = 18827, -- High Warlord's Cleaver: Grand Marshal's Handaxe
+  [18831] = 18830, -- High Warlord's Battle Axe: Grand Marshal's Sunderer
+  [18834] = 18854, -- Insignia of the Horde: Insignia of the Alliance
+  [18835] = 18833, -- High Warlord's Recurve: Grand Marshal's Bullseye
+  [18837] = 18836, -- High Warlord's Crossbow: Grand Marshal's Repeater
+  [18840] = 18838, -- High Warlord's Razor: Grand Marshal's Dirk
+  [18844] = 18843, -- High Warlord's Right Claw: Grand Marshal's Right Hand Blade
+  [18846] = 18856, -- Insignia of the Horde: Insignia of the Alliance
+  [18848] = 18847, -- High Warlord's Left Claw: Grand Marshal's Left Hand Blade
+  [18849] = 18857, -- Insignia of the Horde: Insignia of the Alliance
+  [18850] = 18859, -- Insignia of the Horde: Insignia of the Alliance
+  [18851] = 18862, -- Insignia of the Horde: Insignia of the Alliance
+  [18852] = 18858, -- Insignia of the Horde: Insignia of the Alliance
+  [18853] = 18863, -- Insignia of the Horde: Insignia of the Alliance
+  [18860] = 18855, -- High Warlord's Street Sweeper: Grand Marshal's Hand Cannon
+  [18866] = 18865, -- High Warlord's Bludgeon: Grand Marshal's Punisher
+  [18868] = 18867, -- High Warlord's Pulverizer: Grand Marshal's Battle Hammer
+  [18871] = 18869, -- High Warlord's Pig Sticker: Grand Marshal's Glaive
+  [18874] = 18873, -- High Warlord's War Staff: Grand Marshal's Stave
+  [18877] = 18876, -- High Warlord's Greatsword: Grand Marshal's Claymore
+  [19042] = 19041, -- Jangdor's Handcrafted Tunic: Pratt's Handcrafted Tunic
+  [19083] = 19084, -- Frostwolf Legionnaire's Cloak: Stormpike Soldier's Cloak
+  [19085] = 19086, -- Frostwolf Advisor's Cloak: Stormpike Sage's Cloak
+  [19087] = 19091, -- Frostwolf Plate Belt: Stormpike Plate Girdle
+  [19088] = 19092, -- Frostwolf Mail Belt: Stormpike Mail Girdle
+  [19089] = 19093, -- Frostwolf Leather Belt: Stormpike Leather Girdle
+  [19090] = 19094, -- Frostwolf Cloth Belt: Stormpike Cloth Girdle
+  [19095] = 19097, -- Frostwolf Legionnaire's Pendant: Stormpike Soldier's Pendant
+  [19096] = 19098, -- Frostwolf Advisor's Pendant: Stormpike Sage's Pendant
+  [19099] = 19100, -- Glacial Blade: Electrified Dagger
+  [19101] = 19102, -- Whiteout Staff: Crackling Staff
+  [19120] = 270275, -- Rune of the Guard Captain: Cleansed Vilebranch Medallion
+  [19510] = 19514, -- Legionnaire's Band: Protector's Band
+  [19511] = 19516, -- Legionnaire's Band: Protector's Band
+  [19512] = 19515, -- Legionnaire's Band: Protector's Band
+  [19513] = 19517, -- Legionnaire's Band: Protector's Band
+  [19518] = 19522, -- Advisor's Ring: Lorekeeper's Ring
+  [19519] = 19523, -- Advisor's Ring: Lorekeeper's Ring
+  [19520] = 19524, -- Advisor's Ring: Lorekeeper's Ring
+  [19521] = 19525, -- Advisor's Ring: Lorekeeper's Ring
+  [19526] = 19530, -- Battle Healer's Cloak: Caretaker's Cape
+  [19527] = 19531, -- Battle Healer's Cloak: Caretaker's Cape
+  [19528] = 19532, -- Battle Healer's Cloak: Caretaker's Cape
+  [19529] = 19533, -- Battle Healer's Cloak: Caretaker's Cape
+  [19534] = 19538, -- Scout's Medallion: Sentinel's Medallion
+  [19535] = 19539, -- Scout's Medallion: Sentinel's Medallion
+  [19536] = 19540, -- Scout's Medallion: Sentinel's Medallion
+  [19537] = 19541, -- Scout's Medallion: Sentinel's Medallion
+  [19542] = 19546, -- Scout's Blade: Sentinel's Blade
+  [19543] = 19547, -- Scout's Blade: Sentinel's Blade
+  [19544] = 19548, -- Scout's Blade: Sentinel's Blade
+  [19545] = 19549, -- Scout's Blade: Sentinel's Blade
+  [19550] = 19554, -- Legionnaire's Sword: Protector's Sword
+  [19551] = 19555, -- Legionnaire's Sword: Protector's Sword
+  [19552] = 19556, -- Legionnaire's Sword: Protector's Sword
+  [19553] = 19557, -- Legionnaire's Sword: Protector's Sword
+  [19558] = 19562, -- Outrider's Bow: Outrunner's Bow
+  [19559] = 19563, -- Outrider's Bow: Outrunner's Bow
+  [19560] = 19564, -- Outrider's Bow: Outrunner's Bow
+  [19561] = 19565, -- Outrider's Bow: Outrunner's Bow
+  [19566] = 19570, -- Advisor's Gnarled Staff: Lorekeeper's Staff
+  [19567] = 19571, -- Advisor's Gnarled Staff: Lorekeeper's Staff
+  [19568] = 19572, -- Advisor's Gnarled Staff: Lorekeeper's Staff
+  [19569] = 19573, -- Advisor's Gnarled Staff: Lorekeeper's Staff
+  [20068] = 20073, -- Deathguard's Cloak: Cloak of the Honor Guard
+  [20072] = 20071, -- Defiler's Talisman: Talisman of Arathor
+  [20150] = 20043, -- Defiler's Chain Girdle: Highlander's Chain Girdle
+  [20151] = 20088, -- Defiler's Chain Girdle: Highlander's Chain Girdle
+  [20152] = 20090, -- Defiler's Chain Girdle: Highlander's Chain Girdle
+  [20153] = 20089, -- Defiler's Chain Girdle: Highlander's Chain Girdle
+  [20154] = 20050, -- Defiler's Chain Greaves: Highlander's Chain Greaves
+  [20155] = 20091, -- Defiler's Chain Greaves: Highlander's Chain Greaves
+  [20156] = 20092, -- Defiler's Chain Greaves: Highlander's Chain Greaves
+  [20157] = 20093, -- Defiler's Chain Greaves: Highlander's Chain Greaves
+  [20158] = 20055, -- Defiler's Chain Pauldrons: Highlander's Chain Pauldrons
+  [20159] = 20054, -- Defiler's Cloth Boots: Highlander's Cloth Boots
+  [20160] = 20094, -- Defiler's Cloth Boots: Highlander's Cloth Boots
+  [20161] = 20095, -- Defiler's Cloth Boots: Highlander's Cloth Boots
+  [20162] = 20096, -- Defiler's Cloth Boots: Highlander's Cloth Boots
+  [20163] = 20047, -- Defiler's Cloth Girdle: Highlander's Cloth Girdle
+  [20164] = 20099, -- Defiler's Cloth Girdle: Highlander's Cloth Girdle
+  [20165] = 20097, -- Defiler's Cloth Girdle: Highlander's Cloth Girdle
+  [20166] = 20098, -- Defiler's Cloth Girdle: Highlander's Cloth Girdle
+  [20167] = 20053, -- Defiler's Lizardhide Boots: Highlander's Lizardhide Boots
+  [20168] = 20101, -- Defiler's Lizardhide Boots: Highlander's Lizardhide Boots
+  [20169] = 20102, -- Defiler's Lizardhide Boots: Highlander's Lizardhide Boots
+  [20170] = 20100, -- Defiler's Lizardhide Boots: Highlander's Lizardhide Boots
+  [20171] = 20046, -- Defiler's Lizardhide Girdle: Highlander's Lizardhide Girdle
+  [20172] = 20105, -- Defiler's Lizardhide Girdle: Highlander's Lizardhide Girdle
+  [20173] = 20104, -- Defiler's Lizardhide Girdle: Highlander's Lizardhide Girdle
+  [20174] = 20103, -- Defiler's Lizardhide Girdle: Highlander's Lizardhide Girdle
+  [20175] = 20060, -- Defiler's Lizardhide Shoulders: Highlander's Lizardhide Shoulders
+  [20176] = 20061, -- Defiler's Epaulets: Highlander's Epaulets
+  [20177] = 20042, -- Defiler's Lamellar Girdle: Highlander's Lamellar Girdle
+  [20178] = 20108, -- Defiler's Lamellar Girdle: Highlander's Lamellar Girdle
+  [20179] = 20106, -- Defiler's Lamellar Girdle: Highlander's Lamellar Girdle
+  [20180] = 20107, -- Defiler's Lamellar Girdle: Highlander's Lamellar Girdle
+  [20181] = 20049, -- Defiler's Lamellar Greaves: Highlander's Lamellar Greaves
+  [20182] = 20111, -- Defiler's Lamellar Greaves: Highlander's Lamellar Greaves
+  [20183] = 20110, -- Defiler's Lamellar Greaves: Highlander's Lamellar Greaves
+  [20184] = 20058, -- Defiler's Lamellar Spaulders: Highlander's Lamellar Spaulders
+  [20185] = 20109, -- Defiler's Lamellar Greaves: Highlander's Lamellar Greaves
+  [20186] = 20052, -- Defiler's Leather Boots: Highlander's Leather Boots
+  [20187] = 20113, -- Defiler's Leather Boots: Highlander's Leather Boots
+  [20188] = 20114, -- Defiler's Leather Boots: Highlander's Leather Boots
+  [20189] = 20112, -- Defiler's Leather Boots: Highlander's Leather Boots
+  [20190] = 20045, -- Defiler's Leather Girdle: Highlander's Leather Girdle
+  [20191] = 20117, -- Defiler's Leather Girdle: Highlander's Leather Girdle
+  [20192] = 20116, -- Defiler's Leather Girdle: Highlander's Leather Girdle
+  [20193] = 20115, -- Defiler's Leather Girdle: Highlander's Leather Girdle
+  [20194] = 20059, -- Defiler's Leather Shoulders: Highlander's Leather Shoulders
+  [20195] = 20044, -- Defiler's Mail Girdle: Highlander's Mail Girdle
+  [20196] = 20118, -- Defiler's Mail Girdle: Highlander's Mail Girdle
+  [20197] = 20120, -- Defiler's Mail Girdle: Highlander's Mail Girdle
+  [20198] = 20119, -- Defiler's Mail Girdle: Highlander's Mail Girdle
+  [20199] = 20051, -- Defiler's Mail Greaves: Highlander's Mail Greaves
+  [20200] = 20122, -- Defiler's Mail Greaves: Highlander's Mail Greaves
+  [20201] = 20123, -- Defiler's Mail Greaves: Highlander's Mail Greaves
+  [20202] = 20121, -- Defiler's Mail Greaves: Highlander's Mail Greaves
+  [20203] = 20056, -- Defiler's Mail Pauldrons: Highlander's Mail Pauldrons
+  [20204] = 20041, -- Defiler's Plate Girdle: Highlander's Plate Girdle
+  [20205] = 20124, -- Defiler's Plate Girdle: Highlander's Plate Girdle
+  [20206] = 20125, -- Defiler's Plate Girdle: Highlander's Plate Girdle
+  [20207] = 20126, -- Defiler's Plate Girdle: Highlander's Plate Girdle
+  [20208] = 20048, -- Defiler's Plate Greaves: Highlander's Plate Greaves
+  [20209] = 20128, -- Defiler's Plate Greaves: Highlander's Plate Greaves
+  [20210] = 20129, -- Defiler's Plate Greaves: Highlander's Plate Greaves
+  [20211] = 20127, -- Defiler's Plate Greaves: Highlander's Plate Greaves
+  [20212] = 20057, -- Defiler's Plate Spaulders: Highlander's Plate Spaulders
+  [20214] = 20070, -- Mindfang: Sageclaw
+  [20220] = 20069, -- Ironbark Staff: Ironbark Staff
+  [20425] = 20434, -- Advisor's Gnarled Staff: Lorekeeper's Staff
+  [20426] = 20431, -- Advisor's Ring: Lorekeeper's Ring
+  [20427] = 20428, -- Battle Healer's Cloak: Caretaker's Cape
+  [20429] = 20439, -- Legionnaire's Band: Protector's Band
+  [20430] = 20440, -- Legionnaire's Sword: Protector's Sword
+  [20437] = 20438, -- Outrider's Bow: Outrunner's Bow
+  [20441] = 20443, -- Scout's Blade: Sentinel's Blade
+  [20442] = 20444, -- Scout's Medallion: Sentinel's Medallion
+  [21115] = 21117, -- Defiler's Talisman: Talisman of Arathor
+  [21116] = 21118, -- Defiler's Talisman: Talisman of Arathor
+  [21120] = 21119, -- Defiler's Talisman: Talisman of Arathor
+  [22651] = 22672, -- Outrider's Plate Legguards: Sentinel's Plate Legguards
+  [22673] = 22748, -- Outrider's Chain Leggings: Sentinel's Chain Leggings
+  [22740] = 22749, -- Outrider's Leather Pants: Sentinel's Leather Pants
+  [22741] = 22750, -- Outrider's Lizardhide Pants: Sentinel's Lizardhide Pants
+  [22747] = 22752, -- Outrider's Silk Leggings: Sentinel's Silk Leggings
+  [22843] = 23278, -- Blood Guard's Chain Greaves: Knight-Lieutenant's Chain Greaves
+  [22852] = 23281, -- Blood Guard's Dragonhide Treads: Knight-Lieutenant's Dragonhide Treads
+  [22855] = 23283, -- Blood Guard's Dreadweave Walkers: Knight-Lieutenant's Dreadweave Walkers
+  [22856] = 23285, -- Blood Guard's Leather Walkers: Knight-Lieutenant's Leather Walkers
+  [22858] = 23287, -- Blood Guard's Plate Greaves: Knight-Lieutenant's Plate Greaves
+  [22860] = 23291, -- Blood Guard's Silk Walkers: Knight-Lieutenant's Silk Walkers
+  [22862] = 23279, -- Blood Guard's Chain Vices: Knight-Lieutenant's Chain Vices
+  [22863] = 23280, -- Blood Guard's Dragonhide Grips: Knight-Lieutenant's Dragonhide Grips
+  [22864] = 23284, -- Blood Guard's Leather Grips: Knight-Lieutenant's Leather Grips
+  [22865] = 23282, -- Blood Guard's Dreadweave Handwraps: Knight-Lieutenant's Dreadweave Handwraps
+  [22868] = 23286, -- Blood Guard's Plate Gauntlets: Knight-Lieutenant's Plate Gauntlets
+  [22870] = 23290, -- Blood Guard's Silk Handwraps: Knight-Lieutenant's Silk Handwraps
+  [22872] = 23300, -- Legionnaire's Plate Hauberk: Knight-Captain's Plate Hauberk
+  [22873] = 23301, -- Legionnaire's Plate Leggings: Knight-Captain's Plate Leggings
+  [22874] = 23292, -- Legionnaire's Chain Hauberk: Knight-Captain's Chain Hauberk
+  [22875] = 23293, -- Legionnaire's Chain Legguards: Knight-Captain's Chain Legguards
+  [22877] = 23294, -- Legionnaire's Dragonhide Chestpiece: Knight-Captain's Dragonhide Chestpiece
+  [22878] = 23295, -- Legionnaire's Dragonhide Leggings: Knight-Captain's Dragonhide Leggings
+  [22879] = 23298, -- Legionnaire's Leather Chestpiece: Knight-Captain's Leather Chestpiece
+  [22880] = 23299, -- Legionnaire's Leather Legguards: Knight-Captain's Leather Legguards
+  [22881] = 23296, -- Legionnaire's Dreadweave Legguards: Knight-Captain's Dreadweave Legguards
+  [22883] = 23304, -- Legionnaire's Silk Legguards: Knight-Captain's Silk Legguards
+  [22884] = 23297, -- Legionnaire's Dreadweave Tunic: Knight-Captain's Dreadweave Tunic
+  [22886] = 23305, -- Legionnaire's Silk Tunic: Knight-Captain's Silk Tunic
+  [23243] = 23315, -- Champion's Plate Shoulders: Lieutenant Commander's Plate Shoulders
+  [23244] = 23314, -- Champion's Plate Helm: Lieutenant Commander's Plate Helm
+  [23251] = 23306, -- Champion's Chain Helm: Lieutenant Commander's Chain Helm
+  [23252] = 23307, -- Champion's Chain Shoulders: Lieutenant Commander's Chain Shoulders
+  [23253] = 23308, -- Champion's Dragonhide Headguard: Lieutenant Commander's Dragonhide Headguard
+  [23254] = 23309, -- Champion's Dragonhide Shoulders: Lieutenant Commander's Dragonhide Shoulders
+  [23255] = 23310, -- Champion's Dreadweave Cowl: Lieutenant Commander's Dreadweave Cowl
+  [23256] = 23311, -- Champion's Dreadweave Spaulders: Lieutenant Commander's Dreadweave Spaulders
+  [23257] = 23312, -- Champion's Leather Helm: Lieutenant Commander's Leather Helm
+  [23258] = 23313, -- Champion's Leather Shoulders: Lieutenant Commander's Leather Shoulders
+  [23263] = 23318, -- Champion's Silk Cowl: Lieutenant Commander's Silk Cowl
+  [23264] = 23319, -- Champion's Silk Mantle: Lieutenant Commander's Silk Mantle
+  [23464] = 23454, -- High Warlord's Battle Mace: Grand Marshal's Warhammer
+  [23465] = 23455, -- High Warlord's Destroyer: Grand Marshal's Demolisher
+  [23466] = 23451, -- High Warlord's Spellblade: Grand Marshal's Mageblade
+  [23467] = 23456, -- High Warlord's Quickblade: Grand Marshal's Swiftblade
+  [23468] = 23452, -- High Warlord's Tome of Destruction: Grand Marshal's Tome of Power
+  [23469] = 23453, -- High Warlord's Tome of Mending: Grand Marshal's Tome of Restoration
+  [209619] = 209616, -- Insignia of the Horde: Insignia of the Alliance
+  [209620] = 209615, -- Insignia of the Horde: Insignia of the Alliance
+  [209621] = 209613, -- Insignia of the Horde: Insignia of the Alliance
+  [209622] = 209612, -- Insignia of the Horde: Insignia of the Alliance
+  [209623] = 209618, -- Insignia of the Horde: Insignia of the Alliance
+  [209624] = 209617, -- Insignia of the Horde: Insignia of the Alliance
+  [209626] = 209611, -- Insignia of the Horde: Insignia of the Alliance
+  [260172] = 260180, -- Assassin's Dagger: Scout's Dagger
+  [260178] = 260181, -- Honor Guard's Plate: Sentinel's Plate
+  [260179] = 260182, -- Barkwoven Belt: Elunar Belt
+  [270225] = 270276, -- Jewel of the Guard Captain: Cleansed Vilebranch Icon
+  [272059] = 271905, -- Darkspear Voodoo Seal: Enriched Seal
+  [272060] = 271906, -- Relentless Raider's Seal: Volunteer's Lucky Seal
+  [272061] = 271903, -- Darkspear Voodoo Seal: Enriched Seal
+  [272062] = 271904, -- Relentless Raider's Seal: Volunteer's Lucky Seal
+  [272063] = 271907, -- Darkspear Raider's Cloak: Expeditionary's Cape
+  [272064] = 271908, -- Insurgent's Band: Theramore Signet
+  [272065] = 271909, -- Insurgent's Band: Theramore Signet
+  [272066] = 271910, -- Insurgent's Band: Theramore Signet
+  [272067] = 271911, -- Insurgent's Band: Theramore Signet
+  [272068] = 271913, -- Darkspear Signet: Militant's Band
+  [272069] = 271914, -- Darkspear Signet: Militant's Band
+  [272070] = 271915, -- Darkspear Signet: Militant's Band
+  [272071] = 271916, -- Darkspear Signet: Militant's Band
+  [272072] = 271917, -- Darkspear Warding Pendant: Seal of the Expedition
+  [272073] = 271918, -- Darkspear Warding Pendant: Seal of the Expedition
+  [272074] = 271919, -- Darkspear Warding Pendant: Seal of the Expedition
+  [272075] = 271920, -- Darkspear Warding Pendant: Seal of the Expedition
+  [272076] = 271921, -- Darkspear Raider's Cloak: Expeditionary's Cape
+  [272077] = 271922, -- Darkspear Raider's Cloak: Expeditionary's Cape
+  [272079] = 271924, -- Darkspear Raider's Reaper: Rebels' Rugged Reaper
+  [272080] = 271925, -- Darkspear Raider's Reaper: Rebels' Rugged Reaper
+  [272081] = 271926, -- Darkspear Raider's Reaper: Rebels' Rugged Reaper
+  [272083] = 271928, -- Darkspear Insurgent's Spellblade: Clever Expeditionary's Spellblade
+  [272084] = 271929, -- Darkspear Insurgent's Spellblade: Clever Expeditionary's Spellblade
+  [272085] = 271930, -- Darkspear Insurgent's Spellblade: Clever Expeditionary's Spellblade
+  [272087] = 271932, -- Tome of the Darkspear Prophecy: Insurgent's Manifesto
+  [272088] = 271933, -- Tome of the Darkspear Prophecy: Insurgent's Manifesto
+  [272089] = 271934, -- Tome of the Darkspear Prophecy: Insurgent's Manifesto
+  [272091] = 271936, -- Darkspear Skirmisher's Bludgeon: Guerrilla's Jagged Mace
+  [272092] = 271937, -- Darkspear Skirmisher's Bludgeon: Guerrilla's Jagged Mace
+  [272093] = 271938, -- Darkspear Skirmisher's Bludgeon: Guerrilla's Jagged Mace
+  [272095] = 271940, -- Raider Gauntlets: Theramore Gauntlets
+  [272096] = 271941, -- Raider Gauntlets: Theramore Gauntlets
+  [272097] = 271945, -- Raider Handwraps: Theramore Handwraps
+  [272098] = 271946, -- Raider Handwraps: Theramore Handwraps
+  [272099] = 271948, -- Raider Gloves: Theramore Gloves
+  [272100] = 271949, -- Raider Gloves: Theramore Gloves
+  [272101] = 271950, -- Raider Handguards: Theramore Handguards
+  [272102] = 271951, -- Raider Handguards: Theramore Handguards
+  [272103] = 271953, -- Darkspear Shoulderpads: Theramore Shoulderpads
+  [272104] = 271954, -- Darkspear Shoulders: Theramore Shoulders
+  [272105] = 271955, -- Darkspear Pauldrons: Theramore Pauldrons
+  [272106] = 271956, -- Darkspear Epaulets: Theramore Epaulets
+  [272107] = 271957, -- Darkspear Mantle: Theramore Mantle
+  [272108] = 271959, -- Darkspear Spaulders: Theramore Spaulders
+  [272452] = 272693, -- Premier High Warlord's Blade: Premier Grand Marshal's Longsword
+  [272453] = 272701, -- Premier Magus Footwraps: Premier Silk Boots
+  [272454] = 272702, -- Premier Magus Cuffs: Premier Silk Cuffs
+  [272455] = 272703, -- Premier Magus Gloves: Premier Silk Gloves
+  [272456] = 272700, -- Premier Magus Belt: Premier Silk Sash
+  [272457] = 272725, -- Premier Magus Hood: Premier Silk Crown
+  [272458] = 272723, -- Premier Magus Pants: Premier Silk Leggings
+  [272459] = 272722, -- Premier Magus Robes: Premier Silk Raiment
+  [272461] = 272834, -- Premier Kodohide Armguards: Premier Dreamhide Armsplints
+  [272462] = 272705, -- Premier Dragonhide Boots: Premier Beasthide Footwraps
+  [272463] = 272711, -- Premier Dragonhide Waistband: Premier Beasthide Girdle
+  [272464] = 273377, -- Premier Kodohide Gauntlets: Premier Dreamhide Gloves
+  [272465] = 272706, -- Premier Shadowhide Armguards: Premier Leather Bracers
+  [272467] = 272708, -- Premier Shadowhide Vices: Premier Leather Gauntlets
+  [272468] = 272710, -- Premier Shadowhide Girdle: Premier Leather Belt
+  [272469] = 272732, -- Premier Dragonhide Spaulders: Premier Beasthide Epaulets
+  [272470] = 272731, -- Premier Dragonhide Trousers: Premier Beasthide Leggings
+  [272471] = 272733, -- Premier Dragonhide Helm: Premier Beasthide Shroud
+  [272472] = 272730, -- Premier Dragonhide Breastplate: Premier Beasthide Tunic
+  [272473] = 272726, -- Premier Shadowhide Hauberk: Premier Leather Armor
+  [272474] = 272727, -- Premier Shadowhide Headguard: Premier Leather Veil
+  [272475] = 272729, -- Premier Shadowhide Mantle: Premier Leather Spaulders
+  [272476] = 272728, -- Premier Shadowhide Leggings: Premier Leather Legguards
+  [272477] = 272716, -- Premier Mortarplate Boots: Premier Plate Boots
+  [272478] = 272717, -- Premier Mortarplate Gloves: Premier Plate Gauntlets
+  [272479] = 272739, -- Premier Mortarplate Armor: Premier Plate Chestguard
+  [272480] = 272738, -- Premier Mortarplate Headguard: Premier Plate Helm
+  [272481] = 272740, -- Premier Mortarplate Legguards: Premier Plate Leggings
+  [272483] = 272830, -- Premier Chain Bracers: Premier Chainmail Armguards
+  [272484] = 274176, -- Premier Mail Walkers: Premier Scalemail Walkers
+  [272485] = 274177, -- Premier Linked Grips: Premier Flatmail Grips
+  [272486] = 274178, -- Premier Mail Helm: Premier Scalemail Helm
+  [272487] = 274179, -- Premier Mail Chestpiece: Premier Scalemail Chestpiece
+  [272488] = 274180, -- Premier Linked Leggings: Premier Flatmail Leggings
+  [272489] = 274181, -- Premier Linked Shoulders: Premier Flatmail Shoulders
+  [272490] = 272734, -- Premier Chain Breastplate: Premier Chainmail Hauberk
+  [272491] = 272737, -- Premier Chain Headguard: Premier Chainmail Helmet
+  [272492] = 272735, -- Premier Chain Leggings: Premier Chainmail Leggings
+  [272494] = 272712, -- Premier Chain Girdle: Premier Chainmail Girdle
+  [272495] = 272715, -- Premier Chain Gauntlets: Premier Chainmail Gauntlets
+  [272496] = 272713, -- Premier Chain Boots: Premier Chainmail Boots
+  [272497] = 274182, -- Premier Linked Wristguards: Premier Flatmail Wristguards
+  [272498] = 272750, -- Premier Warlord's Magus Cowl: Premier Field Marshal's Silk Coronet
+  [272499] = 272751, -- Premier General's Magus Trousers: Premier Marshal's Silk Leggings
+  [272500] = 272752, -- Premier Warlord's Magus Raiment: Premier Field Marshal's Silk Vestments
+  [272501] = 272753, -- Premier General's Magus Amice: Premier Marshal's Silk Spaulders
+  [272502] = 272748, -- Premier Legionnaire's Magus Sash: Premier Knight-Captain's Silk Sash
+  [272503] = 272747, -- Premier Legionnaire's Magus Cuffs: Premier Knight-Captain's Silk Bracers
+  [272504] = 272746, -- Premier Centurion's Magus Boots: Premier Knight-Champion's Silk Footwraps
+  [272505] = 272749, -- Premier Champion's Magus Handguards: Premier Lieutenant Commander's Silk Gloves
+  [272506] = 272786, -- Premier Warlord's Mortarplate Armor: Premier Field Marshal's Plate Armor
+  [272507] = 272787, -- Premier Warlord's Mortarplate Headpiece: Premier Field Marshal's Plate Helm
+  [272508] = 272788, -- Premier General's Mortarplate Leggings: Premier Marshal's Plate Legguards
+  [272509] = 272789, -- Premier General's Mortarplate Shoulders: Premier Marshal's Plate Shoulderguards
+  [272510] = 272792, -- Premier Centurion's Mortarplate Boots: Premier Knight-Champion's Plate Boots
+  [272511] = 272790, -- Premier Legionnaire's Mortarplate Armguards: Premier Knight-Captain's Plate Bracers
+  [272512] = 272791, -- Premier Legionnaire's Mortarplate Girdle: Premier Knight-Captain's Plate Girdle
+  [272513] = 272793, -- Premier Champion's Mortarplate Gauntlets: Premier Lieutenant Commander's Plate Gauntlets
+  [272514] = 272761, -- Premier Warlord's Dragonhide Hauberk: Premier Field Marshal's Beasthide Breastplate
+  [272515] = 272760, -- Premier Warlord's Dragonhide Helmet: Premier Field Marshal's Beasthide Helmet
+  [272516] = 272758, -- Premier General's Dragonhide Epaulets: Premier Marshal's Beasthide Spaulders
+  [272517] = 272759, -- Premier General's Dragonhide Leggings: Premier Marshal's Beasthide Legguards
+  [272518] = 272754, -- Premier Legionnaire's Dragonhide Bracers: Premier Knight-Captain's Beasthide Bracers
+  [272519] = 272768, -- Premier Centurion's Dragonhide Boots: Premier Knight-Champion's Beasthide Boots
+  [272520] = 272757, -- Premier Champion's Dragonhide Gloves: Premier Lieutenant Commander's Beasthide Gauntlets
+  [272521] = 272756, -- Premier Legionnaire's Dragonhide Belt: Premier Knight-Captain's Beasthide Waistguard
+  [272522] = 272767, -- Premier Legionnaire's Shadowhide Girdle: Premier Knight-Captain's Leather Cinch
+  [272523] = 272755, -- Premier Centurion's Shadowhide Treads: Premier Knight-Champion's Leather Footguards
+  [272524] = 272769, -- Premier Legionnaire's Shadowhide Armsplints: Premier Knight-Captain's Leather Armsplints
+  [272525] = 272763, -- Premier Champion's Shadowhide Mitts: Premier Lieutenant Commander's Leather Handgrips
+  [272526] = 272764, -- Premier Warlord's Shadowhide Helm: Premier Field Marshal's Leather Mask
+  [272527] = 272766, -- Premier General's Shadowhide Spaulders: Premier Marshal's Leather Epaulets
+  [272528] = 272762, -- Premier Warlord's Shadowhide Breastplate: Premier Field Marshal's Leather Chestpiece
+  [272529] = 272765, -- Premier General's Shadowhide Legguards: Premier Marshal's Leather Leggings
+  [272530] = 272775, -- Premier Warlord's Chain Chestpiece: Premier Field Marshal's Chainmail Breastplate
+  [272531] = 272774, -- Premier Warlord's Chain Helmet: Premier Field Marshal's Chainmail Helm
+  [272532] = 272776, -- Premier General's Chain Legguards: Premier Marshal's Chainmail Legguards
+  [272533] = 272777, -- Premier General's Chain Shoulders: Premier Marshal's Chainmail Spaulders
+  [272534] = 272771, -- Premier Centurion's Chain Sabatons: Premier Knight-Champion's Chainmail Boots
+  [272535] = 272770, -- Premier Legionnaire's Chain Wristguards: Premier Knight-Captain's Chainmail Bracers
+  [272536] = 272772, -- Premier Champion's Chain Gloves: Premier Lieutenant Commander's Chainmail Grips
+  [272537] = 272773, -- Premier Legionnaire's Chain Girdle: Premier Knight-Captain's Chainmail Girdle
+  [272538] = 274183, -- Premier Centurion's Linked Boots: Premier Knight-Champion's Flatmail Boots
+  [272539] = 274184, -- Premier Champion's Linked Gauntlets: Premier Lieutenant Commander's Flatmail Gauntlets
+  [272540] = 274185, -- Premier Legionnaire's Linked Waistband: Premier Knight-Captain's Flatmail Waistband
+  [272541] = 274186, -- Premier Legionnaire's Linked Bracers: Premier Knight-Captain's Flatmail Bracers
+  [272542] = 274187, -- Premier Warlord's Linked Armor: Premier Field Marshal's Flatmail Armor
+  [272543] = 274188, -- Premier Warlord's Linked Helm: Premier Field Marshal's Flatmail Helm
+  [272544] = 274189, -- Premier General's Linked Leggings: Premier Marshal's Flatmail Leggings
+  [272545] = 274190, -- Premier General's Linked Spaulders: Premier Marshal's Flatmail Spaulders
+  [272548] = 272800, -- Premier Felweave Robe: Premier Dreadweave Robe
+  [272549] = 272801, -- Premier Felweave Shoulders: Premier Dreadweave Mantle
+  [272550] = 272797, -- Premier Felweave Belt: Premier Dreadweave Belt
+  [272551] = 272795, -- Premier Felweave Bracers: Premier Dreadweave Bracers
+  [272552] = 272794, -- Premier Felweave Boots: Premier Dreadweave Boots
+  [272553] = 272796, -- Premier Felweave Gloves: Premier Dreadweave Gloves
+  [272554] = 272807, -- Premier Centurion's Felweave Boots: Premier Knight-Champion's Dreadweave Boots
+  [272555] = 272806, -- Premier Legionnaire's Felweave Bracers: Premier Knight-Captain's Dreadweave Cuffs
+  [272556] = 272808, -- Premier Champion's Felweave Gloves: Premier Lieutenant Commander's Dreadweave Gloves
+  [272557] = 272809, -- Premier Legionnaire's Felweave Belt: Premier Knight-Captain's Dreadweave Sash
+  [272558] = 272804, -- Premier General's Felweave Mantle: Premier Marshal's Dreadweave Shoulders
+  [272559] = 272802, -- Premier Warlord's Felweave Hood: Premier Field Marshal's Dreadweave Coronal
+  [272560] = 272805, -- Premier Warlord's Felweave Robe: Premier Field Marshal's Dreadweave Robe
+  [272561] = 272803, -- Premier General's Felweave Pants: Premier Marshal's Dreadweave Leggings
+  [272562] = 272814, -- Premier Satin Cowl: Premier Voidcloth Diadem
+  [272563] = 272815, -- Premier Satin Trousers: Premier Voidcloth Leggings
+  [272564] = 272816, -- Premier Satin Vestments: Premier Voidcloth Robes
+  [272565] = 272817, -- Premier Satin Shoulderpads: Premier Voidcloth Amice
+  [272566] = 272813, -- Premier Satin Sash: Premier Voidcloth Cord
+  [272567] = 272811, -- Premier Satin Cuffs: Premier Voidcloth Cuffs
+  [272568] = 272810, -- Premier Satin Boots: Premier Voidcloth Boots
+  [272569] = 272812, -- Premier Satin Gloves: Premier Voidcloth Gloves
+  [272570] = 272823, -- Premier Centurion's Satin Boots: Premier Knight-Champion's Voidcloth Sandals
+  [272571] = 272822, -- Premier Legionnaire's Satin Bracers: Premier Knight-Captain's Voidcloth Bracers
+  [272572] = 272824, -- Premier Champion's Satin Gloves: Premier Lieutenant Commander's Voidcloth Gloves
+  [272573] = 272825, -- Premier Legionnaire's Satin Cinch: Premier Knight-Captain's Voidcloth Sash
+  [272574] = 272820, -- Premier General's Satin Mantle: Premier Marshal's Voidcloth Mantle
+  [272575] = 272818, -- Premier Warlord's Satin Cowl: Premier Field Marshal's Voidcloth Headdress
+  [272576] = 272821, -- Premier Warlord's Satin Robes: Premier Field Marshal's Voidcloth Vestments
+  [272577] = 272819, -- Premier General's Satin Leggings: Premier Marshal's Voidcloth Pants
+  [272578] = 272698, -- Premier Sergeant's Cloak: Premier Sergeant's Cloak
+  [272579] = 272828, -- Premier Mortarplate Bracers: Premier Plate Wristguards
+  [272582] = 272707, -- Premier Dragonhide Armguards: Premier Beasthide Armsplints
+  [272589] = 272699, -- Premier Sergeant's Cape: Premier Sergeant's Cape
+  [272591] = 272838, -- Premier High Warlord's Shield Wall: Premier Grand Marshal's Aegis
+  [272592] = 272839, -- Premier High Warlord's Cleaver: Premier Grand Marshal's Handaxe
+  [272593] = 272840, -- Premier High Warlord's Battle Axe: Premier Grand Marshal's Sunderer
+  [272594] = 272841, -- Premier High Warlord's Recurve: Premier Grand Marshal's Bullseye
+  [272595] = 272842, -- Premier High Warlord's Crossbow: Premier Grand Marshal's Repeater
+  [272596] = 272843, -- Premier High Warlord's Razor: Premier Grand Marshal's Dirk
+  [272597] = 272844, -- Premier High Warlord's Right Claw: Premier Grand Marshal's Right Hand Blade
+  [272598] = 272845, -- Premier High Warlord's Left Claw: Premier Grand Marshal's Left Hand Blade
+  [272599] = 272846, -- Premier High Warlord's Street Sweeper: Premier Grand Marshal's Hand Cannon
+  [272600] = 272847, -- Premier High Warlord's Bludgeon: Premier Grand Marshal's Punisher
+  [272601] = 272848, -- Premier High Warlord's Pulverizer: Premier Grand Marshal's Battle Hammer
+  [272602] = 272849, -- Premier High Warlord's Pig Sticker: Premier Grand Marshal's Glaive
+  [272603] = 272850, -- Premier High Warlord's War Staff: Premier Grand Marshal's Stave
+  [272604] = 272851, -- Premier High Warlord's Greatsword: Premier Grand Marshal's Claymore
+  [272606] = 273379, -- Premier Kodohide Treads: Premier Dreamhide Footwraps
+  [272608] = 272704, -- Premier Shadowhide Walkers: Premier Leather Boots
+  [272609] = 274192, -- Premier Linked Greaves: Premier Flatmail Greaves
+  [272611] = 273443, -- Premier Silken Walkers: Premier Mooncloth Boots
+  [272614] = 272709, -- Premier Dragonhide Grips: Premier Beasthide Gloves
+  [272617] = 274193, -- Premier Mail Vices: Premier Scalemail Vices
+  [272619] = 273445, -- Premier Silken Handwraps: Premier Mooncloth Gloves
+  [272625] = 274194, -- Premier Linked Hauberk: Premier Flatmail Hauberk
+  [272626] = 273380, -- Premier Kodohide Chestpiece: Premier Dreamhide Tunic
+  [272627] = 273373, -- Premier Kodohide Leggings: Premier Dreamhide Leggings
+  [272630] = 272657, -- Premier Felweave Legguards: Premier Dreadweave Legguards
+  [272634] = 273448, -- Premier Silken Tunic: Premier Mooncloth Robes
+  [272636] = 274195, -- Premier Mail Legguards: Premier Scalemail Legguards
+  [272637] = 272741, -- Premier Mortarplate Shoulders: Premier Plate Pauldrons
+  [272640] = 272736, -- Premier Chain Shoulders: Premier Chainmail Pauldrons
+  [272641] = 273374, -- Premier Kodohide Headguard: Premier Dreamhide Headguard
+  [272642] = 273375, -- Premier Kodohide Shoulders: Premier Dreamhide Shoulders
+  [272643] = 272671, -- Premier Felweave Cowl: Premier Dreadweave Cowl
+  [272647] = 274196, -- Premier Linked Headguard: Premier Flatmail Headguard
+  [272648] = 274197, -- Premier Mail Pauldrons: Premier Scalemail Pauldrons
+  [272649] = 272677, -- Premier Silken Hood: Premier Mooncloth Hood
+  [272650] = 272678, -- Premier Silken Mantle: Premier Mooncloth Mantle
+  [272663] = 273447, -- Premier Silken Legguards: Premier Mooncloth Leggings
+  [272680] = 272724, -- Premier Magus Mantle: Premier Silk Spaulders
+  [272681] = 272857, -- Premier High Warlord's Battle Mace: Premier Grand Marshal's Warhammer
+  [272682] = 272858, -- Premier High Warlord's Destroyer: Premier Grand Marshal's Demolisher
+  [272683] = 272856, -- Premier High Warlord's Spellblade: Premier Grand Marshal's Mageblade
+  [272684] = 272859, -- Premier High Warlord's Quickblade: Premier Grand Marshal's Swiftblade
+  [272685] = 278158, -- Premier High Warlord's Tome of Destruction: Premier Grand Marshal's Tome of Power
+  [272686] = 278157, -- Premier High Warlord's Tome of Mending: Premier Grand Marshal's Tome of Restoration
+  [272958] = 272957, -- Darkspear Shoulderguards: Theramore Shoulderguards
+  [273324] = 273325, -- Premier Mortarplate Girdle: Premier Plate Girdle
+  [273336] = 274198, -- Premier Centurion's Mail Boots: Premier Knight-Champion's Scalemail Boots
+  [273337] = 274199, -- Premier Champion's Mail Gauntlets: Premier Lieutenant Commander's Scalemail Gauntlets
+  [273338] = 274200, -- Premier Legionnaire's Mail Waistband: Premier Knight-Captain's Scalemail Waistband
+  [273339] = 274201, -- Premier Legionnaire's Mail Bracers: Premier Knight-Captain's Scalemail Bracers
+  [273340] = 274202, -- Premier Warlord's Mail Armor: Premier Field Marshal's Scalemail Armor
+  [273341] = 274203, -- Premier Warlord's Mail Helm: Premier Field Marshal's Scalemail Helm
+  [273342] = 274204, -- Premier General's Mail Leggings: Premier Marshal's Scalemail Leggings
+  [273343] = 274205, -- Premier General's Mail Spaulders: Premier Marshal's Scalemail Spaulders
+  [273344] = 274206, -- Premier Centurion's Ringmail Boots: Premier Knight-Champion's Linkmail Boots
+  [273345] = 274207, -- Premier Champion's Ringmail Gauntlets: Premier Lieutenant Commander's Linkmail Gauntlets
+  [273346] = 274208, -- Premier Legionnaire's Ringmail Waistband: Premier Knight-Captain's Linkmail Waistband
+  [273347] = 274209, -- Premier Legionnaire's Ringmail Bracers: Premier Knight-Captain's Linkmail Bracers
+  [273348] = 274210, -- Premier Warlord's Ringmail Armor: Premier Field Marshal's Linkmail Armor
+  [273349] = 274211, -- Premier Warlord's Ringmail Helm: Premier Field Marshal's Linkmail Helm
+  [273350] = 274212, -- Premier General's Ringmail Leggings: Premier Marshal's Linkmail Leggings
+  [273351] = 274213, -- Premier General's Ringmail Spaulders: Premier Marshal's Linkmail Spaulders
+  [273352] = 274214, -- Premier Linked Girdle: Premier Flatmail Girdle
+  [273353] = 274215, -- Premier Mail Wristguards: Premier Scalemail Wristguards
+  [273355] = 274217, -- Premier Ringmail Walkers: Premier Linkmail Walkers
+  [273356] = 274218, -- Premier Ringmail Helm: Premier Linkmail Helm
+  [273357] = 274219, -- Premier Ringmail Chestpiece: Premier Linkmail Chestpiece
+  [273358] = 274220, -- Premier Ringmail Vices: Premier Linkmail Vices
+  [273359] = 274221, -- Premier Ringmail Legguards: Premier Linkmail Legguards
+  [273360] = 274222, -- Premier Ringmail Pauldrons: Premier Linkmail Pauldrons
+  [273361] = 274223, -- Premier Ringmail Wristguards: Premier Linkmail Wristguards
+  [273362] = 274224, -- Premier Ringmail Girdle: Premier Linkmail Girdle
+  [273367] = 273378, -- Premier Kodohide Waistband: Premier Dreamhide Girdle
+  [273372] = 274225, -- Premier Mail Girdle: Premier Scalemail Girdle
+  [273381] = 272835, -- Premier Wyrmhide Armguards: Premier Lunarhide Armsplints
+  [273382] = 273368, -- Premier Wyrmhide Gauntlets: Premier Lunarhide Gloves
+  [273383] = 273370, -- Premier Wyrmhide Treads: Premier Lunarhide Footwraps
+  [273384] = 273371, -- Premier Wyrmhide Chestpiece: Premier Lunarhide Tunic
+  [273385] = 272656, -- Premier Wyrmhide Leggings: Premier Lunarhide Leggings
+  [273386] = 272669, -- Premier Wyrmhide Headguard: Premier Lunarhide Headguard
+  [273387] = 272670, -- Premier Wyrmhide Shoulders: Premier Lunarhide Shoulders
+  [273388] = 273369, -- Premier Wyrmhide Waistband: Premier Lunarhide Girdle
+  [273405] = 273395, -- Premier Warlord's Wyrmhide Hauberk: Premier Field Marshal's Lunarhide Breastplate
+  [273406] = 273394, -- Premier Warlord's Wyrmhide Helmet: Premier Field Marshal's Lunarhide Helmet
+  [273407] = 273392, -- Premier General's Wyrmhide Epaulets: Premier Marshal's Lunarhide Spaulders
+  [273408] = 273393, -- Premier General's Wyrmhide Leggings: Premier Marshal's Lunarhide Legguards
+  [273409] = 273389, -- Premier Legionnaire's Wyrmhide Bracers: Premier Knight-Captain's Lunarhide Bracers
+  [273410] = 273396, -- Premier Centurion's Wyrmhide Boots: Premier Knight-Champion's Lunarhide Boots
+  [273411] = 273391, -- Premier Champion's Wyrmhide Gloves: Premier Lieutenant Commander's Lunarhide Gauntlets
+  [273412] = 273390, -- Premier Legionnaire's Wyrmhide Belt: Premier Knight-Captain's Lunarhide Waistguard
+  [273413] = 273403, -- Premier Warlord's Kodohide Hauberk: Premier Field Marshal's Dreamhide Breastplate
+  [273414] = 273402, -- Premier Warlord's Kodohide Helmet: Premier Field Marshal's Dreamhide Helmet
+  [273415] = 273400, -- Premier General's Kodohide Epaulets: Premier Marshal's Dreamhide Spaulders
+  [273416] = 273401, -- Premier General's Kodohide Leggings: Premier Marshal's Dreamhide Legguards
+  [273417] = 273397, -- Premier Legionnaire's Kodohide Bracers: Premier Knight-Captain's Dreamhide Bracers
+  [273418] = 273404, -- Premier Centurion's Kodohide Boots: Premier Knight-Champion's Dreamhide Boots
+  [273419] = 273399, -- Premier Champion's Kodohide Gloves: Premier Lieutenant Commander's Dreamhide Gauntlets
+  [273420] = 273398, -- Premier Legionnaire's Kodohide Belt: Premier Knight-Captain's Dreamhide Waistguard
+  [273429] = 273426, -- Premier Centurion's Silken Boots: Premier Knight-Champion's Mooncloth Sandals
+  [273430] = 273425, -- Premier Legionnaire's Silken Bracers: Premier Knight-Captain's Mooncloth Bracers
+  [273431] = 273427, -- Premier Champion's Silken Gloves: Premier Lieutenant Commander's Mooncloth Gloves
+  [273432] = 273428, -- Premier Legionnaire's Silken Cinch: Premier Knight-Captain's Mooncloth Sash
+  [273433] = 273423, -- Premier General's Silken Mantle: Premier Marshal's Mooncloth Mantle
+  [273434] = 273421, -- Premier Warlord's Silken Cowl: Premier Field Marshal's Mooncloth Headdress
+  [273435] = 273424, -- Premier Warlord's Silken Robes: Premier Field Marshal's Mooncloth Vestments
+  [273436] = 273422, -- Premier General's Silken Leggings: Premier Marshal's Mooncloth Pants
+  [273450] = 273444, -- Premier Silken Cuffs: Premier Mooncloth Cuffs
+  [274226] = 272718, -- Premier Scaled Sabatons: Premier Chevalier Sabatons
+  [274227] = 272719, -- Premier Scaled Gauntlets: Premier Chevalier Gauntlets
+  [274228] = 272720, -- Premier Scaled Cinch: Premier Chevalier Cinch
+  [274229] = 272721, -- Premier Scaled Armsplints: Premier Chevalier Armsplints
+  [274230] = 272742, -- Premier Scaled Breastplate: Premier Chevalier Breastplate
+  [274231] = 272743, -- Premier Scaled Headguard: Premier Chevalier Headguard
+  [274232] = 272744, -- Premier Scaled Leggings: Premier Chevalier Leggings
+  [274233] = 272745, -- Premier Scaled Shoulders: Premier Chevalier Shoulders
+  [274234] = 272778, -- Premier Legionnaire's Scaled Armguards: Premier Knight-Captain's Chevalier Armguards
+  [274235] = 272779, -- Premier Legionnaire's Scaled Belt: Premier Knight-Captain's Chevalier Belt
+  [274236] = 272780, -- Premier Champion's Scaled Gloves: Premier Lieutenant Commander's Chevalier Gloves
+  [274237] = 272781, -- Premier Centurion's Scaled Boots: Premier Knight-Champion's Chevalier Boots
+  [274238] = 272782, -- Premier Warlord's Scaled Chestplate: Premier Field Marshal's Chevalier Chestplate
+  [274239] = 272783, -- Premier Warlord's Scaled Faceguard: Premier Field Marshal's Chevalier Faceguard
+  [274240] = 272784, -- Premier General's Scaled Legplates: Premier Marshal's Chevalier Legplates
+  [274241] = 272785, -- Premier General's Scaled Pauldrons: Premier Marshal's Chevalier Pauldrons
+  [274244] = 272852, -- Premier Lamellar Breastplate: Premier Luminous Breastplate
+  [274245] = 272853, -- Premier Lamellar Leggings: Premier Luminous Leggings
+  [274246] = 272854, -- Premier Lamellar Headguard: Premier Luminous Headguard
+  [274247] = 272855, -- Premier Lamellar Shoulders: Premier Luminous Shoulders
+  [274248] = 273327, -- Premier Legionnaire's Lamellar Armguards: Premier Knight-Captain's Luminous Armguards
+  [274249] = 273328, -- Premier Legionnaire's Lamellar Belt: Premier Knight-Captain's Luminous Belt
+  [274250] = 273329, -- Premier Champion's Lamellar Gloves: Premier Lieutenant Commander's Luminous Gloves
+  [274251] = 273330, -- Premier Centurion's Lamellar Boots: Premier Knight-Champion's Luminous Boots
+  [274252] = 273331, -- Premier Warlord's Lamellar Chestplate: Premier Field Marshal's Luminous Chestplate
+  [274253] = 273332, -- Premier Warlord's Lamellar Faceguard: Premier Field Marshal's Luminous Faceguard
+  [274254] = 273333, -- Premier General's Lamellar Legplates: Premier Marshal's Luminous Legplates
+  [274255] = 273334, -- Premier General's Lamellar Pauldrons: Premier Marshal's Luminous Pauldrons
+  [274256] = 273363, -- Premier Lamellar Gauntlets: Premier Luminous Gauntlets
+  [274257] = 273364, -- Premier Lamellar Armsplints: Premier Luminous Armsplints
+  [274258] = 273365, -- Premier Lamellar Sabatons: Premier Luminous Sabatons
+  [274259] = 273366, -- Premier Lamellar Cinch: Premier Luminous Cinch
+  [274968] = 274969, -- Premier Senior Sergeant's Insignia: Premier Master Sergeant's Insignia
+  [275050] = 275046, -- Cloak of the Cult: Twilight Overlord Drape
+  [275051] = 275049, -- Twilight Barrier: Farholde Bastion
+  [275437] = 273449, -- Premier Silken Sash: Premier Mooncloth Cord
+  [275441] = 275439, -- Cremation Longbow: Blunderflame Bone Bow
+  [276341] = 275438, -- Plaguecrusher Greaves: Greaves of Mourning
+  [278469] = 278468, -- Premier High Warlord's Barricade: Premier Grand Marshal's Barricade
+  [279824] = 279825, -- Kor'kron Battle Gauntlets: Theramore Defender's Gauntlets
+  [279902] = 279901, -- Reinforced Muck Protectors: Expeditionary Legplates
+  [279904] = 279903, -- Crystalline Pauldrons: Diemetradon Scale Spaulders
+  [279906] = 279905, -- Potent Treads: Ravasaur Hide Footpads
+  [279932] = 279931, -- Slime-Resistant Shroud: Lost Researcher's Hood
 }
 -- { start of a sim link, its checksum }: see TomzopoTools_Export/Export.lua
 ns.SimSettings = {
 }
--- [itemID] = { name, quality, source }
+-- [itemID] = { name, quality, source, the Alliance's source if it's another }
 ns.Items = {
   [647] = { "Destiny", 4, "Hearthsinger Forresten, Stratholme; Blackmaw Thrall, Blackmaw Hold (+1 more)" },
   [871] = { "Flurry Axe", 4, "World Drop" },
@@ -273,9 +912,9 @@ ns.Items = {
   [13498] = { "Handcrafted Mastersmith Leggings", 3, "Goraluk Anvilcrack , Blackrock Spire" },
   [13937] = { "Headmaster's Charge", 4, "Darkmaster Gandling, Scholomance" },
   [13938] = { "Bonecreeper Stylus", 3, "Darkmaster Gandling, Scholomance" },
-  [13965] = { "Blackhand's Breadth", 3, "Quest: For The Horde!; Quest: General Drakkisath's Demise" },
+  [13965] = { "Blackhand's Breadth", 3, "Quest: For The Horde!", "Quest: General Drakkisath's Demise" },
   [13967] = { "Windreaver Greaves", 3, "Kirtonos the Herald, Scholomance" },
-  [13968] = { "Eye of the Beast", 3, "Quest: For The Horde!; Quest: General Drakkisath's Demise" },
+  [13968] = { "Eye of the Beast", 3, "Quest: For The Horde!", "Quest: General Drakkisath's Demise" },
   [14136] = { "Robe of Winter Night", 3, "Crafted: Tailoring" },
   [14146] = { "Gloves of Spell Mastery", 4, "Crafted: Tailoring; Lord Sinslayer, Darkshore" },
   [14152] = { "Robe of the Archmage", 4, "Crafted: Tailoring" },
@@ -312,21 +951,21 @@ ns.Items = {
   [18686] = { "Bone Golem Shoulders", 3, "Rattlegore, Scholomance" },
   [18691] = { "Dark Advisor's Pendant", 3, "Vectus, Scholomance" },
   [19049] = { "Timbermaw Brawlers", 3, "Crafted: Leatherworking" },
-  [19107] = { "Bloodseeker", 3, "Quest: The Legend of Korrak; Quest: Korrak the Bloodrager (+2 more)" },
-  [19108] = { "Wand of Biting Cold", 3, "Quest: The Legend of Korrak; Quest: Korrak the Bloodrager (+2 more)" },
+  [19107] = { "Bloodseeker", 3, "Quest: The Legend of Korrak; Quest: Hero of the Frostwolf", "Quest: Korrak the Bloodrager; Quest: Hero of the Stormpike" },
+  [19108] = { "Wand of Biting Cold", 3, "Quest: The Legend of Korrak; Quest: Hero of the Frostwolf", "Quest: Korrak the Bloodrager; Quest: Hero of the Stormpike" },
   [19120] = { "Rune of the Guard Captain", 2, "Quest: Job Opening: Guard Captain of Revantusk Village" },
   [19289] = { "Darkmoon Card: Maelstrom", 4, "Quest: Darkmoon Elementals Deck" },
-  [19315] = { "Therazane's Touch", 4, "Vendor: Gaelden Hammersmith, Alterac Valley; Vendor: Thanthaldis Snowgleam, Alterac Mountains (+2 more)" },
-  [19321] = { "The Immovable Object", 4, "Vendor: Gaelden Hammersmith, Alterac Valley; Vendor: Thanthaldis Snowgleam, Alterac Mountains (+2 more)" },
-  [19323] = { "The Unstoppable Force", 4, "Vendor: Gaelden Hammersmith, Alterac Valley; Vendor: Thanthaldis Snowgleam, Alterac Mountains (+2 more)" },
-  [19325] = { "Don Julio's Band", 4, "Vendor: Gaelden Hammersmith, Alterac Valley; Vendor: Thanthaldis Snowgleam, Alterac Mountains (+2 more)" },
+  [19315] = { "Therazane's Touch", 4, "Vendor: Grunnda Wolfheart, Alterac Valley; Vendor: Jekyll Flandring, Alterac Mountains", "Vendor: Gaelden Hammersmith, Alterac Valley; Vendor: Thanthaldis Snowgleam, Alterac Mountains" },
+  [19321] = { "The Immovable Object", 4, "Vendor: Grunnda Wolfheart, Alterac Valley; Vendor: Jekyll Flandring, Alterac Mountains", "Vendor: Gaelden Hammersmith, Alterac Valley; Vendor: Thanthaldis Snowgleam, Alterac Mountains" },
+  [19323] = { "The Unstoppable Force", 4, "Vendor: Grunnda Wolfheart, Alterac Valley; Vendor: Jekyll Flandring, Alterac Mountains", "Vendor: Gaelden Hammersmith, Alterac Valley; Vendor: Thanthaldis Snowgleam, Alterac Mountains" },
+  [19325] = { "Don Julio's Band", 4, "Vendor: Grunnda Wolfheart, Alterac Valley; Vendor: Jekyll Flandring, Alterac Mountains", "Vendor: Gaelden Hammersmith, Alterac Valley; Vendor: Thanthaldis Snowgleam, Alterac Mountains" },
   [19426] = { "Orb of the Darkmoon", 4, "Quest: 1200 Tickets - Orb of the Darkmoon" },
   [19491] = { "Amulet of the Darkmoon", 4, "Quest: 1200 Tickets - Amulet of the Darkmoon" },
-  [19595] = { "Dryad's Wrist Bindings", 4, "Vendor: Illiyana Moonblaze, Ashenvale; Vendor: Kelm Hargunth, The Barrens" },
+  [19595] = { "Dryad's Wrist Bindings", 4, "Vendor: Kelm Hargunth, The Barrens", "Vendor: Illiyana Moonblaze, Ashenvale" },
   [20133] = { "Skyfury Gauntlets", 4, "Quest: The Darkreaver Menace" },
   [20512] = { "Sanctified Orb", 3, "Quest: Forging the Mightstone" },
   [21278] = { "Stormshroud Gloves", 3, "Crafted: Leatherworking" },
-  [21563] = { "Don Rodrigo's Band", 4, "Vendor: Gaelden Hammersmith, Alterac Valley; Vendor: Thanthaldis Snowgleam, Alterac Mountains (+2 more)" },
+  [21563] = { "Don Rodrigo's Band", 4, "Vendor: Grunnda Wolfheart, Alterac Valley; Vendor: Jekyll Flandring, Alterac Mountains", "Vendor: Gaelden Hammersmith, Alterac Valley; Vendor: Thanthaldis Snowgleam, Alterac Mountains" },
   [22240] = { "Greaves of Withering Despair", 3, "High Interrogator Gerstahn , Blackrock Depths" },
   [22241] = { "Dark Warder's Pauldrons", 3, "Warder Stilgiss, Blackrock Depths" },
   [22267] = { "Spellweaver's Turban", 3, "General Drakkisath, Blackrock Spire" },
@@ -340,73 +979,73 @@ ns.Items = {
   [22397] = { "Idol of Ferocity", 3, "Lord Roccor, Blackrock Depths" },
   [22403] = { "Nacreous Shell Necklace", 3, "Cannon Master Willey, Stratholme" },
   [22433] = { "Don Mauricio's Band of Domination", 3, "Darkmaster Gandling, Scholomance" },
-  [22753] = { "Sentinel's Lamellar Legguards", 4, "Vendor: Illiyana Moonblaze, Ashenvale; PvP reward" },
+  [22753] = { "Sentinel's Lamellar Legguards", 4, "PvP reward", "Vendor: Illiyana Moonblaze, Ashenvale; PvP reward" },
   [23198] = { "Idol of Brutality", 3, "Magistrate Barthilas, Stratholme" },
   [23199] = { "Totem of the Storm", 3, "World Drop" },
   [23203] = { "Libram of Fervor", 3, "World Drop" },
   [220606] = { "Idol of the Dream", 3, "Crafted: Enchanting" },
-  [226772] = { "Feralheart Sash", 3, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226773] = { "Feralheart Cowl", 4, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226774] = { "Feralheart Galoshes", 4, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226776] = { "Feralheart Vest", 4, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226777] = { "Feralheart Hands", 4, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226778] = { "Feralheart Spaulders", 3, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226788] = { "Feralheart Bands", 3, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226790] = { "Feralheart Epaulets", 3, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226792] = { "Feralheart Cap", 4, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226794] = { "Feralheart Walkers", 4, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226796] = { "Feralheart Wristguards", 3, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226797] = { "Feralheart Waistguard", 3, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226798] = { "Feralheart Pauldrons", 3, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226799] = { "Feralheart Legguards", 3, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226801] = { "Feralheart Faceguard", 4, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226802] = { "Feralheart Grips", 4, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226803] = { "Feralheart Treads", 4, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226804] = { "Feralheart Armor", 4, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226826] = { "Darkmantle Spaulders", 3, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226827] = { "Darkmantle Pants", 3, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226829] = { "Darkmantle Cap", 4, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226830] = { "Darkmantle Bracers", 3, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226831] = { "Darkmantle Footpads", 4, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226857] = { "Battleboots of Heroism", 4, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226861] = { "Gauntlets of Heroism", 4, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226862] = { "Breastplate of Heroism", 4, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226865] = { "Wristguards of Heroism", 3, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226867] = { "Pauldrons of Heroism", 3, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226870] = { "Handguards of Heroism", 4, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226881] = { "Beastmaster's Treads", 4, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226885] = { "Beastmaster's Bindings", 3, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226910] = { "Deathmist Leggings", 3, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226911] = { "Deathmist Wraps", 4, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226929] = { "Sorcerer's Bindings", 3, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226930] = { "Sorcerer's Gauntlets", 4, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226931] = { "Sorcerer's Sandals", 4, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226933] = { "Sorcerer's Leggings", 3, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226935] = { "Sorcerer's Crown", 4, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226936] = { "Sorcerer's Mantle", 3, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226955] = { "Virtuous Epaulets", 3, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226969] = { "Soulforge Spaulders", 3, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226970] = { "Soulforge Bracers", 3, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226971] = { "Soulforge Belt", 3, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226973] = { "Soulforge Breastplate", 4, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226974] = { "Soulforge Warboots", 4, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226975] = { "Soulforge Gauntlets", 4, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226985] = { "Soulforge Wristguards", 3, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226986] = { "Soulforge Waistguard", 3, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226988] = { "Soulforge Legguards", 3, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226990] = { "Soulforge Handguards", 4, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [226992] = { "Soulforge Chestguards", 4, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [227001] = { "Bindings of The Five Thunders", 3, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [227002] = { "Coif of The Five Thunders", 4, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [227003] = { "Pauldrons of The Five Thunders", 3, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [227006] = { "Gauntlets of The Five Thunders", 4, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [227007] = { "Slippers of The Five Thunders", 4, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [227008] = { "Cord of The Five Thunders", 3, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [227017] = { "Bands of The Five Thunders", 3, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [227018] = { "Girdle of The Five Thunders", 3, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [227019] = { "Spaulders of The Five Thunders", 3, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [227023] = { "Treads of The Five Thunders", 4, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
-  [227024] = { "Chain of The Five Thunders", 4, "Vendor: Mokvar, Orgrimmar; Vendor: Deliana, Ironforge" },
+  [226772] = { "Feralheart Sash", 3, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226773] = { "Feralheart Cowl", 4, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226774] = { "Feralheart Galoshes", 4, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226776] = { "Feralheart Vest", 4, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226777] = { "Feralheart Hands", 4, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226778] = { "Feralheart Spaulders", 3, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226788] = { "Feralheart Bands", 3, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226790] = { "Feralheart Epaulets", 3, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226792] = { "Feralheart Cap", 4, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226794] = { "Feralheart Walkers", 4, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226796] = { "Feralheart Wristguards", 3, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226797] = { "Feralheart Waistguard", 3, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226798] = { "Feralheart Pauldrons", 3, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226799] = { "Feralheart Legguards", 3, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226801] = { "Feralheart Faceguard", 4, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226802] = { "Feralheart Grips", 4, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226803] = { "Feralheart Treads", 4, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226804] = { "Feralheart Armor", 4, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226826] = { "Darkmantle Spaulders", 3, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226827] = { "Darkmantle Pants", 3, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226829] = { "Darkmantle Cap", 4, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226830] = { "Darkmantle Bracers", 3, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226831] = { "Darkmantle Footpads", 4, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226857] = { "Battleboots of Heroism", 4, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226861] = { "Gauntlets of Heroism", 4, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226862] = { "Breastplate of Heroism", 4, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226865] = { "Wristguards of Heroism", 3, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226867] = { "Pauldrons of Heroism", 3, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226870] = { "Handguards of Heroism", 4, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226881] = { "Beastmaster's Treads", 4, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226885] = { "Beastmaster's Bindings", 3, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226910] = { "Deathmist Leggings", 3, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226911] = { "Deathmist Wraps", 4, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226929] = { "Sorcerer's Bindings", 3, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226930] = { "Sorcerer's Gauntlets", 4, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226931] = { "Sorcerer's Sandals", 4, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226933] = { "Sorcerer's Leggings", 3, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226935] = { "Sorcerer's Crown", 4, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226936] = { "Sorcerer's Mantle", 3, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226955] = { "Virtuous Epaulets", 3, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226969] = { "Soulforge Spaulders", 3, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226970] = { "Soulforge Bracers", 3, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226971] = { "Soulforge Belt", 3, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226973] = { "Soulforge Breastplate", 4, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226974] = { "Soulforge Warboots", 4, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226975] = { "Soulforge Gauntlets", 4, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226985] = { "Soulforge Wristguards", 3, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226986] = { "Soulforge Waistguard", 3, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226988] = { "Soulforge Legguards", 3, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226990] = { "Soulforge Handguards", 4, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [226992] = { "Soulforge Chestguards", 4, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [227001] = { "Bindings of The Five Thunders", 3, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [227002] = { "Coif of The Five Thunders", 4, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [227003] = { "Pauldrons of The Five Thunders", 3, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [227006] = { "Gauntlets of The Five Thunders", 4, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [227007] = { "Slippers of The Five Thunders", 4, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [227008] = { "Cord of The Five Thunders", 3, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [227017] = { "Bands of The Five Thunders", 3, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [227018] = { "Girdle of The Five Thunders", 3, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [227019] = { "Spaulders of The Five Thunders", 3, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [227023] = { "Treads of The Five Thunders", 4, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  [227024] = { "Chain of The Five Thunders", 4, "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
   [228166] = { "Key to the Kingdom", 4, "Onyxia, Onyxia's Lair" },
   [250599] = { "Stalwart Helm", 4, "Crafted: Blacksmithing" },
   [250619] = { "Legionite Glaive", 3, "Crafted: Blacksmithing" },
@@ -438,6 +1077,11 @@ ns.Items = {
   [272596] = { "Premier High Warlord's Razor", 4, "PvP reward" },
   [272604] = { "Premier High Warlord's Greatsword", 4, "PvP reward" },
   [272640] = { "Premier Chain Shoulders", 3, "PvP reward" },
+  [272713] = { "Premier Chainmail Boots", 3, "PvP reward" },
+  [272736] = { "Premier Chainmail Pauldrons", 3, "PvP reward" },
+  [272838] = { "Premier Grand Marshal's Aegis", 4, "PvP reward" },
+  [272843] = { "Premier Grand Marshal's Dirk", 4, "PvP reward" },
+  [272851] = { "Premier Grand Marshal's Claymore", 4, "PvP reward" },
   [275736] = { "Horn of Ve'han", 3, "Quest: Work Well Done" },
   [275981] = { "Warden's Signet of Ferocity", 4, "The Watchers (Exalted)" },
   [275982] = { "Warden's Signet of Brilliance", 4, "The Watchers (Exalted)" },
@@ -556,6 +1200,1563 @@ ns.Items = {
   [280957] = { "Spiritcaller Crown", 4, "Onyxia, Onyxia's Lair" },
   [287022] = { "Spaulders of Containment", 3, "Multiple NPCs, Alcaz Prison" },
   [287033] = { "Furbolg Berserker's Boots", 3, "World Drop" },
+}
+-- every other item: { itemIDs, source, the Alliance's source if it's another }
+ns.Sources = {
+  { "286650 286651", "\"Pyromancer\" Braxton, The Drowned City" },
+  { "282550", "7:XT, Badlands" },
+  { "285347", "Aean Swiftriver, The Barrens" },
+  { "6690 6691 274160", "Agathelos the Raging, Razorfen Kraul" },
+  { "6681 274158 274159", "Aggem Thorncurse, Razorfen Kraul" },
+  { "284667", "Akkrilus, Ashenvale" },
+  { "6909 6910 6911", "Aku'mai, Blackfathom Deeps" },
+  { "282019", "Akubar the Seer, Blasted Lands" },
+  { "284228", "Alshirr Banebreath, Felwood" },
+  { "284042", "Altairus, Zephras Isle" },
+  { "18309 18310 18312 18314 18315 18318 18321 18326 18327 18328", "Alzzin the Wildshaper, Dire Maul" },
+  { "286639", "Ambassador Bloodrage, The Barrens" },
+  { "11808 11809 11812 11814 11832", "Ambassador Flamelash, Blackrock Depths" },
+  { "278662 278663 278914 278918 278919 278920", "Amethrax, The Barrow Deeps" },
+  { "10761 10762 10763 10764 10765 274381", "Amnennar the Coldbringer, Razorfen Downs" },
+  { "278221 278299 278300 278302 278305 278306 278309 278310 278524 278538 278540 279487", "Anara Chillwind, Hyjal Summit" },
+  { "282560", "Anathemus, Badlands" },
+  { "9410 9411 274431", "Ancient Stone Keeper, Uldaman" },
+  { "278216 278237 278238 278240 278247 278248 278250 278251 278253 278497 278511 279484 279485 279486", "Ancient of Decay, Hyjal Summit" },
+  { "284283", "Antilos, Azshara" },
+  { "284847", "Antilus the Soarer, Feralas" },
+  { "9379 9639 9640 9641 14840", "Antu'sul, Zul'Farrak" },
+  { "22935 22939", "Anub'Rekhan, Naxxramas" },
+  { "11675 11677 11678 11731", "Anub'shiah, Blackrock Depths" },
+  { "284866", "Arash-ethis, Feralas" },
+  { "18337", "Arcane Aberration, Dire Maul; Mana Remnant, Dire Maul (+2 more)" },
+  { "273031 273034 273035", "Arcane Anomaly, City of Dalaran" },
+  { "273043 273044 273045", "Arcanic Enigma, City of Dalaran" },
+  { "7713 7714 274293", "Arcanist Doan, Scarlet Monastery" },
+  { "9413 9418 11118 274432", "Archaedas, Uldaman" },
+  { "13385 13386 13387 16692 18716", "Archivist Galford, Stratholme" },
+  { "6220 6324 6392", "Archmage Arugal, Shadowfang Keep" },
+  { "18706 18709 18710 18711 18712", "Arena Treasure Chest, Stranglethorn Vale" },
+  { "10798 10799 10800", "Atal'alarion, The Temple of Atal'Hakkar" },
+  { "273032 273033 273036", "Atrexis the Grave Knight, City of Dalaran" },
+  { "18673 18674", "Avalanchion, Azshara" },
+  { "10838 10842 10843 10844 10845 10846 12462", "Avatar of Hakkar, The Temple of Atal'Hakkar" },
+  { "21483", "Ayamiss the Hunter, Ruins of Ahn'Qiraj" },
+  { "7708 7709 7731", "Azshir the Sleepless, Scarlet Monastery" },
+  { "284261", "Azurous, Winterspring" },
+  { "286540", "Azzere the Skyblade, The Barrens" },
+  { "11802 11803 11805 11807", "Bael'Gar, Blackrock Depths" },
+  { "9400 9401", "Baelog, Uldaman" },
+  { "10783 10784 10785 10786 10787 10788", "Balcony Minibosses, The Temple of Atal'Hakkar" },
+  { "13348 13353 13358 13359 13360 13369 16725 18717 18718 18720", "Balnazzar, Stratholme" },
+  { "22334", "Balnazzar, Stratholme; Sothos and Jarien's Heirlooms, Stratholme" },
+  { "23125", "Balzaphon, Stratholme" },
+  { "278202 278203 278204 278206 278207 278208 278211 278212 278213 278214 278215 278496 278513 278519", "Bandalar, Summit Guardian, Hyjal Summit" },
+  { "281599", "Bannerwing Survivor, Mount Hyjal" },
+  { "12621 12634 12637", "Bannok Grimaxe, Blackrock Spire" },
+  { "284100", "Baron Bloodbane, Eastern Plaguelands" },
+  { "18671 18672", "Baron Charr, Un'Goro Crater" },
+  { "13344 13345 13346 13349 13361 13368 13505 16668 16678 16687 16694 16699 16709 16719 16728 16732 22408 22409 22410 22411 22412", "Baron Rivendare, Stratholme" },
+  { "6321 6323 273637", "Baron Silverlaine, Shadowfang Keep" },
+  { "13534 13535 13537 13538 13539 16704 18728 18729 18730", "Baroness Anastari, Stratholme" },
+  { "21648 21667 21669 21670 21672 21674 21678", "Battleguard Sartura, Ahn'Qiraj" },
+  { "273824 273825 273827 273829", "Bazil Thredd, The Stockade" },
+  { "273003 273005 273007", "Bazzalan, Ragefire Chasm" },
+  { "271209 271210 271217", "Bjork, Ruins of Lordaeron" },
+  { "276434 276455 276456", "Black Guard Swordsmith, Stratholme" },
+  { "280066 280067", "Blackmaw Behemoth, Blackmaw Hold" },
+  { "2824", "Blackmaw Thrall, Blackmaw Hold" },
+  { "276744 276745 276746", "Blazeroar, Alcaz Prison" },
+  { "6695 6696 6697", "Blind Hunter, Razorfen Kraul" },
+  { "7684 7685 274291", "Bloodmage Thalnos, Scarlet Monastery" },
+  { "285047", "Bloodroar the Stalker, Feralas" },
+  { "5423", "Boahn, The Barrens" },
+  { "280031 280032", "Bolt, The Shaper's Terrace; Vitrix, The Shaper's Terrace" },
+  { "280059 280060 280061", "Bonesnout the Unbroken, Blackmaw Hold" },
+  { "274748 274749", "Booty Bay (Honored); Vendor: Gezzy Gunkgear, Stranglethorn Vale" },
+  { "274022", "Booty Bay (Revered); Vendor: Gezzy Gunkgear, Stranglethorn Vale" },
+  { "286428 286429 286430", "Bossman Toof, Krol'dok Stronghold" },
+  { "285063", "Brimgore, Dustwallow Marsh" },
+  { "12998 285338", "Brontus, The Barrens" },
+  { "21210", "Brood of Nozdormu (Exalted); Quest: The Grand Invoker (+2 more)" },
+  { "21200", "Brood of Nozdormu (Exalted); Quest: The Protector of Kalimdor (+2 more)" },
+  { "21205", "Brood of Nozdormu (Exalted); Quest: The Qiraji Conqueror (+2 more)" },
+  { "21202", "Brood of Nozdormu (Friendly); Quest: The Path of the Conqueror" },
+  { "21207", "Brood of Nozdormu (Friendly); Quest: The Path of the Invoker" },
+  { "21197", "Brood of Nozdormu (Friendly); Quest: The Path of the Protector" },
+  { "21203", "Brood of Nozdormu (Honored); Quest: The Path of the Conqueror" },
+  { "21208", "Brood of Nozdormu (Honored); Quest: The Path of the Invoker" },
+  { "21198", "Brood of Nozdormu (Honored); Quest: The Path of the Protector" },
+  { "21201", "Brood of Nozdormu (Neutral); Quest: The Path of the Conqueror" },
+  { "21206", "Brood of Nozdormu (Neutral); Quest: The Path of the Invoker" },
+  { "21196", "Brood of Nozdormu (Neutral); Quest: The Path of the Protector" },
+  { "21204", "Brood of Nozdormu (Revered); Quest: The Path of the Conqueror" },
+  { "21209", "Brood of Nozdormu (Revered); Quest: The Path of the Invoker" },
+  { "21199", "Brood of Nozdormu (Revered); Quest: The Path of the Protector" },
+  { "19341 19342", "Broodlord Lashlayer, Blackwing Lair" },
+  { "284459", "Brother Ravenoak, Stonetalon Mountains" },
+  { "2941 2942 3228", "Bruegal Ironknuckle, The Stockade" },
+  { "21681 21685 21687 21690 21693 21694 21695", "Bug Trio, Ahn'Qiraj" },
+  { "285095", "Burgle Eye, Dustwallow Marsh" },
+  { "13181 13182", "Burning Felguard, Blackrock Spire" },
+  { "21488", "Buru the Gorger, Ruins of Ahn'Qiraj" },
+  { "21126 21134 21579 21581 21582 21583 21585 21586 21596 21839 22732", "C'Thun, Ahn'Qiraj" },
+  { "269027 278944 278957 278976 278978 278979 278980 280886 280895 280901 280907 280915 280922 280927 280933 280940 280947 280960 280971 280989 280995 281001", "Cache of the Warden, The Barrow Deeps" },
+  { "13380 13381 13382 16708 18721 22404 22405 22406 22407", "Cannon Master Willey, Stratholme" },
+  { "274603 274604 274605", "Captain Dreadrise, The Drowned City" },
+  { "285344", "Captain Gerogg Hammertoe, The Barrens" },
+  { "5200 5201 10403", "Captain Greenskin, The Deadmines" },
+  { "18502 18503 18505 18507", "Captain Kromcrush, Dire Maul" },
+  { "2623", "Caretaker Nevlin, Arathi Highlands; Caretaker Weston, Arathi Highlands (+1 more)" },
+  { "14448 17738 17739 17740", "Celebras the Cursed, Maraudon" },
+  { "6692 6693 6694", "Charlga Razorflank, Razorfen Kraul" },
+  { "11920 11921 11922 11925 11926 11927 11929", "Chest of The Seven, Blackrock Depths" },
+  { "9476 9477 9478 9479 11086", "Chief Ukorz Sandscalp, Zul'Farrak" },
+  { "278555 278607 278611 278616 278656 278657 279493", "Chillhowl, The Barrow Deeps" },
+  { "19392", "Chromaggus, Blackwing Lair" },
+  { "280028 280029", "Cinder, The Shaper's Terrace; Vitrix, The Shaper's Terrace" },
+  { "1981", "Cinderscale Warrior, Riverglades" },
+  { "282023", "Clack the Reaver, Blasted Lands" },
+  { "286618", "Clutchmother Zavas, Un'Goro Crater" },
+  { "5079", "Cold Eye Basilisk, Stranglethorn Vale" },
+  { "3191 6320 273643", "Commander Springvale, Shadowfang Keep" },
+  { "5197 5198 273298", "Cookie, The Deadmines" },
+  { "278392 278407 278409 278411 278443 278447 278454 278455 278456 278458 278460 278506 278522 279488 279490", "Council of Thorns, Hyjal Summit" },
+  { "13503", "Crafted: Alchemy" },
+  { "2870 3844 3845 3847 3854 3856 7918 7919 7920 7921 7922 7924 7925 7926 7927 7928 7929 7930 7931 7932 7933 7934 7935 7936 7937 7938 7939 7941 7942 7943 7944 7945 7946 7947 7954 7959 7960 7961 7963 9366 9718 10192 11604 11605 11606 11607 11608 12405 12406 12408 12409 12410 12414 12415 12416 12417 12418 12419 12420 12422 12424 12425 12426 12427 12428 12429 12610 12611 12612 12613 12614 12618 12619 12620 12625 12628 12633 12639 12764 12769 12772 12773 12774 12775 12776 12777 12781 12782 12783 12790 12792 12794 12795 12796 12797 12798 12802 16988 16989 17013 17014 17015 17016 17193 19051 19057 19148 19164 19166 19167 19168 19169 19170 19690 19691 19692 19693 19694 19695 20039 20549 20550 20551 22191 22194 22195 22196 22197 22198 22385 250482 250488 250489 250490 250491 250492 250493 250494 250495 250496 250497 250498 250499 250500 250501 250502 250503 250504 250505 250506 250507 250508 250509 250510 250511 250512 250513 250514 250515 250516 250517 250518 250519 250520 250521 250522 250523 250524 250525 250526 250527 250528 250529 250530 250531 250532 250537 250538 250539 250540 250541 250542 250543 250544 250545 250546 250547 250548 250549 250550 250551 250552 250553 250554 250555 250556 250557 250558 250559 250560 250561 250562 250563 250564 250565 250566 250567 250568 250569 250570 250571 250572 250573 250574 250575 250576 250577 250578 250579 250580 250581 250582 250583 250584 250585 250586 250587 250588 250589 250590 250591 250592 250593 250594 250595 250596 250597 250598 250600 250601 250607 250608 250609 250610 250611 250612 250613 250614 250615 250616 250617 250618 250620 250621 273908 273909 273910 273911 273912 273913 273914 273915 273916 273917 273918 273919 273944 273945 273946 273947 273948 273949 273950 273951 275622 275623 275624 275625 275626 275627 279259 279260 279261 279262 279263 279264 279265 285281", "Crafted: Blacksmithing" },
+  { "12631", "Crafted: Blacksmithing; Quest: Fiery Plate Gauntlets" },
+  { "22671", "Crafted: Blacksmithing; Quest: Icebane Bracers" },
+  { "22669", "Crafted: Blacksmithing; Quest: Icebane Breastplate" },
+  { "22670", "Crafted: Blacksmithing; Quest: Icebane Gauntlets" },
+  { "11811 249144 249232 249234 249237 249385 249392 249393 249394 249395 249396 249397 249398 249441 249442 249443 249453 249454 249455 249456 249469 249470 249473 279246 279247 279248 279249 279250 279251", "Crafted: Enchanting" },
+  { "228175 228176", "Crafted: Enchanting; Vendor: Pix Xizzix, Stranglethorn Vale" },
+  { "7189 10500 10501 10502 10503 10504 10506 10508 10510 10518 10542 10543 10545 10588 10721 10724 10725 10726 15995 15999 16004 16007 16008 16009 16022 18168 18282 18634 18637 18638 18639 19998 19999 260819 260820 260821 260824 260828 260829 279273 280310 280311 280312 280313 285277 285278", "Crafted: Engineering" },
+  { "4253 4262 4264 6468 7284 7390 7391 8174 8175 8176 8185 8187 8189 8191 8192 8193 8195 8197 8198 8200 8201 8202 8203 8204 8205 8206 8207 8208 8209 8210 8211 8212 8213 8214 8215 8216 8345 8346 8347 8348 8349 8367 15045 15046 15047 15048 15049 15050 15051 15052 15053 15054 15055 15057 15059 15060 15061 15064 15068 15069 15070 15071 15072 15073 15074 15075 15076 15077 15078 15079 15080 15081 15082 15083 15084 15085 15086 15087 15088 15090 15091 15092 15093 15094 15095 15096 15138 15141 16982 16983 16984 17721 18238 18504 18506 18508 18509 18510 18511 18948 19044 19052 19058 19149 19157 19162 19163 19685 19686 19687 19688 19689 20295 20296 20380 20476 20477 20478 20479 20480 20481 22759 22760 22761 252424 252425 252426 252427 252428 252429 252430 252431 252432 252433 252434 252435 252439 252440 252441 252442 252443 252444 252445 252446 252447 252448 252450 252451 252457 252458 252459 252460 252461 252465 252466 252467 252468 252469 252470 252471 252472 252473 252474 252475 252476 252477 252478 252479 252480 252481 252482 252485 252490 252491 252492 252493 252494 252495 252496 252497 252498 252499 252500 252501 252502 252503 252504 252505 252506 252507 252508 252509 252510 252511 252513 252516 252517 252518 252519 252520 252521 252522 252523 252524 252525 252526 252527 252528 252529 252530 252531 252532 252533 252534 252535 252536 252537 252538 252539 252540 252541 252542 252543 252544 252545 252546 252547 252548 252549 252550 252551 252552 252553 252554 252555 252556 252557 252558 252559 252560 252561 252562 252563 252564 252565 252566 252567 252568 252569 252570 252571 252572 252573 252574 252575 252576 252577 252578 252579 252580 252581 252582 252583 252584 252585 252586 252587 252588 252589 252590 252591 252592 252593 252594 252595 252596 252597 252598 252599 252600 252601 252602 252603 252604 273884 273885 273886 273887 273888 273889 273890 273891 273892 273893 273894 273895 273896 273897 273898 273899 273900 273901 273902 273903 273928 273929 273930 273931 273932 273933 273934 273935 273936 273937 273938 273939 274490 275610 275611 275612 275613 275614 275615 275616 275617 275618 275619 275620 275621 276538 276539 276540 276541 279252 279253 279254 279255 279256 279257", "Crafted: Leatherworking" },
+  { "252512", "Crafted: Leatherworking; Aku'mai, Blackfathom Deeps" },
+  { "252514", "Crafted: Leatherworking; Bazil Thredd, The Stockade (+3 more)" },
+  { "12624 12632 12636 12641 19043 19048", "Crafted: Leatherworking; Crafted: Blacksmithing" },
+  { "22665", "Crafted: Leatherworking; Quest: Icy Scale Bracers" },
+  { "22664", "Crafted: Leatherworking; Quest: Icy Scale Breastplate" },
+  { "22666", "Crafted: Leatherworking; Quest: Icy Scale Gauntlets" },
+  { "22663", "Crafted: Leatherworking; Quest: Polar Bracers" },
+  { "22662", "Crafted: Leatherworking; Quest: Polar Gloves" },
+  { "22661", "Crafted: Leatherworking; Quest: Polar Tunic" },
+  { "252515", "Crafted: Leatherworking; Twilight Lord Kelris, Blackfathom Deeps (+2 more)" },
+  { "252455 252456", "Crafted: Leatherworking; World Drop" },
+  { "4320 4327 4329 7054 7063 7064 9998 9999 10001 10002 10003 10004 10007 10008 10009 10010 10011 10018 10019 10020 10021 10023 10024 10025 10026 10027 10028 10029 10030 10031 10032 10033 10038 10039 10041 10042 10044 13856 13857 13858 13860 13863 13864 13865 13866 13867 13868 13869 13870 13871 14042 14043 14044 14045 14100 14101 14103 14104 14106 14107 14108 14111 14112 14128 14130 14132 14134 14137 14138 14139 14140 14141 14142 14143 14144 14154 15802 16979 16980 18263 18408 18409 18486 19047 19050 19056 19059 19156 19165 19682 19683 19684 20537 20538 20539 22660 22756 22757 22758 210781 253885 253887 253889 253891 253893 253895 253897 253899 253901 253903 253905 253907 253909 253911 253913 253915 253917 253919 253921 253923 253925 253927 253929 253931 253933 253935 253937 253939 253941 253943 253945 253947 253949 253951 253953 253955 253957 253959 253961 253963 253965 253967 253969 253971 253975 253977 253979 253981 253983 253985 253987 253989 253991 253993 253995 253997 254001 254003 254005 254007 254009 254011 254019 254021 254023 254025 254027 254029 254031 254033 254037 254039 254041 254043 254045 254047 254049 254051 254053 254055 254057 254059 254061 254063 254065 254067 254069 254071 254073 254075 254077 254081 254083 254085 254087 254089 254091 254093 254095 254097 254099 254101 254103 254105 254107 254109 254111 254113 254115 254117 254119 254121 254123 254125 254127 254129 254131 254135 254137 273904 273905 273906 273907 273920 273921 273922 273923 273924 273925 273926 273927 273940 273941 273942 273943 275604 275605 275606 275607 275608 275609 279266 279267 279268 279269 279270", "Crafted: Tailoring" },
+  { "22658", "Crafted: Tailoring; Quest: Glacial Cloak" },
+  { "22654", "Crafted: Tailoring; Quest: Glacial Gloves" },
+  { "22652", "Crafted: Tailoring; Quest: Glacial Vest" },
+  { "22655", "Crafted: Tailoring; Quest: Glacial Wrists" },
+  { "276403 276404 276419", "Crimson Hammersmith, Stratholme" },
+  { "9449 9450 274068", "Crowd Pummeler 9-60, Gnomeregan" },
+  { "1602", "Crushridge Warmonger, Alterac Mountains" },
+  { "13184 13185 13218", "Crystal Fang, Blackrock Spire" },
+  { "286572", "Cyclok the Mad, Tanaris" },
+  { "3336", "Daggerspine Shorestalker, Hillsbrad Foothills; Daggerspine Screamer, Hillsbrad Foothills" },
+  { "282704", "Darbel Montrose, Arathi Highlands" },
+  { "11945 11946", "Dark Coffer, Blackrock Depths" },
+  { "11923", "Dark Coffer, Blackrock Depths; Chest of The Seven, Blackrock Depths" },
+  { "22205 22254 22255 22256", "Dark Coffer, Blackrock Depths; Watchman Doomgrip, Blackrock Depths" },
+  { "9455 9456 9457", "Dark Iron Ambassador, Gnomeregan" },
+  { "13398 13944 13951 13953 13964 16667 16677 16686 16693 16698 16707 16720 16727 16731", "Darkmaster Gandling, Scholomance" },
+  { "285102", "Darkmist Widow, Dustwallow Marsh" },
+  { "272095 272096 272097 272098 272099 272100 272101 272102 272103 272104 272105 272106 272107 272108 272958", "Darkspear Raiders (Exalted); Vendor: Creeg Bothunk, The Barrens" },
+  { "272059 272060 272061 272062", "Darkspear Raiders (Friendly); Vendor: Creeg Bothunk, The Barrens" },
+  { "272063 272064 272065 272066 272067 272068 272069 272070 272071 272072 272073 272074 272075 272076 272077", "Darkspear Raiders (Honored); Vendor: Creeg Bothunk, The Barrens" },
+  { "272079 272080 272081 272083 272084 272085 272087 272088 272089 272091 272092 272093", "Darkspear Raiders (Revered); Vendor: Creeg Bothunk, The Barrens" },
+  { "278556 278670 278916 278964 278965 278966 278967 278968 278969", "Darlissa, The Barrow Deeps" },
+  { "285100", "Dart, Dustwallow Marsh" },
+  { "284199", "Death Howl, Felwood" },
+  { "18758 18759 18760 18761", "Death Knight Darkreaver, Scholomance" },
+  { "284102", "Death Knight Soulbearer, Eastern Plaguelands" },
+  { "2816 6682 6685", "Death Speaker Jargba, Razorfen Kraul" },
+  { "281600", "Death Wailer, Mount Hyjal" },
+  { "282020", "Deatheye, Blasted Lands" },
+  { "274606 274607 274614", "Deathless Marrow, The Drowned City" },
+  { "282049", "Deathmaw, Burning Steppes" },
+  { "284104", "Deathspeaker Selendre, Eastern Plaguelands" },
+  { "6641 6642", "Deathsworn Captain, Shadowfang Keep" },
+  { "1934", "Defias Blackguard, The Deadmines" },
+  { "1929", "Defias Evoker, The Deadmines; Defias Wizard, The Deadmines" },
+  { "10400 10401", "Defias Overseer, The Deadmines; Defias Taskmaster, The Deadmines" },
+  { "1951", "Defias Pirate, The Deadmines; Defias Squallshaper, The Deadmines" },
+  { "274092", "Defias Prisoner, The Stockade; Defias Captive, The Stockade (+3 more)" },
+  { "10402", "Defias Strip Miner, The Deadmines" },
+  { "278940", "Del'lynar Songwood, The Barrow Deeps" },
+  { "278665 278671 278937 278943 278975 279499", "Del'lynar's Effects, The Barrow Deeps" },
+  { "284215", "Dessecus, Felwood" },
+  { "5243 6632", "Deviate Faerie Dragon, Wailing Caverns" },
+  { "12989", "Deviate Moccasin, Wailing Caverns" },
+  { "273817 273819 273820", "Dextren Ward, The Stockade" },
+  { "284848", "Diamond Head, Feralas" },
+  { "9375 9378 9382", "Digmaster Shovelphlange, Badlands" },
+  { "280021 280022 280045", "Direhorn Matriarch, The Shaper's Terrace" },
+  { "16684", "Doctor Theolen Krastinov, Scholomance" },
+  { "282021", "Dreadscorn, Blasted Lands" },
+  { "284070", "Dreadwhisper, Western Plaguelands" },
+  { "10795 10796 10797 12243 12463 12464 12465 12466", "Dreamscythe, The Temple of Atal'Hakkar; Weaver, The Temple of Atal'Hakkar (+2 more)" },
+  { "277213", "Dro'zem the Blasphemous, Redridge Mountains" },
+  { "284105", "Duggan Wildhammer, Eastern Plaguelands" },
+  { "284101", "Duke Ragereaver, Eastern Plaguelands" },
+  { "270256 270260 270261", "Durgen Dirgehammer, The Hall of Thanes" },
+  { "1521", "Dustbelcher Lord, Badlands" },
+  { "2624", "Dustbelcher Shaman, Badlands" },
+  { "12469 12471", "Dustwraith, Zul'Farrak" },
+  { "6688 6689", "Earthcaller Halmgar, Razorfen Kraul" },
+  { "19345 19403 19406", "Ebonroc, Blackwing Lair" },
+  { "5191 5193 5202 10399", "Edwin VanCleef, The Deadmines" },
+  { "278222 278223 278312 278313 278314 278315 278316 278317 278318 278319 278320 278321 278322 278323 278480 278542 278544", "Elder Minderel, Hyjal Summit" },
+  { "4768", "Elder Mystic Razorsnout, The Barrens" },
+  { "280068 280069 280070", "Elder Shaman Bloodmane, Blackmaw Hold" },
+  { "278668 278947 278958 278960 278963 279497", "Elder Tangleclaw, The Barrow Deeps" },
+  { "18339", "Eldreth Apparition, Dire Maul; Eldreth Spirit, Dire Maul (+2 more)" },
+  { "9446 9447 9448", "Electrocutioner 6000, Gnomeregan" },
+  { "282639", "Emogg the Crusher, Loch Modan" },
+  { "11924 11928 11930 11931 11932 11933 11934 22204 22207", "Emperor Dagran Thaurissan, Blackrock Depths" },
+  { "9394 9398", "Eric \\\"The Swift\\\", Uldaman" },
+  { "274755 274756 274757 274758", "Everlook (Friendly); Vendor: Zippie Fizzbolt, Winterspring" },
+  { "274759 274760 274761", "Everlook (Honored); Vendor: Zippie Fizzbolt, Winterspring" },
+  { "274024", "Everlook (Revered); Vendor: Zippie Fizzbolt, Winterspring" },
+  { "11679 11685 11686 11730", "Eviscerator, Blackrock Depths" },
+  { "276394 276395 276396", "Ezra Grimm, Stratholme" },
+  { "270227 271096 271097", "Faldrim Anvilmar, The Hall of Thanes" },
+  { "7689 7690 7691", "Fallen Champion, Scarlet Monastery" },
+  { "21639 21645 21647 21650 21663 21664 21665 22396 22402", "Fankriss the Unyielding, Ahn'Qiraj" },
+  { "282097", "Faulty War Golem, Searing Gorge" },
+  { "273037 273038 273039", "Fel Ancient, City of Dalaran" },
+  { "6341", "Fel Steed / Shadow Charger, Shadowfang Keep" },
+  { "3230 6340 273646", "Fenrus the Devourer, Shadowfang Keep" },
+  { "11839 11842 22223", "Fineous Darkvire, Blackrock Depths" },
+  { "11841", "Fineous Darkvire, Blackrock Depths; General Angerforge, Blackrock Depths" },
+  { "282005", "Fingat, Swamp of Sorrows" },
+  { "19343 19344", "Firemaw, Blackwing Lair" },
+  { "19395 19397", "Firemaw, Blackwing Lair; Ebonroc, Blackwing Lair (+1 more)" },
+  { "19431 19432", "Flamegor, Blackwing Lair" },
+  { "284091", "Foreman Jerris, Western Plaguelands" },
+  { "284400", "Foreman Rigger, Stonetalon Mountains" },
+  { "274517", "Forgotten Soldier, Mount Hyjal" },
+  { "282706", "Foulbelly, Arathi Highlands" },
+  { "284067", "Foulmane, Western Plaguelands" },
+  { "286992", "Fragmented Sentry, City of Dalaran" },
+  { "274750 274751 274752", "Gadgetzan (Friendly); Vendor: Rettrick, Tanaris" },
+  { "274753 274754", "Gadgetzan (Honored); Vendor: Rettrick, Tanaris" },
+  { "274023", "Gadgetzan (Revered); Vendor: Rettrick, Tanaris" },
+  { "9467 9469 14270 14787 274657", "Gahz'rilla, Zul'Farrak" },
+  { "1493", "Galak Marauder, Thousand Needles" },
+  { "4062 9412 9419 11310 11311", "Galgann Firehammer, Uldaman" },
+  { "6905 6906 273840", "Gelihast, Blackfathom Deeps" },
+  { "11810 11816 11817 11820 11821", "General Angerforge, Blackrock Depths" },
+  { "284257", "General Colbatann, Winterspring" },
+  { "12592 12602 13141 13142 16666 16674 16688 16690 16700 16706 16721 16726 16730 22253 22269", "General Drakkisath, Blackrock Spire" },
+  { "21809", "General Rajaxx, Ruins of Ahn'Qiraj" },
+  { "5743", "Geomancer Flintdagger, Arathi Highlands" },
+  { "5183", "Gesharahan, The Barrens" },
+  { "6907 6908 273839", "Ghamoo-ra, Blackfathom Deeps" },
+  { "278228 278428 278430 278431 278432 278434 278435 278438 278439 278440 278442 278504 278545 279491 279492 280206", "Gharalis the Abyssal, Hyjal Summit" },
+  { "13198 13203 13204", "Ghok Bashguud, Blackrock Spire" },
+  { "286646 286649", "Gill, The Drowned City" },
+  { "282004", "Gilmorian, Swamp of Sorrows" },
+  { "1156 5199 273297", "Gilnid, The Deadmines" },
+  { "284154", "Gish the Unmoving, Eastern Plaguelands" },
+  { "13205 13206 13208 16718", "Gizrul the Slavener, Blackrock Spire" },
+  { "22981", "Gluth, Naxxramas" },
+  { "10772 10774 274385", "Glutton, Razorfen Downs" },
+  { "1936", "Goblin Engineer, The Deadmines" },
+  { "11669 11819 11823", "Golem Lord Argelmach, Blackrock Depths" },
+  { "13502 18047 18048", "Goraluk Anvilcrack , Blackrock Spire" },
+  { "282074", "Gorgon'och, Burning Steppes" },
+  { "11726 22257 22266 22271", "Gorosh the Dervish, Blackrock Depths" },
+  { "280077 280078", "Gortek the Apprentice, Blackmaw Hold" },
+  { "23020 23023 23032", "Gothik the Harvester, Naxxramas" },
+  { "22940 22941 22943", "Grand Widow Faerlina, Naxxramas" },
+  { "286569", "Greater Firebird, Tanaris" },
+  { "286612", "Gretheer, Silithus" },
+  { "8144 9414 9415 9416", "Grimlok, Uldaman" },
+  { "284064", "Grimungous, The Hinterlands" },
+  { "284268", "Grizzle Snowpaw, Winterspring" },
+  { "11702 11703 11722 22270 277117", "Grizzle, Blackrock Depths" },
+  { "22967 22968", "Grobbulus, Naxxramas" },
+  { "9445 274042 274043", "Grubbis, Gnomeregan" },
+  { "286614", "Gruff, Un'Goro Crater" },
+  { "282070", "Gruklash, Burning Steppes" },
+  { "282010", "Grunter, Blasted Lands" },
+  { "18450 18451 18458 18459 18460 18462 18463 18464", "Guard Mol'dar, Dire Maul; Guard Fengus, Dire Maul (+1 more)" },
+  { "18493 18494 18496 18498", "Guard Mol'dar, Dire Maul; Guard Slip'kik, Dire Maul" },
+  { "281648", "Gul'gash, Riverglades" },
+  { "11735 12791 12793 18043 18044 22275", "Guzzler, Blackrock Depths" },
+  { "12952 12953 12960 16669 22225", "Gyth, Blackrock Spire" },
+  { "286570", "Haarka the Ravenous, Tanaris" },
+  { "285328", "Hagg Taurenbane, The Barrens" },
+  { "282071", "Hahk'Zor, Burning Steppes" },
+  { "13210 13211 13212 22313", "Halycon, Blackrock Spire" },
+  { "273809 273810 273811", "Hamhock, The Stockade" },
+  { "285348", "Hannah Bladeleaf, The Barrens" },
+  { "285103", "Hayoc, Dustwallow Marsh" },
+  { "13378 13379 13383 13384 16682", "Hearthsinger Forresten, Stratholme" },
+  { "285190", "Heartrazor, Thousand Needles" },
+  { "12988", "Hecklefang Stalker, The Barrens" },
+  { "284161", "Hed'mush the Rotting, Eastern Plaguelands" },
+  { "11633 11634 11635 11729", "Hedrum the Creeper, Blackrock Depths" },
+  { "23019 23033 23036", "Heigan the Unclean, Naxxramas" },
+  { "282085", "Hematos, Burning Steppes" },
+  { "7717 7718 7719 274295", "Herod, Scarlet Monastery" },
+  { "10330", "Herod, Scarlet Monastery; Scarlet Commander Mograine, Scarlet Monastery" },
+  { "19507 19508 19509", "High Inquisitor Fairbanks, Scarlet Monastery" },
+  { "7495 7720 7721 7722 8157", "High Inquisitor Whitemane, Scarlet Monastery" },
+  { "11624 11625 11626", "High Interrogator Gerstahn , Blackrock Depths" },
+  { "286640", "High Priestess Hai'watna, Stranglethorn Vale" },
+  { "282633", "Highlord Mastrogonde, Searing Gorge" },
+  { "13166 13167 13168 13169 16670", "Highlord Omokk, Blackrock Spire" },
+  { "10193 11623 11627 11628 11629", "Houndmaster Grebmar, Blackrock Depths" },
+  { "3456 7710 7756 274292", "Houndmaster Loksey, Scarlet Monastery" },
+  { "285331", "Humar the Pridelord, The Barrens" },
+  { "286597", "Huricanian, Silithus" },
+  { "1447 274651 274652 274653", "Hydromancer Velratha, Zul'Farrak" },
+  { "18305 18307 18317 18322 18324", "Hydrospawn, Dire Maul" },
+  { "18347 18349 18383 18386", "Illyanna Ravenoak, Dire Maul" },
+  { "18370 18372 18377 18379 18381 18384 18385 18389 18391 18394", "Immol'thar, Dire Maul" },
+  { "280056 280058", "Impaan the Imprisoner, Blackmaw Hold" },
+  { "14611 14612 14614 14615 14616 14620 14621 14622 14623 14624 14626 14629 14631 14632 14633 14636 14637 14638 14640 14641 18680 18682 18683 18684 23200 23201", "Instructor Malicia, Scholomance; Doctor Theolen Krastinov, Scholomance (+4 more)" },
+  { "16710", "Instructor Malicia, Scholomance; Trash, Scholomance (+1 more)" },
+  { "23004 23018", "Instructor Razuvious, Naxxramas" },
+  { "7682 7683 274290", "Interrogator Vishas, Scarlet Monastery" },
+  { "7556 9407 9408 9409 9973 274484", "Ironaya, Uldaman" },
+  { "284041", "Ironback, The Hinterlands" },
+  { "8223", "Ironeye the Invincible, Thousand Needles" },
+  { "7686 7687 7688", "Ironspine, Scarlet Monastery" },
+  { "22304 22314 22315 22345 22401 22472", "Isalien, Dire Maul" },
+  { "282007", "Jade, Swamp of Sorrows" },
+  { "17007", "Jaedenar Hunter, Felwood; Atal'alarion, The Temple of Atal'Hakkar" },
+  { "284050", "Jalinde Summerdrake, The Hinterlands" },
+  { "10806 10807 10808", "Jammal'an the Prophet, The Temple of Atal'Hakkar" },
+  { "14541 14545 14548 16701 18689 18690 22394", "Jandice Barov, Scholomance" },
+  { "12604 12605 12930", "Jed Runewatcher, Blackrock Spire" },
+  { "14147 14150 14151", "Jergosh the Invoker, Ragefire Chasm" },
+  { "286552", "Jin'Zallah the Sandbringer, Tanaris" },
+  { "19884", "Jin'do the Hexxer, Zul'Gurub" },
+  { "2280 273807 273808", "Kam Deepfury, The Stockade" },
+  { "281666", "Kargra the Blind, Riverglades" },
+  { "284253", "Kashoch the Reaver, Winterspring" },
+  { "284708", "Kaskk, Desolace" },
+  { "276738 276739 276740", "Katerina the Cleaner, Alcaz Prison" },
+  { "278445 278449 278450 278453 278474 278505 280882 280909 280917 280923 280929 280935 280942 280944 280962 280976 280987 280993 280999", "Kathris, Hyjal Summit" },
+  { "23053 23057 23059 23060 23061 23062 23063 23064 23065 23066 23067", "Kel'Thuzad, Naxxramas" },
+  { "278659 278660 278664 278934 278936 278938 278939 278942 279496", "Khalith the Dreadspinner, The Barrow Deeps" },
+  { "18520 18521 18522 18523 18524 18525 18526 18527", "King Gordok, Dire Maul" },
+  { "286613", "King Mosh, Un'Goro Crater" },
+  { "280026 280027", "King Op, The Shaper's Terrace; Snowtalon, The Shaper's Terrace (+1 more)" },
+  { "13955 13956 13957 13960 13969 13983 14024 16734", "Kirtonos the Herald, Scholomance" },
+  { "22303 22326 22331 22332 22333", "Kormok, Scholomance" },
+  { "286609", "Krellack, Silithus" },
+  { "6447 13245 273084", "Kresh, Wailing Caverns" },
+  { "279857 279863", "Kroog, Krol'dok Stronghold" },
+  { "281746", "Kurmokk, Stranglethorn Vale" },
+  { "5404 10412 12992 273088", "Lady Anacondra, Wailing Caverns" },
+  { "284231", "Lady Hederine, Winterspring" },
+  { "888 3078 11121", "Lady Sarevess, Blackfathom Deeps" },
+  { "284850", "Lady Szallah, Feralas" },
+  { "6332", "Lady Vespira, Darkshore" },
+  { "14666 14794 14960 15642 17734 17736 17737 17943", "Landslide, Maraudon" },
+  { "18301 18302 18311 18325", "Lethtendris, Dire Maul" },
+  { "1678 4810 6327", "Lo'Grosh, Alterac Mountains" },
+  { "23037 23038 23042", "Loatheb, Naxxramas" },
+  { "16722", "Lord Alexei Barov, Scholomance; Trash, Scholomance" },
+  { "282008", "Lord Captain Wyrmak, Swamp of Sorrows" },
+  { "6460 6465 10410", "Lord Cobrahn, Wailing Caverns" },
+  { "16039", "Lord Darkscythe, Eastern Plaguelands" },
+  { "1717", "Lord Gregor Lescovar, Stormwind City; Rok'Alim the Pounder, Thousand Needles (+3 more)" },
+  { "18754 18755 18756 18757", "Lord Hel'nurath, Dire Maul" },
+  { "11764 11765 11766 11767", "Lord Incendius, Blackrock Depths" },
+  { "284065", "Lord Maldazzar, Western Plaguelands" },
+  { "6472 6473 12978 273089", "Lord Pythas, Wailing Caverns" },
+  { "11631 11632 22234", "Lord Roccor, Blackrock Depths" },
+  { "5028 5029", "Lord Sakrasis, Stranglethorn Vale" },
+  { "5970 6459 6469 10411", "Lord Serpentis, Wailing Caverns" },
+  { "20685", "Lord Skwol, Silithus" },
+  { "22302 22335 22336 22337 22343", "Lord Valthalak, Blackrock Spire" },
+  { "17752 17754 17755 275864", "Lord Vyletongue, Maraudon" },
+  { "16705", "Lorekeeper Polkelt, Scholomance" },
+  { "273841 273842 273843", "Lorgus Jett, Blackfathom Deeps" },
+  { "282003", "Lost One Chieftain, Swamp of Sorrows" },
+  { "273053 273054 273055", "Lyn the Ignored, City of Dalaran" },
+  { "281657", "Mad Marrius, Riverglades" },
+  { "22947 22954", "Maexxna, Naxxramas" },
+  { "18350 18351 18371 18374 18397", "Magister Kalendris, Dire Maul" },
+  { "13376 18722 18725 18726 18727", "Magistrate Barthilas, Stratholme" },
+  { "270230 270231 271095", "Magmatus, The Hall of Thanes" },
+  { "11746 11935 22208 22395 22400", "Magmus, Blackrock Depths" },
+  { "282026", "Magronos the Unyielding, Blasted Lands" },
+  { "13035", "Mai'Zoth, Stranglethorn Vale" },
+  { "13524 13525 13526 13527 13528 16691 18734 18735 18737", "Maleki the Pallid, Stratholme" },
+  { "282029", "Malfunctioning Reaver, Burning Steppes" },
+  { "276397 276398 276399", "Malor the Zealous, Stratholme" },
+  { "273040 273041 273042", "Mana Devourer, City of Dalaran" },
+  { "285350", "Marcus Bel, The Barrens" },
+  { "14576 18692 276069 276071", "Marduk Blackpool, Scholomance" },
+  { "284285", "Master Feardred, Azshara" },
+  { "9458 9459 9461 9492", "Mekgineer Thermaplugg, Gnomeregan" },
+  { "17741 17742 17767", "Meshlok the Harvester, Maraudon" },
+  { "284262", "Mezzir the Howler, Winterspring" },
+  { "274608 274609 274610", "Min'loth the Serpent, The Drowned City" },
+  { "5443 5444", "Miner Johnson, The Deadmines" },
+  { "17050", "Mith'rethis the Enchanter, The Hinterlands" },
+  { "21473 21477", "Moam, Ruins of Ahn'Qiraj" },
+  { "282014", "Mojo the Twisted, Blasted Lands" },
+  { "3985", "Mok'rash, Stranglethorn Vale" },
+  { "282702", "Molok the Crusher, Arathi Highlands" },
+  { "284197", "Mongress, Felwood" },
+  { "280079 280080", "Moontouched Wanderer, Blackmaw Hold" },
+  { "280081 280082", "Mopes, Blackmaw Hold" },
+  { "22306 22319 22322 22325 22398", "Mor Grayhoof, Blackrock Spire" },
+  { "10769 10770 10771", "Mordresh Fire Eye, Razorfen Downs" },
+  { "1680", "Mosh'Ogg Butcher, Stranglethorn Vale" },
+  { "1677", "Mosh'Ogg Lord, Stranglethorn Vale" },
+  { "1986", "Mosh'Ogg Warmonger, Stranglethorn Vale" },
+  { "281676", "Mosh'gra, Riverglades" },
+  { "13183 13244 16715", "Mother Smolderweb, Blackrock Spire" },
+  { "5192 5196 7230 284715", "Mr. Smite, The Deadmines" },
+  { "287017 287018 287019 287020 287021 287023 287024 287026", "Multiple NPCs, Alcaz Prison" },
+  { "2034", "Multiple NPCs, Blackfathom Deeps" },
+  { "13371", "Multiple NPCs, Blackrock Spire" },
+  { "286987 286988 286989 286990 286991 286993 286994 286995 286996", "Multiple NPCs, City of Dalaran" },
+  { "287007 287008 287009 287014 287015", "Multiple NPCs, Krol'dok Stronghold" },
+  { "286978 286979 286980", "Multiple NPCs, Ruins of Lordaeron" },
+  { "20406 20407 20408", "Multiple NPCs, Silithus" },
+  { "2955", "Multiple NPCs, Stranglethorn Vale" },
+  { "271718 286997 286998 286999 287000 287001 287003 287004 287005 287006", "Multiple NPCs, The Drowned City" },
+  { "287037 287038 287039 287040 287041 287042 287043 287044 287045 287046", "Multiple NPCs, The Shaper's Terrace" },
+  { "286568", "Murderous Blisterpaw, Tanaris" },
+  { "277558", "Mushgog, Feralas" },
+  { "6461 6463 6627", "Mutanus the Devourer, Wailing Caverns" },
+  { "284383", "Nal'taszar, Stonetalon Mountains" },
+  { "280023 280024 280025", "Nanaya, The Shaper's Terrace" },
+  { "275004 275005 275006", "Nar'gurk, Krol'dok Stronghold" },
+  { "4449", "Naraxis, Duskwood" },
+  { "282778", "Narillasanz, Alterac Mountains" },
+  { "282703", "Needletooth, Arathi Highlands" },
+  { "19376 19377 19379 19382", "Nefarian, Blackwing Lair" },
+  { "14907 274643 274644 274645", "Nekrum Gutchewer, Zul'Farrak" },
+  { "13529 13530 13531 13532 13533 16675 18738 18739 18740", "Nerub'enkan, Stratholme" },
+  { "5257", "Nimar the Slayer, Arathi Highlands" },
+  { "23005 23006 23028 23031", "Noth the Plaguebringer, Naxxramas" },
+  { "17744 17745 17746", "Noxxion, Maraudon" },
+  { "266151 278394 278405 278408 278429 278441 278444 278448 278464 278473 278476 278507", "Nythus the Dreambound, Hyjal Summit" },
+  { "274425 274428 274430 274485", "Obsidian Sentinel, Uldaman" },
+  { "6318 6319 273645", "Odo the Blindwatcher, Shadowfang Keep" },
+  { "272996 272998 272999", "Oggleflint, Ragefire Chasm" },
+  { "10803 10804 10805", "Ogom the Wretched, The Temple of Atal'Hakkar" },
+  { "11665 11728 11824", "Ok'thor the Breaker, Blackrock Depths" },
+  { "9403 9404", "Olaf, Uldaman" },
+  { "284040", "Old Cliff Jumper, The Hinterlands" },
+  { "278227 278413 278416 278417 278418 278419 278420 278421 278422 278424 278425 278426 278503 278508 278510 278514", "Old Gloomlurker, Hyjal Summit" },
+  { "284843", "Old Grizzlegut, Feralas" },
+  { "281598", "Old Rusthowl, Mount Hyjal" },
+  { "6901 6902 6904", "Old Serra'kis, Blackfathom Deeps" },
+  { "17055", "Omgorn the Lost, Tanaris" },
+  { "17064 17067 17075 17078 18813 228162 228165 278548 278551 278552 278553 280877 280887 280898 280910 280918 280924 280930 280936 280937 280951 280963 280977 280986 280992 280998", "Onyxia, Onyxia's Lair" },
+  { "285088", "Oozeworm, Dustwallow Marsh" },
+  { "21610 21611 21615 23557 23558 23570", "Ouro, Ahn'Qiraj" },
+  { "275007 275008 275009 275010", "Overlord Mugg, Krol'dok Stronghold" },
+  { "6686 6687 274161", "Overlord Ramtusk, Razorfen Kraul" },
+  { "13143 13161 13162 13163 13164 16679", "Overlord Wyrmthalak, Blackrock Spire" },
+  { "276732 276733 276734", "Overseer Wrex, Alcaz Prison" },
+  { "11785 11786 11787 22245", "Panzor the Invincible, Blackrock Depths" },
+  { "22961", "Patchwerk, Naxxramas" },
+  { "18343", "Petrified Treant, Dire Maul; Ironbark Protector, Dire Maul (+1 more)" },
+  { "11744 11745 22212 276879", "Phalanx, Blackrock Depths" },
+  { "18354", "Pimgib, Dire Maul" },
+  { "10760 10766 274380", "Plaguemaw the Rotting, Razorfen Downs" },
+  { "276877", "Plugger Spazzring, Blackrock Depths" },
+  { "270228 270229 271098", "Plunder, The Hall of Thanes" },
+  { "13388 13389 13390 13391 13392 13393", "Postmaster Malown, Stratholme" },
+  { "276200 276201 276202", "Powderfuse (Friendly); Vendor: Friz Frazzlespark, Riverglades" },
+  { "276203 276204", "Powderfuse (Honored); Vendor: Friz Frazzlespark, Riverglades" },
+  { "276199", "Powderfuse (Revered); Vendor: Friz Frazzlespark, Riverglades" },
+  { "5752", "Pridewing Patriarch, Stonetalon Mountains" },
+  { "274611 274612 274615", "Primeval Elemental, The Drowned City" },
+  { "1404", "Prince Nazjak, Arathi Highlands" },
+  { "20682", "Prince Skaldrenox, Silithus" },
+  { "18373 18376 18378 18380 18382 18388 18395 18396", "Prince Tortheldrin, Dire Maul" },
+  { "21616 21618 21619 21620", "Princess Huhuran, Ahn'Qiraj" },
+  { "12553 12554 12556 12557", "Princess Moira Bronzebeard , Blackrock Depths" },
+  { "18678 18679", "Princess Tempestria, Winterspring" },
+  { "14904 14922 17707 17710 17711 17713 17714 17715 17766 17780", "Princess Theradras, Maraudon" },
+  { "18303 18304 18316 18320", "Pusillin, Dire Maul" },
+  { "284097", "Putridius, Western Plaguelands" },
+  { "7536 7538 7539 7540 7541 7543 7544 7545 7546 12584 15200 15238 16315 16335 16336 16337 16341 16342 16345 16367 16369 16370 16391 16392 16393 16394 16395 16396 16397 16398 16399 16400 16401 16402 16403 16405 16406 16409 16410 16411 16412 16413 16414 16415 16416 16417 16418 16419 16420 16421 16422 16423 16424 16425 16426 16427 16428 16429 16430 16431 16432 16433 16434 16435 16436 16437 16438 16439 16440 16441 16442 16443 16444 16445 16446 16447 16448 16449 16450 16451 16452 16453 16454 16455 16456 16457 16458 16459 16460 16461 16462 16463 16464 16465 16466 16467 16468 16469 16470 16471 16472 16473 16474 16475 16476 16477 16478 16479 16480 16481 16482 16483 16484 16486 16488 16493 16494 16495 16496 16497 16500 16501 16502 16503 16504 16509 16510 16513 16514 16515 16516 16517 16518 16519 16521 16522 16523 16524 16525 16527 16528 16529 16530 16531 16532 16533 16534 16535 16536 16537 16538 16539 16540 16541 16542 16543 16544 16545 16546 16547 16548 16549 16550 16551 16552 16553 16554 16555 16556 16557 16558 16559 16560 16561 16562 16563 16564 16565 16566 16567 16568 16569 16570 16571 16572 16573 16574 16575 16576 16577 16578 16579 16580 17562 17563 17564 17565 17566 17567 17568 17569 17570 17571 17572 17573 17574 17575 17576 17577 17578 17579 17580 17581 17582 17583 17584 17585 17586 17587 17588 17589 17590 17591 17592 17593 17594 17595 17596 17597 17598 17599 17600 17601 17602 17603 17604 17605 17606 17607 17608 17609 17614 17615 17618 17619 17620 17621 17622 17623 17624 17625 18427 18428 18429 18430 18432 18434 18435 18436 18437 18440 18441 18442 18443 18444 18445 18447 18448 18449 18452 18453 18454 18455 18456 18457 18461 18825 18826 18827 18828 18830 18831 18833 18834 18835 18836 18837 18838 18840 18843 18844 18845 18846 18847 18848 18849 18850 18851 18852 18853 18854 18855 18856 18857 18858 18859 18860 18862 18863 18864 18865 18866 18867 18868 18869 18871 18873 18874 18876 18877 22843 22852 22855 22856 22857 22858 22860 22862 22863 22864 22865 22867 22868 22870 22872 22873 22874 22875 22876 22877 22878 22879 22880 22881 22883 22884 22886 22887 23243 23244 23251 23252 23253 23254 23255 23256 23257 23258 23259 23260 23263 23264 23272 23273 23274 23275 23276 23277 23278 23279 23280 23281 23282 23283 23284 23285 23286 23287 23288 23289 23290 23291 23292 23293 23294 23295 23296 23297 23298 23299 23300 23301 23302 23303 23304 23305 23306 23307 23308 23309 23310 23311 23312 23313 23314 23315 23316 23317 23318 23319 23451 23452 23453 23454 23455 23456 23464 23465 23466 23467 23468 23469 209611 209612 209613 209614 209615 209616 209617 209618 209619 209620 209621 209622 209623 209624 209625 209626 272451 272452 272453 272454 272455 272456 272457 272458 272459 272461 272462 272463 272464 272465 272467 272468 272469 272470 272471 272472 272473 272474 272475 272476 272477 272478 272479 272480 272481 272483 272484 272485 272486 272487 272488 272489 272490 272491 272492 272494 272495 272497 272498 272499 272500 272501 272502 272503 272504 272505 272506 272507 272508 272509 272510 272511 272512 272513 272514 272515 272516 272517 272518 272519 272520 272521 272522 272523 272524 272525 272526 272527 272528 272529 272530 272531 272532 272533 272534 272535 272536 272537 272538 272539 272540 272541 272542 272543 272544 272545 272548 272549 272550 272551 272552 272553 272554 272555 272556 272557 272558 272559 272560 272561 272562 272563 272564 272565 272566 272567 272568 272569 272570 272571 272572 272573 272574 272575 272576 272577 272578 272579 272580 272581 272582 272589 272592 272593 272594 272595 272597 272598 272599 272600 272601 272602 272603 272606 272608 272609 272611 272614 272617 272619 272625 272626 272627 272630 272634 272636 272637 272641 272642 272643 272647 272648 272649 272650 272656 272657 272663 272669 272670 272671 272677 272678 272680 272681 272682 272683 272684 272685 272686 272693 272698 272699 272700 272701 272702 272703 272704 272705 272706 272707 272708 272709 272710 272711 272712 272715 272716 272717 272718 272719 272720 272721 272722 272723 272724 272725 272726 272727 272728 272729 272730 272731 272732 272733 272734 272735 272737 272738 272739 272740 272741 272742 272743 272744 272745 272746 272747 272748 272749 272750 272751 272752 272753 272754 272755 272756 272757 272758 272759 272760 272761 272762 272763 272764 272765 272766 272767 272768 272769 272770 272771 272772 272773 272774 272775 272776 272777 272778 272779 272780 272781 272782 272783 272784 272785 272786 272787 272788 272789 272790 272791 272792 272793 272794 272795 272796 272797 272800 272801 272802 272803 272804 272805 272806 272807 272808 272809 272810 272811 272812 272813 272814 272815 272816 272817 272818 272819 272820 272821 272822 272823 272824 272825 272828 272830 272834 272835 272839 272840 272841 272842 272844 272845 272846 272847 272848 272849 272850 272852 272853 272854 272855 272856 272857 272858 272859 273324 273325 273327 273328 273329 273330 273331 273332 273333 273334 273336 273337 273338 273339 273340 273341 273342 273343 273344 273345 273346 273347 273348 273349 273350 273351 273352 273353 273355 273356 273357 273358 273359 273360 273361 273362 273363 273364 273365 273366 273367 273368 273369 273370 273371 273372 273373 273374 273375 273377 273378 273379 273380 273381 273382 273383 273384 273385 273386 273387 273388 273389 273390 273391 273392 273393 273394 273395 273396 273397 273398 273399 273400 273401 273402 273403 273404 273405 273406 273407 273408 273409 273410 273411 273412 273413 273414 273415 273416 273417 273418 273419 273420 273421 273422 273423 273424 273425 273426 273427 273428 273429 273430 273431 273432 273433 273434 273435 273436 273443 273444 273445 273447 273448 273449 273450 274176 274177 274178 274179 274180 274181 274182 274183 274184 274185 274186 274187 274188 274189 274190 274192 274193 274194 274195 274196 274197 274198 274199 274200 274201 274202 274203 274204 274205 274206 274207 274208 274209 274210 274211 274212 274213 274214 274215 274217 274218 274219 274220 274221 274222 274223 274224 274225 274226 274227 274228 274229 274230 274231 274232 274233 274234 274235 274236 274237 274238 274239 274240 274241 274244 274245 274246 274247 274248 274249 274250 274251 274252 274253 274254 274255 274256 274257 274258 274259 274968 274969 275229 275238 275239 275240 275241 275242 275243 275244 275437 278157 278158 278468 278469", "PvP reward" },
+  { "17902", "PvP reward", "Quest: Earned Reverence; PvP reward" },
+  { "17901", "PvP reward", "Quest: Honored Amongst the Guard; PvP reward" },
+  { "17903", "PvP reward", "Quest: Legendary Heroes; PvP reward" },
+  { "17691", "PvP reward", "Quest: Proving Grounds; PvP reward" },
+  { "17900", "PvP reward", "Quest: Rise and Be Recognized; PvP reward" },
+  { "17904", "PvP reward", "Quest: The Eye of Command; PvP reward" },
+  { "20055 20056 20057 20058 20059 20060 20061", "PvP reward", "The League of Arathor (Exalted); Vendor: Samuel Hawke, Arathi Highlands (+1 more)" },
+  { "20041 20042 20043 20044 20045 20046 20047 20088 20089 20090 20097 20098 20099 20103 20104 20105 20106 20107 20108 20115 20116 20117 20118 20119 20120 20124 20125 20126", "PvP reward", "The League of Arathor (Honored); Vendor: Samuel Hawke, Arathi Highlands (+1 more)" },
+  { "20048 20049 20050 20051 20052 20053 20054 20091 20092 20093 20094 20095 20096 20100 20101 20102 20109 20110 20111 20112 20113 20114 20121 20122 20123 20127 20128 20129", "PvP reward", "The League of Arathor (Revered); Vendor: Samuel Hawke, Arathi Highlands (+1 more)" },
+  { "19084 19086 19091 19092 19093 19094 19097 19098", "PvP reward", "Vendor: Gaelden Hammersmith, Alterac Valley; Vendor: Thanthaldis Snowgleam, Alterac Mountains (+1 more)" },
+  { "19538 19539 19540 19541 19546 19547 19548 19549 20443 20444 22672 22748 22749 22750 22752", "PvP reward", "Vendor: Illiyana Moonblaze, Ashenvale; PvP reward" },
+  { "12905 12926 12929 16672", "Pyroguard Emberseer, Blackrock Spire" },
+  { "11747 11748 11749 11750", "Pyromancer Loregrain, Blackrock Depths" },
+  { "284859", "Qirot, Feralas" },
+  { "13252 13253", "Quartermaster Zigris, Blackrock Spire" },
+  { "6801", "Quest: ... and Bugs" },
+  { "22272 22274 22458", "Quest: A Better Ingredient" },
+  { "279825", "Quest: A Bit of Wet Work" },
+  { "20213 20215 20216 20217", "Quest: A Collection of Heads" },
+  { "15707 15708 15709", "Quest: A Final Blow" },
+  { "11858 11859", "Quest: A Grim Discovery" },
+  { "18398 18399", "Quest: A Hero's Reward" },
+  { "11856 11857", "Quest: A Hero's Welcome" },
+  { "22725", "Quest: A Humble Offering" },
+  { "11910 11911 11913 270122", "Quest: A Little Help From My Friends" },
+  { "279824", "Quest: A Little Payback" },
+  { "279826 279829", "Quest: A Little Payback", "Quest: A Bit of Wet Work" },
+  { "12050 12051", "Quest: A Little Slime Goes a Long Way" },
+  { "279893", "Quest: A Lost Memento" },
+  { "15812 15813", "Quest: A Matter of Time" },
+  { "275028", "Quest: A Miner Problem" },
+  { "275837 275838", "Quest: A Revenge Now Bitter" },
+  { "279885 279886 279887", "Quest: A Tale Spun Around the Fire" },
+  { "12066 12082 12083", "Quest: A Taste of Flame" },
+  { "276903 276904", "Quest: A Taste of Home" },
+  { "20645", "Quest: A Terrible Purpose" },
+  { "275649", "Quest: A Thorny Solution" },
+  { "267090", "Quest: A Token of Vengeance" },
+  { "4197 6725 6742 274084", "Quest: A Vengeful Fate", "Quest: The Crone of the Kraul" },
+  { "12018 12021 12041 270118", "Quest: Abandoned Hope" },
+  { "277236", "Quest: Aeonas the Vindicated" },
+  { "4980 270059 270060", "Quest: Agmond's Fate" },
+  { "4117", "Quest: Akiris by the Bundle" },
+  { "17759", "Quest: Alas, Andorhal" },
+  { "4987 270088 270089", "Quest: An Ambassador of Evil" },
+  { "2933", "Quest: An Audience with the King" },
+  { "11873 11874", "Quest: Ancient Spirit" },
+  { "263411", "Quest: Aquatic Form; Quest: Meddlesome Mages", "Quest: Aquatic Form" },
+  { "19024", "Quest: Arena Grandmaster" },
+  { "23078 23081 23082 23084", "Quest: Argent Dawn Gloves" },
+  { "20699 20700 20701 20702 20703 20704 20705 20707 20710 20711 20712 20713 20714 20715 20716 20717", "Quest: Armaments of War" },
+  { "9705 9706", "Quest: Army of the Black Dragon" },
+  { "6414", "Quest: Arugal Must Die" },
+  { "22589 22630 22631 22632", "Quest: Atiesh, Greatstaff of the Guardian" },
+  { "17044 17045", "Quest: Aurius' Reckoning" },
+  { "12185", "Quest: Avast Ye, Admiral!" },
+  { "21389", "Quest: Avenger's Breastplate" },
+  { "21387", "Quest: Avenger's Crown" },
+  { "21388", "Quest: Avenger's Greaves" },
+  { "21390", "Quest: Avenger's Legguards" },
+  { "21391", "Quest: Avenger's Pauldrons" },
+  { "274718", "Quest: Back to the Grind" },
+  { "275708 275711", "Quest: Bait the Beast" },
+  { "21408", "Quest: Band of Unending Life" },
+  { "21414", "Quest: Band of Vaulted Secrets" },
+  { "21405", "Quest: Band of Veiled Shadows" },
+  { "16886 16887 270043", "Quest: Baron Aquanis" },
+  { "281291 281292", "Quest: Baron Marinous" },
+  { "3822", "Quest: Battle of Hillsbrad" },
+  { "273800", "Quest: Belle's Ring" },
+  { "22518", "Quest: Belt of Faith" },
+  { "10709 11120", "Quest: Betrayed" },
+  { "11918 11919", "Quest: Beware of Pterrordax" },
+  { "219343", "Quest: Biding Our Time" },
+  { "17686 17687 270084 270085", "Quest: Big Game Hunter" },
+  { "15858 15859", "Quest: Bijou's Reconnaissance Report" },
+  { "22519", "Quest: Bindings of Faith" },
+  { "7001 7002 270031 270032", "Quest: Blackfathom Villainy" },
+  { "260183 260184 260185", "Quest: Blackmaw Counter-Offensive" },
+  { "260217 260218 260219", "Quest: Blackmaw Reclamation" },
+  { "21395", "Quest: Blade of Eternal Justice" },
+  { "21413", "Quest: Blade of Vaulted Secrets" },
+  { "275438 276341", "Quest: Blight No More" },
+  { "276337", "Quest: Blind Vengeance" },
+  { "279448 279473", "Quest: Blood Red Bandanas" },
+  { "19990 20006 20082", "Quest: Blood of Morphaz" },
+  { "16309", "Quest: Blood of the Black Dragon Champion", "Quest: Drakefire Amulet" },
+  { "275043 275044 275045", "Quest: Bloodmaster's Ring" },
+  { "15690", "Quest: Bone Collector" },
+  { "11862 11863 11864", "Quest: Bone-Bladed Weapons" },
+  { "22483", "Quest: Bonescythe Bracers" },
+  { "22476", "Quest: Bonescythe Breastplate" },
+  { "22481", "Quest: Bonescythe Gauntlets" },
+  { "22478", "Quest: Bonescythe Helmet" },
+  { "22477", "Quest: Bonescythe Legplates" },
+  { "22479", "Quest: Bonescythe Pauldrons" },
+  { "22480", "Quest: Bonescythe Sabatons" },
+  { "22482", "Quest: Bonescythe Waistguard" },
+  { "20723", "Quest: Brann Bronzebeard's Lost Letter" },
+  { "12757", "Quest: Breastplate of Bloodthirst" },
+  { "12895", "Quest: Breastplate of the Chromatic Flight" },
+  { "275046 275049 275050 275051", "Quest: Bring Me His Head" },
+  { "10823 10824 270081", "Quest: Bring the End", "Quest: Bring the Light" },
+  { "11193 11194 11195 11196", "Quest: Broken Alliances", "Quest: Tremors of the Earth" },
+  { "219345", "Quest: Brought to Heel" },
+  { "7133", "Quest: Brutal Hauberk" },
+  { "263412", "Quest: Call of Fire; Quest: Meddlesome Mages", "Quest: Call of Fire" },
+  { "9520 9521 270069", "Quest: Call to Arms" },
+  { "11870 11871 11872", "Quest: Calm Before the Storm" },
+  { "12752", "Quest: Cap of the Scarlet Savant" },
+  { "21397", "Quest: Cape of Eternal Justice" },
+  { "274265 274270 274271", "Quest: Celastrus the Bitter" },
+  { "7515 9517", "Quest: Celestial Power" },
+  { "10703 10704", "Quest: Challenge Overlord Mok'Morokk" },
+  { "21180 21188 21190", "Quest: Champion's Battlegear" },
+  { "22514", "Quest: Circlet of Faith" },
+  { "260213 260214 260215", "Quest: Claws That Rend, Tusks that Gore" },
+  { "21409", "Quest: Cloak of Unending Life" },
+  { "21406", "Quest: Cloak of Veiled Shadows" },
+  { "21400", "Quest: Cloak of the Gathering Storm" },
+  { "21403", "Quest: Cloak of the Unseen Path" },
+  { "4127 270070 270071", "Quest: Colonel Kurzen" },
+  { "7747 7749 17508", "Quest: Compendium of the Fallen" },
+  { "20218 20219", "Quest: Confront Yeh'kinya" },
+  { "21331", "Quest: Conqueror's Breastplate" },
+  { "21329", "Quest: Conqueror's Crown" },
+  { "21333", "Quest: Conqueror's Greaves" },
+  { "21332", "Quest: Conqueror's Legguards" },
+  { "21330", "Quest: Conqueror's Spaulders" },
+  { "275715 275721 275729", "Quest: Contents Under Pressure" },
+  { "271810 271811 271812", "Quest: Corpsefeeder's Carapace" },
+  { "17705 17743 17753", "Quest: Corruption of Earth and Seed" },
+  { "4129 270090 270091", "Quest: Cracking Maury's Foot" },
+  { "3763 5249 270072", "Quest: Crushridge Warmongers" },
+  { "22440", "Quest: Cryptstalker Boots" },
+  { "22442", "Quest: Cryptstalker Girdle" },
+  { "22441", "Quest: Cryptstalker Handguards" },
+  { "22438", "Quest: Cryptstalker Headpiece" },
+  { "22437", "Quest: Cryptstalker Legguards" },
+  { "22439", "Quest: Cryptstalker Spaulders" },
+  { "22436", "Quest: Cryptstalker Tunic" },
+  { "22443", "Quest: Cryptstalker Wristguards" },
+  { "279904 279906", "Quest: Crystalline Elements" },
+  { "9359", "Quest: Cuergo's Gold; Captain's Chest, Tanaris" },
+  { "279850", "Quest: Curios of Curiosity" },
+  { "19126", "Quest: Curse These Fat Fingers" },
+  { "20369 20503 20556", "Quest: Da Voodoo" },
+  { "21404", "Quest: Dagger of Veiled Shadows" },
+  { "9665 9666 270104 270105", "Quest: Dark Heart" },
+  { "19118 270106 270107 270108", "Quest: Dark Vessels" },
+  { "19288", "Quest: Darkmoon Beast Deck" },
+  { "19290", "Quest: Darkmoon Portals Deck" },
+  { "19287", "Quest: Darkmoon Warlords Deck" },
+  { "15853 15854", "Quest: Dawn's Gambit" },
+  { "260210 260211 260212", "Quest: Deadliest Catch" },
+  { "21316 21317", "Quest: Deadwood of the North" },
+  { "4549 4550", "Quest: Death From Below" },
+  { "275011", "Quest: Death to the Executioner" },
+  { "21359", "Quest: Deathdealer's Boots" },
+  { "21360", "Quest: Deathdealer's Helm" },
+  { "21362", "Quest: Deathdealer's Leggings" },
+  { "21361", "Quest: Deathdealer's Spaulders" },
+  { "21364", "Quest: Deathdealer's Vest" },
+  { "4511", "Quest: Deep Sea Salvage" },
+  { "275291 275293 275296", "Quest: Deeproar Down" },
+  { "9636 9637", "Quest: Deliver to MacKinley" },
+  { "9663 9664", "Quest: Delivering the Relic" },
+  { "20035 20036 20037", "Quest: Destroy Morphaz" },
+  { "279901 279931", "Quest: Digestible Research" },
+  { "12112 12113 12114 12115", "Quest: Disharmony of Fire", "Quest: Incendius!" },
+  { "9533 9534 270099", "Quest: Divino-matic Rod" },
+  { "10705 10706", "Quest: Doling Justice" },
+  { "21337", "Quest: Doomcaller's Circlet" },
+  { "21338", "Quest: Doomcaller's Footwraps" },
+  { "21335", "Quest: Doomcaller's Mantle" },
+  { "21334", "Quest: Doomcaller's Robes" },
+  { "21336", "Quest: Doomcaller's Trousers" },
+  { "21394", "Quest: Drape of Unyielding Strength" },
+  { "21415", "Quest: Drape of Vaulted Secrets" },
+  { "275630", "Quest: Drawing Down the Malevolent" },
+  { "22423", "Quest: Dreadnaught Bracers" },
+  { "22416", "Quest: Dreadnaught Breastplate" },
+  { "22421", "Quest: Dreadnaught Gauntlets" },
+  { "22418", "Quest: Dreadnaught Helmet" },
+  { "22417", "Quest: Dreadnaught Legplates" },
+  { "22419", "Quest: Dreadnaught Pauldrons" },
+  { "22420", "Quest: Dreadnaught Sabatons" },
+  { "22422", "Quest: Dreadnaught Waistguard" },
+  { "22492", "Quest: Dreamwalker Boots" },
+  { "22494", "Quest: Dreamwalker Girdle" },
+  { "22493", "Quest: Dreamwalker Handguards" },
+  { "22490", "Quest: Dreamwalker Headpiece" },
+  { "22489", "Quest: Dreamwalker Legguards" },
+  { "22491", "Quest: Dreamwalker Spaulders" },
+  { "22488", "Quest: Dreamwalker Tunic" },
+  { "22495", "Quest: Dreamwalker Wristguards" },
+  { "275036", "Quest: Drop the Hammer" },
+  { "4509", "Quest: Drowned Sorrows" },
+  { "275698 275700 275701", "Quest: Drum Up Trouble" },
+  { "275021 275023 275025", "Quest: Dunston Checks Out" },
+  { "16994 16995", "Quest: Duskwing, Oh How I Hate Thee..." },
+  { "17907", "Quest: Earned Reverence; PvP reward", "PvP reward" },
+  { "271719", "Quest: Earthen Echo" },
+  { "271766 271767", "Quest: Earthen Echo", "Quest: Prehistoric Prism" },
+  { "22468", "Quest: Earthshatter Boots" },
+  { "22470", "Quest: Earthshatter Girdle" },
+  { "22469", "Quest: Earthshatter Handguards" },
+  { "22466", "Quest: Earthshatter Headpiece" },
+  { "22465", "Quest: Earthshatter Legguards" },
+  { "22467", "Quest: Earthshatter Spaulders" },
+  { "22464", "Quest: Earthshatter Tunic" },
+  { "22471", "Quest: Earthshatter Wristguards" },
+  { "10696 10697 10698", "Quest: Enchanted Azsharite Fel Weaponry" },
+  { "19610 19611 19612", "Quest: Enchanted South Seas Kelp" },
+  { "21344", "Quest: Enigma Boots" },
+  { "21347", "Quest: Enigma Circlet" },
+  { "21346", "Quest: Enigma Leggings" },
+  { "21343", "Quest: Enigma Robes" },
+  { "21345", "Quest: Enigma Shoulderpads" },
+  { "22656 22657 22659 22667 22668 22678", "Quest: Epic Armaments of Battle - Friend of the Dawn; Quest: Epic Armaments of Battle - Honored Amongst the Dawn (+2 more)" },
+  { "279902 279932", "Quest: Essence of Seeping Slimes" },
+  { "275827", "Quest: Ewe Wandered Off" },
+  { "4109", "Quest: Excelsior" },
+  { "8708", "Quest: Expert Blacksmith!" },
+  { "279480 279852 279853", "Quest: Eye of Mugg" },
+  { "4130 270109 270110", "Quest: Facing Negolash" },
+  { "22149 22150", "Quest: Falrin's Vendetta" },
+  { "275040 275041", "Quest: Farholde Scouting Report" },
+  { "275439 275441", "Quest: Feathers in Flight" },
+  { "19125", "Quest: Fiery Menace!" },
+  { "275347", "Quest: Final Death" },
+  { "279880 279881", "Quest: Findings for the Explorer's League" },
+  { "275742 287077", "Quest: Flags of Our Forebears" },
+  { "21349", "Quest: Footwraps of the Oracle" },
+  { "18403 18404 18406", "Quest: For All To See", "Quest: Celebrating Good Times" },
+  { "13966", "Quest: For The Horde!", "Quest: General Drakkisath's Demise" },
+  { "4984", "Quest: Forbidden Knowledge" },
+  { "20504 20505", "Quest: Forging the Mightstone" },
+  { "272184 272185", "Quest: Forlorn Necklace" },
+  { "4543 4545 270073", "Quest: Foul Magics" },
+  { "9682", "Quest: Fresh Meat" },
+  { "22502", "Quest: Frostfire Belt" },
+  { "22503", "Quest: Frostfire Bindings" },
+  { "22498", "Quest: Frostfire Circlet" },
+  { "22501", "Quest: Frostfire Gloves" },
+  { "22497", "Quest: Frostfire Leggings" },
+  { "22496", "Quest: Frostfire Robe" },
+  { "22500", "Quest: Frostfire Sandals" },
+  { "22499", "Quest: Frostfire Shoulderpads" },
+  { "19039", "Quest: Fuel for the Zapping" },
+  { "6972", "Quest: Furen's Armor" },
+  { "11875", "Quest: Further Corruption" },
+  { "10826 10827", "Quest: Gahz'ridian" },
+  { "11122", "Quest: Gahz'rilla" },
+  { "18465", "Quest: Garona: A Study on Stealth and Treachery" },
+  { "21410", "Quest: Gavel of Infinite Wisdom" },
+  { "21355", "Quest: Genesis Boots" },
+  { "21353", "Quest: Genesis Helm" },
+  { "21354", "Quest: Genesis Shoulderpads" },
+  { "21356", "Quest: Genesis Trousers" },
+  { "21357", "Quest: Genesis Vest" },
+  { "290333", "Quest: Gettin' Buzzed" },
+  { "281319 281320 281321", "Quest: Gleaning Our Future" },
+  { "22517", "Quest: Gloves of Faith" },
+  { "15804", "Quest: Glyphed Oaken Branch" },
+  { "9538", "Quest: Gnome Improvement" },
+  { "9658 9660 287073", "Quest: Gordunni Cobalt" },
+  { "277202 277254 277258 277260 281634 281635 281636 281637", "Quest: Greater Friend of the Library" },
+  { "15796 15797", "Quest: Guarding Secrets" },
+  { "281279 281280 281281", "Quest: Halt the Hail" },
+  { "15814 15815", "Quest: Hameya's Plea" },
+  { "21398", "Quest: Hammer of the Gathering Storm" },
+  { "281586 281587 281588", "Quest: Head Scratcher" },
+  { "279839 279840 279841 279842 279843 279844", "Quest: Heart of Disruption" },
+  { "20648", "Quest: Hero of the Frostwolf", "Quest: Hero of the Stormpike" },
+  { "10659", "Quest: Heroes of Old" },
+  { "15424 15443 15444 15445", "Quest: Hidden Enemies" },
+  { "15856 15857", "Quest: Hidden Treasures" },
+  { "15784 15786 15787", "Quest: High Chief Winterfall" },
+  { "18469", "Quest: Holy Bologna: What the Light Won't Tell You" },
+  { "17906", "Quest: Honored Amongst the Clan; PvP reward", "PvP reward" },
+  { "13216 13217", "Quest: Houses of the Holy" },
+  { "9703 9704", "Quest: Identifying the Brood" },
+  { "21242 21244 21269 21272", "Quest: Imperial Qiraji Armaments" },
+  { "21268 21273 21275", "Quest: Imperial Qiraji Regalia" },
+  { "19041 19042", "Quest: Improved Quality" },
+  { "15413 15418 15421 16058", "Quest: In Dreams" },
+  { "6829 6830 6831 11262", "Quest: In the Name of the Light" },
+  { "19141", "Quest: Incendosaurs? Whateverosaur is More Like It" },
+  { "20724", "Quest: Into The Maw of Madness" },
+  { "6802 6803 10711", "Quest: Into The Scarlet Monastery" },
+  { "11902 11904 11905", "Quest: It's Dangerous to Go Alone" },
+  { "12061 12062 12065", "Quest: Jail Break!" },
+  { "11123 11124 270115", "Quest: Jammal'an the Prophet" },
+  { "270225", "Quest: Job Opening: Guard Captain of Revantusk Village" },
+  { "274952 274955", "Quest: Jom-jom's Escape" },
+  { "20086", "Quest: Junkboxes Needed" },
+  { "4114", "Quest: Keep An Eye Out" },
+  { "19602 19603 19604", "Quest: Kezan's Taint" },
+  { "19605", "Quest: Kezan's Unstoppable Taint" },
+  { "6773 6774 6788 6789", "Quest: Khan Hratha" },
+  { "271800 271801 271802 271803 271804 271805", "Quest: Khan Jehn" },
+  { "13544 15805 15806", "Quest: Kirtonos the Herald" },
+  { "276338", "Quest: Kits and Cats" },
+  { "21416", "Quest: Kris of Unspoken Names" },
+  { "11869", "Quest: Krom'Grul" },
+  { "18762", "Quest: Kroshius' Infernal Core" },
+  { "287074", "Quest: Lard Lost His Lunch" },
+  { "6504 6505 270018", "Quest: Leaders of the Fang" },
+  { "274719 274720", "Quest: Leather for Inclement Weather" },
+  { "11860 11861", "Quest: Ledger from Tanaris" },
+  { "17908", "Quest: Legendary Heroes; PvP reward", "PvP reward" },
+  { "12756", "Quest: Leggings of Arcana" },
+  { "22513", "Quest: Leggings of Faith" },
+  { "12903 12945", "Quest: Legplates of the Chromatic Defier" },
+  { "18491 270124", "Quest: Lethtendris's Web" },
+  { "260172 260178 260179", "Quest: Ley of the Land" },
+  { "13474 13475", "Quest: Locked Away" },
+  { "18951", "Quest: Look at the Size of It!" },
+  { "11964 12000 270123", "Quest: Lost Thunderbrew Recipe", "Quest: Hurley Blackbreath" },
+  { "277216 277220 277221", "Quest: Lost for Words" },
+  { "21407", "Quest: Mace of Unending Life" },
+  { "19621", "Quest: Maelstrom's Wrath" },
+  { "7513 7514 11263", "Quest: Mage's Wand" },
+  { "4125 270096 270097", "Quest: Mai'Zoth" },
+  { "21350", "Quest: Mantle of the Oracle" },
+  { "279908 279912", "Quest: Mapping the Way Forward" },
+  { "19970 19979", "Quest: Master Angler" },
+  { "259892 260166 260167", "Quest: Master Feardred" },
+  { "277559", "Quest: Maul or Nothing!" },
+  { "10747 10748", "Quest: Mazen's Behest" },
+  { "15702 15703", "Quest: Melding of Influences" },
+  { "281259 281260", "Quest: Memories of Rockard" },
+  { "4118 270226", "Quest: Message in a Bottle" },
+  { "281261 281262", "Quest: Microcrystal Contamination" },
+  { "277844", "Quest: Mirage Mirror" },
+  { "281275 281276 281277 281278", "Quest: Mirrorscale" },
+  { "15799 15800 15801", "Quest: Mission Accomplished!" },
+  { "4112", "Quest: Mok'thardin's Enchantment" },
+  { "15873", "Quest: Mother's Milk" },
+  { "4983", "Quest: Murdaloc" },
+  { "260180 260181 260182", "Quest: Murloc Thieves" },
+  { "7746", "Quest: Mythology of the Titans" },
+  { "7888", "Quest: Necklace Recovery, Take 3" },
+  { "21529 21530", "Quest: Nefarius's Corruption" },
+  { "277208 277223 277235", "Quest: No Honor Among Thieves" },
+  { "9588", "Quest: Nogg's Ring Redo" },
+  { "287076", "Quest: Noggle's Lost Satchel" },
+  { "6832 11265", "Quest: Nothing But The Truth" },
+  { "11867 11868", "Quest: Ogre Head On A Stick = Party" },
+  { "267369", "Quest: Old Fire-Eye" },
+  { "279894 279895 279896", "Quest: Old Ironforge Incursion" },
+  { "269741", "Quest: Open Season" },
+  { "12059 270126", "Quest: Operation: Death to Angerforge" },
+  { "20642 20643", "Quest: Oran's Gratitude" },
+  { "281287", "Quest: Orgrimmar's Windshapers" },
+  { "281288", "Quest: Orgrimmar's Windshapers", "Quest: Stormwind's High Order" },
+  { "10702 270086 270087", "Quest: Overlord Mok'Morokk's Concern" },
+  { "279903 279905", "Quest: Panic at the Digsite" },
+  { "4108", "Quest: Panther Mastery" },
+  { "19829", "Quest: Paragons of Power: The Augur's Belt" },
+  { "19830", "Quest: Paragons of Power: The Augur's Bracers" },
+  { "19828", "Quest: Paragons of Power: The Augur's Hauberk" },
+  { "19842", "Quest: Paragons of Power: The Confessor's Bindings" },
+  { "19841", "Quest: Paragons of Power: The Confessor's Mantle" },
+  { "19843", "Quest: Paragons of Power: The Confessor's Wraps" },
+  { "19849", "Quest: Paragons of Power: The Demoniac's Mantle" },
+  { "20033", "Quest: Paragons of Power: The Demoniac's Robes" },
+  { "19848", "Quest: Paragons of Power: The Demoniac's Wraps" },
+  { "19827", "Quest: Paragons of Power: The Freethinker's Armguards" },
+  { "19826", "Quest: Paragons of Power: The Freethinker's Belt" },
+  { "19825", "Quest: Paragons of Power: The Freethinker's Breastplate" },
+  { "19839", "Quest: Paragons of Power: The Haruspex's Belt" },
+  { "19840", "Quest: Paragons of Power: The Haruspex's Bracers" },
+  { "19838", "Quest: Paragons of Power: The Haruspex's Tunic" },
+  { "19845", "Quest: Paragons of Power: The Illusionist's Mantle" },
+  { "20034", "Quest: Paragons of Power: The Illusionist's Robes" },
+  { "19846", "Quest: Paragons of Power: The Illusionist's Wraps" },
+  { "19836", "Quest: Paragons of Power: The Madcap's Bracers" },
+  { "19835", "Quest: Paragons of Power: The Madcap's Mantle" },
+  { "19834", "Quest: Paragons of Power: The Madcap's Tunic" },
+  { "19832", "Quest: Paragons of Power: The Predator's Belt" },
+  { "19833", "Quest: Paragons of Power: The Predator's Bracers" },
+  { "19831", "Quest: Paragons of Power: The Predator's Mantle" },
+  { "19824", "Quest: Paragons of Power: The Vindicator's Armguards" },
+  { "19823", "Quest: Paragons of Power: The Vindicator's Belt" },
+  { "19822", "Quest: Paragons of Power: The Vindicator's Breastplate" },
+  { "277256", "Quest: Partial Mystical Notes" },
+  { "276898 276899", "Quest: Past Due" },
+  { "15704", "Quest: Past Endeavors" },
+  { "22510", "Quest: Plagueheart Belt" },
+  { "22511", "Quest: Plagueheart Bindings" },
+  { "22506", "Quest: Plagueheart Circlet" },
+  { "22509", "Quest: Plagueheart Gloves" },
+  { "22505", "Quest: Plagueheart Leggings" },
+  { "22504", "Quest: Plagueheart Robe" },
+  { "22508", "Quest: Plagueheart Sandals" },
+  { "22507", "Quest: Plagueheart Shoulderpads" },
+  { "260168 260169 260171", "Quest: Potential Panacea" },
+  { "10745 10746", "Quest: Prayer to Elune" },
+  { "271716", "Quest: Prehistoric Prism" },
+  { "276339", "Quest: Prey and Predator" },
+  { "19613", "Quest: Pristine Enchanted South Seas Kelp" },
+  { "17690", "Quest: Proving Grounds; PvP reward", "PvP reward" },
+  { "18410 18411 270127", "Quest: Pusillin and the Elder Azj'Tordin" },
+  { "22707", "Quest: Ramaladni's Icy Grasp" },
+  { "17001 18022", "Quest: Ramstein" },
+  { "4119", "Quest: Raptor Mastery" },
+  { "19969", "Quest: Rare Fish - Brownell's Blue Striped Racer" },
+  { "19972", "Quest: Rare Fish - Keefer's Angelfish" },
+  { "6793 6794", "Quest: Reagents for Reclaimers Inc." },
+  { "22430", "Quest: Redemption Boots" },
+  { "22431", "Quest: Redemption Girdle" },
+  { "22426", "Quest: Redemption Handguards" },
+  { "22428", "Quest: Redemption Headpiece" },
+  { "22427", "Quest: Redemption Legguards" },
+  { "22429", "Quest: Redemption Spaulders" },
+  { "22425", "Quest: Redemption Tunic" },
+  { "22424", "Quest: Redemption Wristguards" },
+  { "9645 9646 270101", "Quest: Rescue OOX-09/HL!" },
+  { "9643 9644 270102 270103", "Quest: Rescue OOX-17/TN!" },
+  { "9647 9648", "Quest: Rescue OOX-22/FE!" },
+  { "7673", "Quest: Restoring the Necklace" },
+  { "9634 9635 11502", "Quest: Return to Apothecary Zinge" },
+  { "4124", "Quest: Return to Corporal Kaleb" },
+  { "277205", "Quest: Return to Delgren" },
+  { "275738", "Quest: Return to Jereman" },
+  { "19114 19115 270111", "Quest: Return to Primal Torntusk" },
+  { "15862 15863", "Quest: Return to Tinkee" },
+  { "10707 10708", "Quest: Return to Tymor" },
+  { "287075", "Quest: Revenge Exacted" },
+  { "11865 11963 12049", "Quest: Ribbly Screwspigot" },
+  { "9623 9624 9625", "Quest: Rig Wars", "Quest: The Grand Betrayal" },
+  { "21396", "Quest: Ring of Eternal Justice" },
+  { "21411", "Quest: Ring of Infinite Wisdom" },
+  { "21417", "Quest: Ring of Unspoken Names" },
+  { "21399", "Quest: Ring of the Gathering Storm" },
+  { "17905", "Quest: Rise and Be Recognized; PvP reward", "PvP reward" },
+  { "10739 10740 10741", "Quest: Rise, Obsidion!" },
+  { "19019", "Quest: Rise, Thunderfury!" },
+  { "274035", "Quest: Rites of Respect" },
+  { "22512", "Quest: Robe of Faith" },
+  { "11908 11909", "Quest: Roll the Bones" },
+  { "272186 272187", "Quest: Rot and Regret" },
+  { "15822 15823", "Quest: Runecloth" },
+  { "19123 19124", "Quest: STOLEN: Smithing Tuyere and Lookout's Spyglass" },
+  { "6726 6727", "Quest: Safety First" },
+  { "22516", "Quest: Sandals of Faith" },
+  { "9651 9652 270112 270276", "Quest: Saving Sharpbeak" },
+  { "274919 274920", "Quest: Saving Sunnyglade" },
+  { "4134", "Quest: Saving Yenniku" },
+  { "6723", "Quest: Saving Yenniku", "Quest: The Lost Tablets of Will" },
+  { "4652 4653", "Quest: Scrounging" },
+  { "21401", "Quest: Scythe of the Unseen Path" },
+  { "12344", "Quest: Seal of Ascension" },
+  { "19116 19117", "Quest: Separation Anxiety" },
+  { "18585 18586", "Quest: Service to the Horde" },
+  { "10742 10743 10744 270114", "Quest: Set Them Ablaze!" },
+  { "10461", "Quest: Shadoweaver" },
+  { "17772 17773", "Quest: Shadowshard Fragments" },
+  { "279882 279930", "Quest: Shady Saltseers" },
+  { "18535 18536", "Quest: Shards of the Felvine" },
+  { "11915 11916 11917", "Quest: Shizzle's Flyer" },
+  { "22515", "Quest: Shoulderpads of Faith" },
+  { "21412", "Quest: Shroud of Infinite Wisdom" },
+  { "21418", "Quest: Shroud of Unspoken Names" },
+  { "15782 15783", "Quest: Shy-Rotam" },
+  { "21392", "Quest: Sickle of Unyielding Strength" },
+  { "21393", "Quest: Signet of Unyielding Strength" },
+  { "21402", "Quest: Signet of the Unseen Path" },
+  { "19022", "Quest: Snapjaws, Mon!" },
+  { "274938 274939 274940 274941 274942 274943 274944 274946", "Quest: Snargl's Snout" },
+  { "274383 274384 274386", "Quest: Soldier's Solace" },
+  { "4746 270074 270075", "Quest: Solution to Doom" },
+  { "20640 20641", "Quest: Southsea Shakedown" },
+  { "4136 4137", "Quest: Split Bone Necklace" },
+  { "21184 21185 21186 21189", "Quest: Stalwart's Battlegear" },
+  { "4979", "Quest: Stone Is Better than Cloth" },
+  { "281312 281313 281314", "Quest: Stopping the Cycle" },
+  { "21372", "Quest: Stormcaller's Diadem" },
+  { "21373", "Quest: Stormcaller's Footguards" },
+  { "21374", "Quest: Stormcaller's Hauberk" },
+  { "21375", "Quest: Stormcaller's Leggings" },
+  { "21376", "Quest: Stormcaller's Pauldrons" },
+  { "281286", "Quest: Stormwind's High Order" },
+  { "277206", "Quest: Strahnbrad Mystery" },
+  { "15789", "Quest: Strange Sources" },
+  { "4113", "Quest: Stranglethorn Fever" },
+  { "19574 19575 19576", "Quest: Strength of Mount Mugamba" },
+  { "21366", "Quest: Striker's Diadem" },
+  { "21365", "Quest: Striker's Footguards" },
+  { "21370", "Quest: Striker's Hauberk" },
+  { "21368", "Quest: Striker's Leggings" },
+  { "21367", "Quest: Striker's Pauldrons" },
+  { "275666 275668", "Quest: Summit Sentries" },
+  { "4743", "Quest: Summoning the Princess" },
+  { "4547 4548", "Quest: Sunken Treasure" },
+  { "22680 22681 22688 22689 22690", "Quest: Superior Armaments of Battle - Friend of the Dawn; Quest: Superior Armaments of Battle - Honored Amongst the Dawn (+2 more)" },
+  { "18602", "Quest: Suppression" },
+  { "744", "Quest: Sweet Amber" },
+  { "281308", "Quest: Sword in the Slime" },
+  { "3764 3765", "Quest: Taretha's Gift" },
+  { "275831", "Quest: Tarnished Treasures" },
+  { "213105", "Quest: Taste Testing" },
+  { "275836", "Quest: Taste of Ash" },
+  { "272179 272180 272181", "Quest: Tempered Expectations" },
+  { "277207 277209", "Quest: Terror of the Desert Skies" },
+  { "13209 19812", "Quest: The Active Agent" },
+  { "19594", "Quest: The All-Seeing Eye of Zuldazar" },
+  { "18468", "Quest: The Arcanist's Cookbook" },
+  { "13243 13246 13249", "Quest: The Argent Hold" },
+  { "19982 19984 20255", "Quest: The Azure Key" },
+  { "11876 11882", "Quest: The Bait for Lar'korwi" },
+  { "18608 18609", "Quest: The Balance of Light and Shadow" },
+  { "9661 9662", "Quest: The Battle Plans" },
+  { "4138 270092 270093", "Quest: The Bloodsail Buccaneers" },
+  { "10700 10701 270094", "Quest: The Brood of Onyxia" },
+  { "11469 270100", "Quest: The Captain's Chest" },
+  { "15106 15108", "Quest: The Completed Orb of Dar'Orahil" },
+  { "15105 15107", "Quest: The Completed Orb of Noh'Orahil" },
+  { "6900", "Quest: The Completed Robe" },
+  { "17002 17003 17004", "Quest: The Corpulent One" },
+  { "6746 6747", "Quest: The Corrupter" },
+  { "4430", "Quest: The Crown of Will" },
+  { "15791 15792 15795", "Quest: The Crystal of Zin-Malor" },
+  { "4120 270076 270077", "Quest: The Curse of the Tides" },
+  { "18807 20134", "Quest: The Darkreaver Menace" },
+  { "15860 15861", "Quest: The Darkstone Tablet", "Quest: Delivery to Ridgewell" },
+  { "2041 2042 6087", "Quest: The Defias Brotherhood" },
+  { "16738 16739", "Quest: The Dunemaul Compound" },
+  { "276754", "Quest: The Dying Ancients" },
+  { "18470", "Quest: The Emerald Dream..." },
+  { "10455", "Quest: The Essence of Eranikus" },
+  { "275832 275833", "Quest: The Experimental Method" },
+  { "277246", "Quest: The Eye of Bhossca" },
+  { "17909", "Quest: The Eye of Command; PvP reward", "PvP reward" },
+  { "19591 19592 19593", "Quest: The Eye of Zuldazar" },
+  { "23206 23207", "Quest: The Fall of Kel'Thuzad" },
+  { "21504 21505 21506 21507", "Quest: The Fall of Ossirian" },
+  { "19119", "Quest: The Final Message to the Wildhammer" },
+  { "18348", "Quest: The Forging of Quel'Serrar" },
+  { "1264 3562 270036", "Quest: The Fury Runs Deep" },
+  { "10749 10750 10751 270117", "Quest: The God Hakkar" },
+  { "13171", "Quest: The Great Ezra Grimm" },
+  { "18473", "Quest: The Greatest Race of Hunters" },
+  { "19991 19992 20083", "Quest: The Green Drake" },
+  { "17688", "Quest: The Green Hills of Stranglethorn" },
+  { "260208 260209", "Quest: The Head of the Serpent" },
+  { "19948 19949 19950", "Quest: The Heart of Hakkar" },
+  { "19579 19585 19586", "Quest: The Heathen's Brand" },
+  { "19588", "Quest: The Hero's Brand" },
+  { "9626 9627 270078", "Quest: The Hidden Chamber" },
+  { "277210", "Quest: The Horn of Xelthos" },
+  { "19601", "Quest: The Jewel of Kajaro" },
+  { "6791 6792", "Quest: The Karnitol Shipwreck" },
+  { "14022 14023", "Quest: The Last Barov" },
+  { "12038 270119", "Quest: The Last Element" },
+  { "19106", "Quest: The Legend of Korrak; Quest: Hero of the Frostwolf", "Quest: Korrak the Bloodrager; Quest: Hero of the Stormpike" },
+  { "13982 13984 13986 14002", "Quest: The Lich, Ras Frostwhisper" },
+  { "18472", "Quest: The Light and How To Swing It" },
+  { "19366 19383 19384", "Quest: The Lord of Blackrock" },
+  { "270095", "Quest: The Lost Tablets of Will" },
+  { "11866 11962 270120 270121", "Quest: The Love Potion" },
+  { "19618 19619 19620", "Quest: The Maelstrom's Tendril" },
+  { "9630 9631 9632 9633", "Quest: The Mark of Quality" },
+  { "11906 11907", "Quest: The Mighty U'cha" },
+  { "274948", "Quest: The Monster Surfaces" },
+  { "9654 9655", "Quest: The Morrow Stone" },
+  { "11888 11889", "Quest: The Mystery of Morrowgrain" },
+  { "21531 21532", "Quest: The Nightmare Manifests" },
+  { "277979 277980 277981", "Quest: The Offense of Grom'gol", "Quest: Noise Complaints" },
+  { "279888 279889", "Quest: The Only Good Brinescale..." },
+  { "21517", "Quest: The Only Prescription" },
+  { "22699 22700 22701 22702", "Quest: The Only Song I Know..." },
+  { "6898 15109", "Quest: The Orb of Soran'ruk" },
+  { "15824 15825 15827", "Quest: The Pack Mistress", "Quest: Put Her Down" },
+  { "17774", "Quest: The Pariah's Instructions" },
+  { "19598 19599 19600", "Quest: The Pebble of Kajaro" },
+  { "22347 22348 22377 22378 22379 22380", "Quest: The Perfect Poison" },
+  { "12544", "Quest: The Princess Saved?" },
+  { "12548", "Quest: The Princess's Surprise" },
+  { "19577", "Quest: The Rage of Mugamba" },
+  { "4976 4977 270079", "Quest: The Real Threat" },
+  { "286408", "Quest: The Reliquary of Tyr" },
+  { "15705 15706", "Quest: The Remains of Trey Lightforge" },
+  { "12108 12109 12110 12111", "Quest: The Rise of the Machines" },
+  { "279883 279884", "Quest: The Saltseer Captain" },
+  { "21709 21710 21712", "Quest: The Savior of Kalimdor" },
+  { "16996 16997 16998", "Quest: The Scarlet Oracle, Demetria", "Quest: Order Must Be Restored" },
+  { "12102", "Quest: The Smoldering Ruins of Thaurissan" },
+  { "280604 280605 280607 280696", "Quest: The Tempest's Weapons" },
+  { "1490", "Quest: The Temple of Atal'Hakkar", "Quest: Into The Temple of Atal'Hakkar" },
+  { "6953", "Quest: The Test of Righteousness" },
+  { "18420 18424", "Quest: The Treasure of the Shen'dralar" },
+  { "279891 279892", "Quest: The Twin Bears" },
+  { "10462", "Quest: The Undermarket" },
+  { "19609", "Quest: The Unmarred Vision of Voodress" },
+  { "279878 279879", "Quest: The Web of Magic" },
+  { "21526 21527", "Quest: The Wrath of Neptulon" },
+  { "251533 251534", "Quest: The Wrath of Rath'mael" },
+  { "276900 276901 276902", "Quest: Thicker Than Water" },
+  { "2820", "Quest: This Is Going to Be Hard" },
+  { "279474 279831 279833", "Quest: Thrall Needs to Know", "Quest: Shaw Needs To Know" },
+  { "274721", "Quest: Threading a Solution" },
+  { "9678 9679 9680", "Quest: Threat From the Sea" },
+  { "9527 9531 270098", "Quest: Tiara of the Deep" },
+  { "21348", "Quest: Tiara of the Oracle" },
+  { "21311 21312", "Quest: Timbermaw Ally" },
+  { "279854 279855 279859 279860", "Quest: Tome of Twilight" },
+  { "281538 281539", "Quest: Too Bad to Bear" },
+  { "9638 9642", "Quest: Tooga's Quest" },
+  { "260308", "Quest: Top of the Post" },
+  { "277211", "Quest: Torn Mystical Scroll" },
+  { "21520 21521 21522 21523", "Quest: Treasure of the Timeless One" },
+  { "4507 4508 270082 270083", "Quest: Trol'kalar" },
+  { "20530 20534 20536", "Quest: Trolls of a Feather" },
+  { "21352", "Quest: Trousers of the Oracle" },
+  { "17775 17776 17777 17779", "Quest: Twisted Evils" },
+  { "275645 275647 275648", "Quest: Twisted Tools" },
+  { "13473", "Quest: Two Halves Become One" },
+  { "18400 18402", "Quest: Uncovering Past Secrets" },
+  { "18366 18367 18368 18369", "Quest: Unfinished Gordok Business" },
+  { "275669 275671 275685", "Quest: Unsealing Blackthorne Pact" },
+  { "15867", "Quest: Urok Doomhowl" },
+  { "260186 260195 260196", "Quest: Vek'zol" },
+  { "9649 9650 10686", "Quest: Venom to the Undercity" },
+  { "4128 5253 287071", "Quest: Venture Company Mining" },
+  { "21351", "Quest: Vestments of the Oracle" },
+  { "21181 21182 21183", "Quest: Veteran's Battlegear" },
+  { "19606 19607 19608", "Quest: Vision of Voodress" },
+  { "21178 21179 21187", "Quest: Volunteer's Battlegear" },
+  { "20130 20517 20521", "Quest: Voodoo Feathers" },
+  { "17768 17770 17778", "Quest: Vyletongue Corruption" },
+  { "20649 20650", "Quest: Vyral the Vile" },
+  { "2231", "Quest: WANTED: Baron Vardus" },
+  { "276102 287072", "Quest: WANTED: Blademaster Kaijo" },
+  { "20646 20647", "Quest: WANTED: Deathclasp, Terror of the Sands" },
+  { "274962", "Quest: WANTED: Ghostmaw" },
+  { "277253", "Quest: WANTED: Ohk'zi" },
+  { "274963", "Quest: WANTED: Old Rot-Chum" },
+  { "4745 5247 270080", "Quest: WANTED: Otto and Falconcrest" },
+  { "19127 19128 270113", "Quest: WANTED: Overseer Maltorius" },
+  { "276105", "Quest: WANTED: Scoutmaster Vargas" },
+  { "19121 19159", "Quest: WANTED: Vile Priestess Hexx and Her Minions" },
+  { "20600", "Quest: Waking Legends" },
+  { "9656 9657", "Quest: Wandering Shay" },
+  { "13958 13959 13961 13962 13963", "Quest: Warlord's Command", "Quest: Maxwell's Mission" },
+  { "16975 16977 16978", "Quest: Warsong Supplies" },
+  { "275390 275434", "Quest: Water of Hyjal" },
+  { "9683 9684 9686 10652", "Quest: Weapons of Spirit" },
+  { "281302 281303", "Quest: Whelps are the Worst!" },
+  { "16992 16993 17523", "Quest: When Smokey Sings, I Get Violent" },
+  { "6975 6976 6977", "Quest: Whirlwind Weapon" },
+  { "16622 16623", "Quest: Wildkin of Elune" },
+  { "259890", "Quest: Winter Frontier Fishery" },
+  { "21318 21319 21320 21322", "Quest: Winterfall Activity" },
+  { "281298 281299 281301", "Quest: Witch Doctor Ti'ik" },
+  { "276332 276333 276334", "Quest: Wood Remains" },
+  { "275737 275739 275740 275741", "Quest: Work Well Done" },
+  { "277215 277222", "Quest: Wrap Return" },
+  { "276335 276336", "Quest: Yashiro's Windwalk" },
+  { "10778 10779", "Quest: You Are Rakh'likh, Demon" },
+  { "260201 260207", "Quest: Your Final Reward" },
+  { "19617", "Quest: Zandalarian Shadow Mastery Talisman" },
+  { "19614 19615 19616", "Quest: Zandalarian Shadow Talisman" },
+  { "4131", "Quest: Zanzil's Secret" },
+  { "19040", "Quest: Zapped Giants" },
+  { "19037 19038", "Quest: Zukk'ash Report" },
+  { "284230", "Ragepaw, Felwood" },
+  { "286977", "Ragged Ghoul, Ruins of Lordaeron; Ghoul, Ruins of Lordaeron (+1 more)" },
+  { "10758 10767 10768", "Ragglesnout, Razorfen Downs" },
+  { "284266", "Rak'shiri, Winterspring" },
+  { "13372 13373 13374 13375 13515 16737 18723", "Ramstein the Gorger, Stratholme" },
+  { "284157", "Ranger Lord Hawkspear, Eastern Plaguelands" },
+  { "13314 13952 14340 14487 14502 14503 14522 14525 16689 18693 18694 18695 18696", "Ras Frostwhisper, Scholomance" },
+  { "274743 274744", "Ratchet (Honored); Vendor: Winklespark, The Barrens" },
+  { "274021", "Ratchet (Revered); Vendor: Winklespark, The Barrens" },
+  { "271213 271214 271215", "Rath'mael, Ruins of Lordaeron" },
+  { "14528 14531 14537 14538 14539 16711", "Rattlegore, Scholomance" },
+  { "282009", "Ravage, Blasted Lands" },
+  { "286616", "Ravasaur Matriarch, Un'Goro Crater" },
+  { "280888 280893 280905 280913 280920 280925 280931 280938 280949 280952 280958 280965 280991 280997 281003", "Ravus, The Barrow Deeps" },
+  { "1292 6226 6633", "Razorclaw the Butcher, Shadowfang Keep" },
+  { "19336 19337", "Razorgore the Untamed, Blackwing Lair" },
+  { "17748 17749 17750 17751", "Razorlash, Maraudon" },
+  { "283545", "Razortalon, The Hinterlands" },
+  { "12984", "Redridge Basher, Redridge Mountains" },
+  { "282568", "Rekk'tilac, Searing Gorge" },
+  { "273028 273029 273030", "Relic Guardian, Excavation Site: Wetlands" },
+  { "284061", "Retherokk the Berserker, The Hinterlands" },
+  { "5254 273456 273457", "Rethilgore, Shadowfang Keep" },
+  { "9387 9388 9389 9390", "Revelosh, Uldaman" },
+  { "285066", "Rex Ashil, Silithus" },
+  { "872 5187 273289", "Rhahk'Zor, The Deadmines" },
+  { "281891", "Rippa, Stranglethorn Vale" },
+  { "287002", "Risen Sentry, The Drowned City" },
+  { "285339", "Rocklance, The Barrens" },
+  { "4446", "Rohh the Silent, Redridge Mountains" },
+  { "274149 274152 274155", "Roogug, Razorfen Kraul" },
+  { "14948 15637 17728 17730 17732", "Rotgrip, Maraudon" },
+  { "282556", "Rumbler, Badlands" },
+  { "282705", "Ruul Onestone, Arathi Highlands" },
+  { "274654 274655", "Ruuzlu, Zul'Farrak" },
+  { "280083 280084", "Sabella No-Eyes, Blackmaw Hold" },
+  { "273022 273023 273024", "Saltspine, Excavation Site: Wetlands" },
+  { "274659 274660", "Sandarr Dunereaver, Zul'Farrak" },
+  { "15616", "Sandfury Executioner, Zul'Farrak" },
+  { "11999", "Sandfury Guardian, Zul'Farrak; Scarab, Zul'Farrak (+1 more)" },
+  { "23040 23041 23046 23047", "Sapphiron, Naxxramas" },
+  { "282632", "Scald, Searing Gorge" },
+  { "281650", "Scaldaron, Riverglades" },
+  { "1604 4478", "Scale Belly, Stranglethorn Vale" },
+  { "867", "Scarlet Abbot, Scarlet Monastery; Earthen Rocksmasher, Uldaman (+2 more)" },
+  { "7723 7724 7726", "Scarlet Commander Mograine, Scarlet Monastery" },
+  { "284086", "Scarlet Executioner, Western Plaguelands" },
+  { "284079", "Scarlet High Clerist, Western Plaguelands" },
+  { "278570", "Scarlet Interrogator, Western Plaguelands" },
+  { "284072", "Scarlet Judge, Western Plaguelands" },
+  { "23169", "Scorn, Scarlet Monastery" },
+  { "284403", "Sentinel Amarassan, Stonetalon Mountains" },
+  { "274646 274647 274648", "Sergeant Bly, Zul'Farrak" },
+  { "10167 10828 10829 10833 10835 10836 10837 10847", "Shade of Eranikus, The Temple of Atal'Hakkar" },
+  { "10110", "Shade of Eranikus, The Temple of Atal'Hakkar; Jammal'an the Prophet, The Temple of Atal'Hakkar" },
+  { "273049 273051 273052", "Shade of the Archmage, City of Dalaran" },
+  { "273025 273026 273027", "Shadetooth, Excavation Site: Wetlands" },
+  { "12626 12651 13255 13257 16712", "Shadow Hunter Vosh'gajin, Blackrock Spire" },
+  { "282555", "Shadowforge Commander, Badlands" },
+  { "9470 9473 9474 9475", "Shadowpriest Sezz'ziz, Zul'Farrak" },
+  { "282631", "Shleipnarr, Searing Gorge" },
+  { "870", "Shore Crawler, Riverglades" },
+  { "282561", "Siege Golem, Badlands" },
+  { "285345", "Sister Rathtalon, The Barrens" },
+  { "284399", "Sister Riven, Stonetalon Mountains" },
+  { "277557", "Skarr the Unbreakable, Feralas" },
+  { "286981", "Skeleton, Ruins of Lordaeron; Skeletal Mage, Ruins of Lordaeron (+2 more)" },
+  { "6331", "Skhowl, Alterac Mountains" },
+  { "13394 13395", "Skul, Stratholme" },
+  { "1624", "Skullsplitter Headhunter, Stranglethorn Vale; Skullsplitter Berserker, Stranglethorn Vale" },
+  { "6448 6449 273137", "Skum, Wailing Caverns" },
+  { "282094", "Slave Master Blackheart, Searing Gorge" },
+  { "274995 274996 274997", "Slavecrusher Grox, Krol'dok Stronghold" },
+  { "282088", "Smoldar, Searing Gorge" },
+  { "285043", "Snarler, Feralas" },
+  { "1937 2169 285292", "Sneed's Shredder, The Deadmines" },
+  { "5194 5195 273293", "Sneed, The Deadmines" },
+  { "12589 12603 12606 12609 16695", "Solakar Flamewreath, Blackrock Spire" },
+  { "286571", "Soriid the Devourer, Tanaris" },
+  { "284401", "Sorrow Wing, Stonetalon Mountains" },
+  { "22301 22327 22328 22329", "Sothos and Jarien's Heirlooms, Stratholme" },
+  { "286556", "Soul of Tanaris, Tanaris" },
+  { "10801 10802", "Spawn of Hakkar, The Temple of Atal'Hakkar" },
+  { "13284", "Spirestone Battle Lord, Blackrock Spire" },
+  { "12608 13286", "Spirestone Butcher, Blackrock Spire" },
+  { "13261 13282 13283", "Spirestone Lord Magus, Blackrock Spire" },
+  { "282012", "Spiteflayer, Blasted Lands" },
+  { "18425", "Stomper Kreeg, Dire Maul" },
+  { "7532", "Stone Keeper, Uldaman" },
+  { "7542", "Stone Keeper, Uldaman; PvP reward" },
+  { "13397 13399 13954", "Stonespine, Stratholme" },
+  { "2879", "Stormhide, The Barrens; Fallenroot Shadowstalker, Blackfathom Deeps" },
+  { "287025", "Strashaz Enchantress, Alcaz Prison" },
+  { "285330", "Swiftmane, The Barrens" },
+  { "285332", "Swinegart Spearhide, The Barrens" },
+  { "18203 278220 278272 278273 278275 278277 278278 278294 278295 278296 278298 278547", "Sylvestris Dusksong, Hyjal Summit" },
+  { "285329", "Takk the Leaper, The Barrens" },
+  { "282710", "Tamra Stormpike, Hillsbrad Foothills" },
+  { "5608", "Tangled Horror, Swamp of Sorrows; Molt Thorn, Swamp of Sorrows" },
+  { "14145 14148 14149", "Taragaman the Hungerer, Ragefire Chasm" },
+  { "273804 273805 273806", "Targorr the Dread, The Stockade" },
+  { "284386", "Taskmaster Whipfang, Stonetalon Mountains" },
+  { "18352 18353 18390 18393", "Tendris Warpwood, Dire Maul" },
+  { "282080", "Terrorspark, Burning Steppes" },
+  { "23001", "Thaddius, Naxxramas" },
+  { "282048", "Thauris Balgarr, Burning Steppes" },
+  { "271207 271208 271216", "The Abandoned, Ruins of Lordaeron" },
+  { "271204 271205 271206", "The Baron, Ruins of Lordaeron" },
+  { "12709 12963 12964 12965 12966 12967 12968 12969 16729 22311", "The Beast, Blackrock Spire" },
+  { "11603", "The Behemoth, Blackrock Mountain" },
+  { "20184", "The Defilers (Exalted); PvP reward", "PvP reward" },
+  { "20068 20214 20220", "The Defilers (Exalted); Vendor: Rutherford Twing, Arathi Highlands" },
+  { "20158 20175 20176 20194 20203 20212", "The Defilers (Exalted); Vendor: Rutherford Twing, Arathi Highlands (+1 more)", "PvP reward" },
+  { "20072 21115 21116 21120", "The Defilers (Friendly); Vendor: Rutherford Twing, Arathi Highlands (+1 more)", "PvP reward" },
+  { "20177 20178 20179 20180", "The Defilers (Honored); PvP reward", "PvP reward" },
+  { "20150 20151 20152 20153 20163 20164 20165 20166 20171 20172 20173 20174 20190 20191 20192 20193 20195 20196 20197 20198 20204 20205 20206 20207", "The Defilers (Honored); Vendor: Rutherford Twing, Arathi Highlands (+1 more)", "PvP reward" },
+  { "20181 20182 20183 20185", "The Defilers (Revered); PvP reward", "PvP reward" },
+  { "20154 20155 20156 20157 20159 20160 20161 20162 20167 20168 20169 20170 20186 20187 20188 20189 20199 20200 20201 20202 20208 20209 20210 20211", "The Defilers (Revered); Vendor: Rutherford Twing, Arathi Highlands (+1 more)", "PvP reward" },
+  { "284272", "The Evalcharr, Azshara" },
+  { "23025 23027", "The Four Horsemen, Naxxramas" },
+  { "284066", "The Husk, Western Plaguelands" },
+  { "20069 20070 20073", "The League of Arathor (Exalted); Vendor: Samuel Hawke, Arathi Highlands" },
+  { "20071 21117 21118 21119", "The League of Arathor (Friendly); Vendor: Samuel Hawke, Arathi Highlands" },
+  { "284218", "The Ongar, Felwood" },
+  { "21700 21702 21707", "The Prophet Skeram, Ahn'Qiraj" },
+  { "276741 276743", "The Questioner, Alcaz Prison" },
+  { "277556", "The Razza, Feralas" },
+  { "284043", "The Reak, The Hinterlands" },
+  { "285101", "The Rot, Dustwallow Marsh" },
+  { "13404 13405 13408 16717", "The Unforgiven, Stratholme" },
+  { "275983 275984", "The Watchers (Exalted)" },
+  { "275968 275969 275970 275971", "The Watchers (Friendly)" },
+  { "275972 275973 275974 275975", "The Watchers (Honored)" },
+  { "275976 275977 275979 275980", "The Watchers (Revered)" },
+  { "18676 18677", "The Windreaver, Silithus" },
+  { "14660 15166 15373 15964 274638 274639 274641", "Theka the Martyr, Zul'Farrak" },
+  { "22305 22317 22318 22330", "Theldren, Blackrock Depths" },
+  { "271940 271941 271945 271946 271948 271949 271950 271951 271953 271954 271955 271956 271957 271959 272957", "Theramore Expeditionary Force (Exalted)" },
+  { "271903 271904 271905 271906", "Theramore Expeditionary Force (Friendly)" },
+  { "271907 271908 271909 271910 271911 271913 271914 271915 271916 271917 271918 271919 271920 271921 271922", "Theramore Expeditionary Force (Honored)" },
+  { "271924 271925 271926 271928 271929 271930 271932 271933 271934 271936 271937 271938", "Theramore Expeditionary Force (Revered)" },
+  { "13131", "Thicket Lurker, Excavation Site: Wetlands; Marsh Skulker, Excavation Site: Wetlands" },
+  { "285346", "Thora Feathermoon, The Barrens" },
+  { "280018 280019", "Thunderhoof, The Shaper's Terrace" },
+  { "276735 276736 276737", "Tidemistress Ca'zass, Alcaz Prison" },
+  { "226775 226779 226780 226781 226782 226783 226784 226785 226786 226787 226789 226791 226793 226795 226825 226828 226832 226858 226859 226860 226863 226864 226866 226868 226869 226871 226872 226882 226883 226884 226886 226887 226888 226905 226906 226907 226908 226909 226912 226932 226934 226945 226946 226947 226948 226949 226950 226951 226952 226953 226954 226956 226957 226958 226959 226960 226972 226976 226977 226978 226979 226980 226981 226982 226983 226984 226987 226989 226991 227004 227005 227009 227010 227011 227012 227013 227014 227015 227016 227020 227021 227022", "Tier 0.5: Mokvar, Orgrimmar", "Tier 0.5: Deliana, Ironforge" },
+  { "21326", "Timbermaw Hold (Exalted); Quest: The Root of All Evil" },
+  { "13401 13402 13403 16724", "Timmy the Cruel, Stratholme" },
+  { "17717 17718 17719", "Tinkerer Gizlock, Maraudon" },
+  { "280009 280010 280011", "Titanosaur, The Shaper's Terrace" },
+  { "280012 280013 280014", "Tor'Rel, The Shaper's Terrace" },
+  { "278224 278390 278393 278410 278451 278502 280889 280914 280921 280926 280932 280939 280945 280959 280967 280990 280996 281002", "Tracker Stillwind, Hyjal Summit" },
+  { "21836 21888 21891", "Trash, Ahn'Qiraj" },
+  { "1454 1481 1486 1491 2271 2567 3413 3414 3415 3416 3417", "Trash, Blackfathom Deeps" },
+  { "12527 12528 12531 12532 12535 12542 12546 12547 12549 12550 12551 12552 12555", "Trash, Blackrock Depths" },
+  { "13260 16673 16680 16683 16696 16703 16713 16735", "Trash, Blackrock Spire" },
+  { "16716", "Trash, Blackrock Spire; The Ravenian, Scholomance (+1 more)" },
+  { "16685", "Trash, Blackrock Spire; Trash, Scholomance (+1 more)" },
+  { "16681 16736", "Trash, Blackrock Spire; Trash, Stratholme" },
+  { "19434", "Trash, Blackwing Lair" },
+  { "18289 18295 18296 18298 18338 18340 18344", "Trash, Dire Maul" },
+  { "9485 9486 9487 9488 9489 9490 9491 9508 9509 9510", "Trash, Gnomeregan" },
+  { "279513 279514 279515 279516 279517 279518 279519", "Trash, Hyjal Summit" },
+  { "23237", "Trash, Naxxramas" },
+  { "10567 10570 10571 10572 10573 10574 10578 10581 10582 10583 10584", "Trash, Razorfen Downs" },
+  { "776 1488 1727 1975 1976 1978 2039 2264 2549 4438", "Trash, Razorfen Kraul" },
+  { "1992 2262 5756 5819 7727 7728 7729 7730 7736 7752 7753 7754 7755 7757 7758 7759 7760 7761 7786 7787 8225 8226 10328 10329 10331 10332 10333", "Trash, Scarlet Monastery" },
+  { "14536 18697 18698 18699 18700 18701 18702", "Trash, Scholomance" },
+  { "16671 16702 16714", "Trash, Scholomance; Trash, Stratholme" },
+  { "1318 1482 1483 1484 1489 1935 1974 2205 2292 2807 3194", "Trash, Shadowfang Keep" },
+  { "16697 16723 17061 18736 18741 18742 18743 18744 18745", "Trash, Stratholme" },
+  { "278991 278992 279511 279512", "Trash, The Barrow Deeps" },
+  { "1076", "Trash, The Stockade" },
+  { "10623 10624 10625 10626 10627 10628 10629 10630 10631 10632 10633 10634 10780 10781 10782", "Trash, The Temple of Atal'Hakkar" },
+  { "9381 9383 9384 9386 9391 9392 9393 9396 9397 9406 9420 9422 9423 9424 9425 9426 9427 9428 9429 9430 9431 9432 9465", "Trash, Uldaman" },
+  { "10413", "Trash, Wailing Caverns" },
+  { "862 2040 5616 6440 9243 9480 9481 9482 9483 9484 9511 9512", "Trash, Zul'Farrak" },
+  { "18475 18476 18477 18478 18479 18480 18481 18482 18483 18484 18485 18490 18495 18499 18528 18529 18532 18533 18534 18537 18538", "Tribute, Dire Maul" },
+  { "5426", "Trigore the Lasher, The Barrens" },
+  { "18345 18346 18387", "Tsu'zee, Dire Maul" },
+  { "280085 280086", "Tunnelweb Matriarch, Blackmaw Hold" },
+  { "10775 10776 10777", "Tuten'kash, Razorfen Downs" },
+  { "274998 274999 275000", "Twilight Commander Zarmok, Krol'dok Stronghold" },
+  { "281665", "Twilight Forgemaster, Riverglades" },
+  { "1155 6903 273846", "Twilight Lord Kelris, Blackfathom Deeps" },
+  { "287010", "Twilight Outrider, Krol'dok Stronghold; PvP reward" },
+  { "21597 21598 21600 21601 21602 21604 21605 21606 21607 21608 21609", "Twin Emperors, Ahn'Qiraj" },
+  { "286619", "Uhk'loc, Un'Goro Crater" },
+  { "286658 286662", "Umbra, The Drowned City" },
+  { "278608 278613 278685 278913 278917 278922 278923 278924 278925 278926 278951 278970 278973 278985 278986 278990 280573", "Umbrinoth, The Barrow Deeps" },
+  { "280071 280072 280073", "Unbound Spirit, Blackmaw Hold" },
+  { "273046 273047 273048", "Unstable Sentinel, City of Dalaran" },
+  { "13178 13259 22232", "Urok Doomhowl, Blackrock Spire" },
+  { "19339 19340 19371", "Vaelastrasz the Corrupt, Blackwing Lair" },
+  { "278254 278255 278256 278257 278258 278263 278264 278266 278267 278268 278269 278498 278526", "Vaelorian, Hyjal Summit" },
+  { "278427 278477 278478 278481 278487 279482 280209 280210 280211 280213 280883 280908 280912 280919 280928 280934 280941 280950 280961 280974 280988 280994 281000 291869", "Valdrus Blackthorne, Hyjal Summit" },
+  { "274601 274602 274613", "Var'Taka, The Drowned City" },
+  { "284282", "Varo'then's Ghost, Azshara" },
+  { "280074 280075 280076", "Varrox Bleakhoof, Blackmaw Hold" },
+  { "14577 276072 276073", "Vectus, Scholomance" },
+  { "274444", "Vendor: Brave Stonehide" },
+  { "11308", "Vendor: Cawind Trueaim, Feralas; Vendor: Narianna, Moonglade (+1 more)", "Vendor: Landria, Darnassus; Vendor: Narianna, Moonglade (+1 more)" },
+  { "268873 274417 274418 274419 274420", "Vendor: Dala Fairmaw, Mount Hyjal" },
+  { "12257", "Vendor: Fargon Mortalak, Stranglethorn Vale" },
+  { "19100 19102 19104", "Vendor: Gaelden Hammersmith, Alterac Valley; Vendor: Thanthaldis Snowgleam, Alterac Mountains" },
+  { "16768 16769", "Vendor: Gorn One Eye, Felwood" },
+  { "19099 19101 19103", "Vendor: Grunnda Wolfheart, Alterac Valley; Vendor: Jekyll Flandring, Alterac Mountains" },
+  { "19308 19309 19310 19311 19312 19324", "Vendor: Grunnda Wolfheart, Alterac Valley; Vendor: Jekyll Flandring, Alterac Mountains", "Vendor: Gaelden Hammersmith, Alterac Valley; Vendor: Thanthaldis Snowgleam, Alterac Mountains" },
+  { "19083 19085 19087 19088 19089 19090 19095 19096", "Vendor: Grunnda Wolfheart, Alterac Valley; Vendor: Jekyll Flandring, Alterac Mountains (+1 more)", "PvP reward" },
+  { "19514 19515 19516 19517 19522 19523 19524 19525 19530 19531 19532 19533 19554 19555 19556 19557 19562 19563 19564 19565 19570 19571 19572 19573 20428 20431 20434 20438 20439 20440", "Vendor: Illiyana Moonblaze, Ashenvale" },
+  { "276272 276273 276274", "Vendor: Jang, Stranglethorn Vale" },
+  { "19518 19519 19520 19521 19526 19527 19528 19529 19566 19567 19568 19569 20425 20426 20427", "Vendor: Kelm Hargunth, The Barrens" },
+  { "19578 19580 19581 19582 19583 19584 19587 19589 19590 19596 19597 21565 21566 21567 21568", "Vendor: Kelm Hargunth, The Barrens", "Vendor: Illiyana Moonblaze, Ashenvale" },
+  { "19510 19511 19512 19513 19534 19535 19536 19537 19542 19543 19544 19545 19550 19551 19552 19553 19558 19559 19560 19561 20429 20430 20437 20441 20442 22651 22673 22676 22740 22741 22747", "Vendor: Kelm Hargunth, The Barrens; PvP reward", "PvP reward" },
+  { "11307", "Vendor: Kuna Thunderhorn, Thunder Bluff; Vendor: Abigail Sawyer, Undercity", "Vendor: Skolmin Goldfury, Ironforge" },
+  { "19302 19303", "Vendor: Lhara, Mulgore" },
+  { "274445", "Vendor: Master Sergeant Biggins" },
+  { "2505", "Vendor: Narianna, Moonglade", "Vendor: Lina Stover, Stormwind City; Vendor: Naela Trance, Wetlands (+4 more)" },
+  { "272393 272394 272398 272399 272401 272402 272404 272405 272407 272410 272413 272427 272428 272429 272431 272433 272435 272436 272439 272440", "Vendor: Pix Xizzix, Stranglethorn Vale" },
+  { "272434", "Vendor: Pix Xizzix, Stranglethorn Vale; PvP reward" },
+  { "208424 221315", "Vendor: Rix Xizzix, Stranglethorn Vale" },
+  { "12255", "Vendor: Thralosh, Swamp of Sorrows" },
+  { "12256", "Vendor: Thralosh, Swamp of Sorrows", "Vendor: Vinasia, Darnassus" },
+  { "12253", "Vendor: Worb Strongstitch, Feralas; Vendor: Masat T'andr, Swamp of Sorrows", "Vendor: Masat T'andr, Swamp of Sorrows" },
+  { "12254", "Vendor: Worb Strongstitch, Feralas; Vendor: Masat T'andr, Swamp of Sorrows (+1 more)", "Vendor: Masat T'andr, Swamp of Sorrows; Vendor: Kharedon, Moonglade" },
+  { "899", "Venom Web Spider, Duskwood" },
+  { "280015 280016 280017", "Venomridge, The Shaper's Terrace" },
+  { "1664", "Venture Co. Surveyor, Stranglethorn Vale" },
+  { "1659", "Venture Co. Tinkerer, Stranglethorn Vale" },
+  { "6629 6630 6631", "Verdan the Everliving, Wailing Caverns" },
+  { "11755 22242 276884", "Verek, Blackrock Depths" },
+  { "281896", "Verifonix, Stranglethorn Vale" },
+  { "286641", "Veyzhak the Cannibal, Swamp of Sorrows" },
+  { "271211 271212 271218", "Viktor the Vile, Ruins of Lordaeron" },
+  { "285177", "Vile Sting, Thousand Needles" },
+  { "21622 21623 21624 21625 21677 22399", "Viscidus, Ahn'Qiraj" },
+  { "9452 9453 9454", "Viscous Fallout, Gnomeregan" },
+  { "4454", "Vultros, Westfall" },
+  { "275001 275002 275003", "War Handler Ashka, Krol'dok Stronghold" },
+  { "12582 13173 13177 13179 16676 22231", "War Master Voone, Blackrock Spire" },
+  { "12583 12587 12935 12939 12940 16733 18102 18103 18104 22247", "Warchief Rend Blackhand, Blackrock Spire" },
+  { "11782 11783 11784", "Warder Stilgiss, Blackrock Depths" },
+  { "286554", "Warleader Krazzilak, Tanaris" },
+  { "284158", "Warlord Thresh'jin, Eastern Plaguelands" },
+  { "278661 278667 278927 278928 278929 278930 278931 278933", "Well of Sorrow, The Barrow Deeps" },
+  { "18082 18083 274642", "Witch Doctor Zum'rah, Zul'Farrak" },
+  { "271201 271202 271203", "Witherfang, Ruins of Lordaeron" },
+  { "284046", "Witherheart the Stalker, The Hinterlands" },
+  { "280062 280063 280064", "Withermaw, Blackmaw Hold" },
+  { "3748 6314 273647", "Wolf Master Nandos, Shadowfang Keep" },
+  { "720 754 791 809 810 811 812 833 866 868 869 873 890 934 935 936 937 940 942 943 1121 1168 1203 1204 1263 1265 1315 1443 1607 1608 1613 1625 1639 1640 1713 1714 1715 1716 1718 1720 1721 1722 1726 1973 1979 1980 1982 1994 2011 2059 2098 2099 2100 2140 2163 2164 2194 2236 2243 2244 2245 2246 2256 2276 2277 2278 2291 2299 2564 2565 2721 2800 2801 2802 2815 2825 2877 2878 2911 2912 2915 2951 3020 3021 3075 3187 3203 3208 3430 3475 4044 4045 4046 4047 4058 4060 4061 4063 4068 4069 4070 4079 4080 4082 4083 4084 4087 4088 4089 4090 4091 4696 4725 4733 4734 4735 4736 4737 4738 5011 5215 5216 5266 5267 6411 6415 6423 6424 6425 6426 6427 6428 6429 6430 6431 6432 6433 6660 7112 7113 7332 7429 7430 7439 7468 7469 7470 7471 7472 7473 7474 7475 7476 7477 7478 7479 7480 7481 7482 7483 7484 7485 7486 7487 7488 7489 7490 7491 7493 7494 7496 7517 7518 7519 7520 7521 7522 7523 7524 7525 7526 7527 7528 7529 7530 7531 7533 7534 7535 7537 7552 7553 7555 7557 7610 7611 7734 8006 8106 8107 8108 8109 8110 8111 8112 8113 8114 8115 8116 8117 8118 8119 8120 8121 8122 8123 8124 8125 8126 8127 8128 8129 8130 8131 8132 8133 8134 8135 8137 8138 8139 8140 8141 8142 8143 8156 8158 8159 8160 8161 8162 8163 8190 8194 8196 8199 8245 8246 8247 8248 8249 8250 8251 8252 8253 8254 8255 8256 8257 8258 8259 8260 8261 8262 8263 8264 8265 8266 8267 8268 8269 8270 8271 8272 8273 8274 8275 8276 8277 8278 8279 8280 8281 8282 8283 8284 8285 8286 8287 8288 8289 8290 8291 8292 8293 8294 8295 8296 8297 8298 8299 8300 8301 8302 8303 8304 8305 8306 8307 8308 8309 8310 8311 8312 8313 8314 8315 8316 8317 8318 8319 8320 9285 9286 9287 9288 9289 9290 9291 9292 9385 9395 9402 9405 9433 9434 9435 9874 9876 9878 9880 9881 9882 9883 9884 9885 9887 9889 9892 9893 9894 9895 9897 9899 9900 9901 9902 9903 9904 9905 9906 9907 9908 9909 9910 9911 9912 9913 9914 9915 9916 9917 9918 9919 9920 9921 9922 9923 9924 9925 9926 9927 9928 9929 9930 9931 9932 9933 9934 9935 9936 9937 9938 9939 9940 9941 9942 9943 9944 9945 9946 9947 9948 9949 9950 9951 9952 9953 9954 9955 9956 9957 9958 9959 9960 9961 9962 9963 9964 9965 9966 9967 9968 9969 9970 9971 9972 9974 10057 10058 10059 10060 10061 10062 10063 10064 10065 10066 10067 10068 10069 10070 10071 10072 10073 10074 10075 10076 10077 10078 10079 10080 10081 10082 10083 10084 10085 10086 10087 10088 10089 10090 10091 10092 10093 10094 10095 10096 10097 10098 10099 10100 10101 10102 10103 10104 10105 10106 10107 10108 10109 10111 10112 10113 10118 10119 10120 10121 10122 10123 10124 10125 10126 10127 10128 10129 10130 10131 10132 10133 10134 10135 10136 10137 10138 10139 10140 10141 10142 10143 10144 10145 10146 10147 10148 10149 10150 10151 10152 10153 10154 10155 10156 10157 10158 10159 10160 10161 10162 10163 10164 10165 10166 10168 10169 10170 10171 10172 10173 10174 10175 10176 10177 10178 10179 10180 10181 10182 10183 10184 10185 10186 10187 10188 10189 10190 10191 10194 10195 10196 10197 10198 10199 10200 10201 10202 10203 10204 10205 10206 10207 10208 10209 10210 10211 10212 10213 10214 10215 10216 10217 10218 10219 10220 10221 10222 10223 10224 10225 10226 10227 10228 10229 10230 10231 10232 10233 10234 10235 10236 10237 10238 10239 10240 10241 10242 10243 10244 10245 10246 10248 10249 10250 10251 10253 10254 10255 10257 10258 10259 10260 10261 10262 10263 10264 10266 10267 10268 10269 10270 10271 10272 10273 10274 10275 10276 10277 10278 10279 10280 10281 10282 10362 10363 10364 10365 10366 10367 10368 10369 10370 10371 10372 10373 10374 10375 10376 10377 10378 10379 10380 10381 10382 10383 10384 10385 10386 10387 10388 10389 10390 10391 11302 11972 11973 11974 11975 11977 11978 11979 11980 11987 11988 11989 11990 11991 11992 11998 12001 12002 12004 12005 12011 12012 12013 12014 12015 12016 12017 12022 12023 12024 12025 12026 12027 12031 12032 12034 12035 12036 12042 12043 12044 12045 12046 12048 12055 12056 12057 12058 12974 12975 12976 12977 12979 12982 12983 12985 12987 12990 12994 12996 12997 12999 13000 13001 13002 13003 13004 13005 13006 13007 13008 13009 13010 13011 13012 13013 13014 13015 13016 13017 13018 13019 13020 13021 13022 13023 13024 13025 13026 13027 13028 13029 13030 13031 13032 13033 13034 13036 13037 13038 13039 13040 13041 13042 13043 13044 13045 13046 13047 13048 13049 13051 13052 13053 13054 13055 13056 13057 13058 13059 13060 13062 13063 13064 13065 13066 13067 13068 13070 13071 13072 13073 13074 13075 13076 13077 13079 13081 13082 13083 13084 13085 13087 13088 13089 13091 13093 13094 13095 13096 13097 13099 13100 13101 13102 13103 13105 13106 13107 13108 13109 13110 13111 13112 13113 13114 13115 13116 13117 13118 13119 13120 13121 13122 13123 13124 13125 13126 13127 13128 13129 13130 13132 13133 13134 13135 13136 13137 13138 13139 13144 13145 13146 13199 14216 14220 14225 14228 14230 14233 14234 14237 14238 14240 14241 14242 14243 14244 14245 14246 14247 14248 14249 14250 14251 14252 14253 14254 14255 14257 14258 14259 14260 14261 14262 14263 14264 14265 14266 14267 14268 14269 14271 14272 14273 14274 14275 14276 14277 14278 14279 14280 14281 14282 14283 14284 14285 14286 14287 14288 14289 14290 14291 14292 14293 14294 14295 14296 14297 14298 14299 14300 14301 14302 14303 14304 14305 14306 14307 14308 14309 14310 14311 14312 14313 14314 14315 14316 14317 14318 14319 14320 14321 14322 14323 14324 14325 14326 14327 14328 14329 14330 14331 14332 14333 14334 14335 14336 14337 14417 14421 14422 14423 14424 14425 14427 14428 14429 14430 14431 14432 14433 14434 14435 14436 14437 14438 14439 14440 14441 14442 14443 14444 14445 14446 14447 14449 14450 14451 14452 14453 14454 14455 14456 14457 14458 14459 14460 14461 14462 14463 14464 14465 14549 14551 14552 14553 14554 14555 14558 14591 14592 14598 14599 14600 14601 14603 14604 14605 14606 14652 14653 14654 14655 14656 14657 14658 14659 14661 14662 14663 14664 14665 14667 14668 14669 14670 14671 14672 14673 14674 14675 14676 14677 14678 14680 14681 14682 14683 14684 14685 14686 14687 14688 14768 14769 14770 14772 14774 14775 14776 14777 14778 14779 14780 14781 14782 14783 14784 14785 14786 14788 14789 14790 14791 14792 14793 14795 14796 14797 14798 14799 14800 14801 14802 14803 14804 14805 14806 14807 14808 14809 14810 14811 14812 14813 14814 14815 14816 14817 14821 14825 14826 14827 14828 14829 14830 14831 14832 14833 14834 14835 14838 14839 14841 14842 14843 14844 14846 14847 14848 14849 14850 14851 14852 14853 14854 14855 14856 14857 14858 14859 14860 14861 14862 14863 14864 14865 14866 14867 14868 14869 14895 14896 14897 14898 14899 14900 14901 14902 14903 14905 14906 14908 14909 14910 14911 14912 14913 14914 14915 14916 14917 14918 14919 14920 14921 14923 14924 14925 14926 14927 14928 14929 14930 14931 14932 14933 14934 14935 14936 14937 14938 14939 14940 14941 14942 14943 14944 14945 14946 14947 14949 14950 14951 14952 14953 14954 14955 14956 14957 14958 14959 14961 14962 14963 14964 14965 14966 14967 14968 14969 14970 14971 14972 14973 14974 14975 14976 14977 14978 14979 14980 14981 14982 14983 15119 15152 15156 15157 15158 15159 15161 15162 15163 15164 15165 15167 15168 15169 15170 15171 15172 15173 15174 15175 15176 15177 15178 15179 15180 15181 15182 15183 15184 15185 15186 15187 15188 15189 15190 15191 15192 15193 15194 15195 15214 15215 15216 15217 15218 15219 15220 15221 15227 15228 15229 15234 15235 15236 15237 15239 15240 15244 15245 15246 15247 15251 15252 15253 15254 15255 15256 15257 15258 15261 15262 15263 15264 15265 15266 15267 15270 15271 15272 15273 15274 15275 15276 15278 15279 15280 15281 15282 15283 15287 15288 15289 15291 15294 15295 15296 15323 15324 15325 15359 15363 15366 15369 15370 15371 15372 15374 15375 15376 15377 15378 15379 15380 15381 15382 15383 15384 15385 15386 15387 15388 15389 15390 15391 15392 15393 15394 15395 15425 15426 15427 15428 15429 15430 15431 15432 15433 15434 15435 15436 15437 15438 15439 15440 15441 15442 15567 15569 15574 15578 15580 15582 15583 15584 15589 15591 15592 15593 15596 15597 15599 15600 15601 15602 15603 15604 15605 15606 15607 15608 15609 15610 15611 15612 15613 15614 15615 15617 15618 15619 15620 15621 15622 15623 15624 15625 15626 15627 15628 15629 15630 15631 15632 15633 15634 15635 15636 15638 15639 15640 15641 15643 15644 15645 15646 15647 15648 15649 15650 15651 15652 15653 15654 15655 15656 15657 15658 15659 15660 15661 15662 15663 15664 15665 15666 15667 15668 15669 15670 15671 15672 15673 15674 15675 15676 15677 15678 15679 15680 15681 15682 15683 15684 15685 15686 15687 15693 15694 15887 15890 15930 15931 15936 15937 15938 15939 15940 15941 15942 15943 15965 15966 15967 15968 15978 15979 15980 15981 15982 15983 15984 15985 15986 15987 15988 15989 15991 18665 23197 24222 284587 285284 286982 286983 286984 286985 286986 287011 287012 287013 287016 287028 287029 287030 287031 287032 287034 287035 287036 287068 287070 288900 288926 288927 288928 288929 288930 288931", "World Drop" },
+  { "282558", "Zaricotl, Badlands" },
+  { "12470 274658", "Zerillis, Zul'Farrak" },
+  { "18306 18308 18313 18319", "Zevrim Thornhoof, Dire Maul" },
+  { "286590", "Zora, Silithus" },
+  { "274598 274599 274600", "Zul'Alai, The Drowned City" },
+  { "284162", "Zul'Brin Warpbranch, Eastern Plaguelands" },
+  { "284063", "Zul'arek Hatefowler, The Hinterlands" },
+}
+-- Tier 0.5: [itemID] = { quest, the dungeon set's piece it takes, where that drops }
+ns.Upgrades = {
+  [226772] = { "Just Compensation", "Wildheart Belt", "The Ravenian, Scholomance; Trash, Blackrock Spire (+1 more)" },
+  [226773] = { "Saving the Best for Last", "Wildheart Cowl", "Darkmaster Gandling, Scholomance" },
+  [226774] = { "Anthion's Parting Words", "Wildheart Boots", "Mother Smolderweb, Blackrock Spire" },
+  [226775] = { "An Earnest Proposition", "Wildheart Bracers", "Trash, Scholomance; Trash, Stratholme" },
+  [226776] = { "Saving the Best for Last", "Wildheart Vest", "General Drakkisath, Blackrock Spire" },
+  [226777] = { "Just Compensation", "Wildheart Gloves", "The Unforgiven, Stratholme" },
+  [226778] = { "Anthion's Parting Words", "Wildheart Spaulders", "Gizrul the Slavener, Blackrock Spire" },
+  [226779] = { "Anthion's Parting Words", "Wildheart Kilt", "Baron Rivendare, Stratholme" },
+  [226780] = { "Just Compensation", "Wildheart Belt", "The Ravenian, Scholomance; Trash, Blackrock Spire (+1 more)" },
+  [226781] = { "Anthion's Parting Words", "Wildheart Boots", "Mother Smolderweb, Blackrock Spire" },
+  [226782] = { "An Earnest Proposition", "Wildheart Bracers", "Trash, Scholomance; Trash, Stratholme" },
+  [226783] = { "Saving the Best for Last", "Wildheart Vest", "General Drakkisath, Blackrock Spire" },
+  [226784] = { "Just Compensation", "Wildheart Gloves", "The Unforgiven, Stratholme" },
+  [226785] = { "Anthion's Parting Words", "Wildheart Spaulders", "Gizrul the Slavener, Blackrock Spire" },
+  [226786] = { "Saving the Best for Last", "Wildheart Cowl", "Darkmaster Gandling, Scholomance" },
+  [226787] = { "Anthion's Parting Words", "Wildheart Kilt", "Baron Rivendare, Stratholme" },
+  [226788] = { "An Earnest Proposition", "Wildheart Bracers", "Trash, Scholomance; Trash, Stratholme" },
+  [226789] = { "Just Compensation", "Wildheart Belt", "The Ravenian, Scholomance; Trash, Blackrock Spire (+1 more)" },
+  [226790] = { "Anthion's Parting Words", "Wildheart Spaulders", "Gizrul the Slavener, Blackrock Spire" },
+  [226791] = { "Anthion's Parting Words", "Wildheart Kilt", "Baron Rivendare, Stratholme" },
+  [226792] = { "Saving the Best for Last", "Wildheart Cowl", "Darkmaster Gandling, Scholomance" },
+  [226793] = { "Just Compensation", "Wildheart Gloves", "The Unforgiven, Stratholme" },
+  [226794] = { "Anthion's Parting Words", "Wildheart Boots", "Mother Smolderweb, Blackrock Spire" },
+  [226795] = { "Saving the Best for Last", "Wildheart Vest", "General Drakkisath, Blackrock Spire" },
+  [226796] = { "An Earnest Proposition", "Wildheart Bracers", "Trash, Scholomance; Trash, Stratholme" },
+  [226797] = { "Just Compensation", "Wildheart Belt", "The Ravenian, Scholomance; Trash, Blackrock Spire (+1 more)" },
+  [226798] = { "Anthion's Parting Words", "Wildheart Spaulders", "Gizrul the Slavener, Blackrock Spire" },
+  [226799] = { "Anthion's Parting Words", "Wildheart Kilt", "Baron Rivendare, Stratholme" },
+  [226801] = { "Saving the Best for Last", "Wildheart Cowl", "Darkmaster Gandling, Scholomance" },
+  [226802] = { "Just Compensation", "Wildheart Gloves", "The Unforgiven, Stratholme" },
+  [226803] = { "Anthion's Parting Words", "Wildheart Boots", "Mother Smolderweb, Blackrock Spire" },
+  [226804] = { "Saving the Best for Last", "Wildheart Vest", "General Drakkisath, Blackrock Spire" },
+  [226825] = { "Saving the Best for Last", "Shadowcraft Tunic", "General Drakkisath, Blackrock Spire" },
+  [226826] = { "Anthion's Parting Words", "Shadowcraft Spaulders", "Cannon Master Willey, Stratholme" },
+  [226827] = { "Anthion's Parting Words", "Shadowcraft Pants", "Baron Rivendare, Stratholme" },
+  [226828] = { "Just Compensation", "Shadowcraft Gloves", "Shadow Hunter Vosh'gajin, Blackrock Spire" },
+  [226829] = { "Saving the Best for Last", "Shadowcraft Cap", "Darkmaster Gandling, Scholomance" },
+  [226830] = { "An Earnest Proposition", "Shadowcraft Bracers", "Instructor Malicia, Scholomance; Trash, Scholomance (+1 more)" },
+  [226831] = { "Anthion's Parting Words", "Shadowcraft Boots", "Rattlegore, Scholomance" },
+  [226832] = { "Just Compensation", "Shadowcraft Belt", "Trash, Blackrock Spire" },
+  [226857] = { "Anthion's Parting Words", "Boots of Valor", "Kirtonos the Herald, Scholomance" },
+  [226858] = { "Anthion's Parting Words", "Spaulders of Valor", "Warchief Rend Blackhand, Blackrock Spire" },
+  [226859] = { "Anthion's Parting Words", "Legplates of Valor", "Baron Rivendare, Stratholme" },
+  [226860] = { "Saving the Best for Last", "Helm of Valor", "Darkmaster Gandling, Scholomance" },
+  [226861] = { "Just Compensation", "Gauntlets of Valor", "Ramstein the Gorger, Stratholme" },
+  [226862] = { "Saving the Best for Last", "Breastplate of Valor", "General Drakkisath, Blackrock Spire" },
+  [226863] = { "An Earnest Proposition", "Bracers of Valor", "Trash, Blackrock Spire" },
+  [226864] = { "Just Compensation", "Belt of Valor", "Trash, Blackrock Spire; Trash, Stratholme" },
+  [226865] = { "An Earnest Proposition", "Bracers of Valor", "Trash, Blackrock Spire" },
+  [226866] = { "Just Compensation", "Belt of Valor", "Trash, Blackrock Spire; Trash, Stratholme" },
+  [226867] = { "Anthion's Parting Words", "Spaulders of Valor", "Warchief Rend Blackhand, Blackrock Spire" },
+  [226868] = { "Anthion's Parting Words", "Legplates of Valor", "Baron Rivendare, Stratholme" },
+  [226869] = { "Saving the Best for Last", "Helm of Valor", "Darkmaster Gandling, Scholomance" },
+  [226870] = { "Just Compensation", "Gauntlets of Valor", "Ramstein the Gorger, Stratholme" },
+  [226871] = { "Anthion's Parting Words", "Boots of Valor", "Kirtonos the Herald, Scholomance" },
+  [226872] = { "Saving the Best for Last", "Breastplate of Valor", "General Drakkisath, Blackrock Spire" },
+  [226881] = { "Anthion's Parting Words", "Beaststalker's Boots", "Nerub'enkan, Stratholme" },
+  [226882] = { "Anthion's Parting Words", "Beaststalker's Pants", "Baron Rivendare, Stratholme" },
+  [226883] = { "Just Compensation", "Beaststalker's Gloves", "War Master Voone, Blackrock Spire" },
+  [226884] = { "Anthion's Parting Words", "Beaststalker's Mantle", "Overlord Wyrmthalak, Blackrock Spire" },
+  [226885] = { "An Earnest Proposition", "Beaststalker's Bindings", "Trash, Blackrock Spire; Trash, Stratholme" },
+  [226886] = { "Saving the Best for Last", "Beaststalker's Tunic", "General Drakkisath, Blackrock Spire" },
+  [226887] = { "Saving the Best for Last", "Beaststalker's Cap", "Darkmaster Gandling, Scholomance" },
+  [226888] = { "Just Compensation", "Beaststalker's Belt", "Trash, Blackrock Spire" },
+  [226905] = { "Just Compensation", "Dreadmist Belt", "Trash, Scholomance; Trash, Stratholme" },
+  [226906] = { "Saving the Best for Last", "Dreadmist Robe", "General Drakkisath, Blackrock Spire" },
+  [226907] = { "An Earnest Proposition", "Dreadmist Bracers", "Trash, Blackrock Spire" },
+  [226908] = { "Anthion's Parting Words", "Dreadmist Sandals", "Baroness Anastari, Stratholme" },
+  [226909] = { "Saving the Best for Last", "Dreadmist Mask", "Darkmaster Gandling, Scholomance" },
+  [226910] = { "Anthion's Parting Words", "Dreadmist Leggings", "Baron Rivendare, Stratholme" },
+  [226911] = { "Just Compensation", "Dreadmist Wraps", "Lorekeeper Polkelt, Scholomance" },
+  [226912] = { "Anthion's Parting Words", "Dreadmist Mantle", "Jandice Barov, Scholomance" },
+  [226929] = { "An Earnest Proposition", "Magister's Bindings", "Trash, Blackrock Spire" },
+  [226930] = { "Just Compensation", "Magister's Gloves", "Doctor Theolen Krastinov, Scholomance" },
+  [226931] = { "Anthion's Parting Words", "Magister's Boots", "Hearthsinger Forresten, Stratholme" },
+  [226932] = { "Saving the Best for Last", "Magister's Robes", "General Drakkisath, Blackrock Spire" },
+  [226933] = { "Anthion's Parting Words", "Magister's Leggings", "Baron Rivendare, Stratholme" },
+  [226934] = { "Just Compensation", "Magister's Belt", "Trash, Blackrock Spire; Trash, Scholomance (+1 more)" },
+  [226935] = { "Saving the Best for Last", "Magister's Crown", "Darkmaster Gandling, Scholomance" },
+  [226936] = { "Anthion's Parting Words", "Magister's Mantle", "Ras Frostwhisper, Scholomance" },
+  [226945] = { "Saving the Best for Last", "Devout Robe", "General Drakkisath, Blackrock Spire" },
+  [226946] = { "Anthion's Parting Words", "Devout Skirt", "Baron Rivendare, Stratholme" },
+  [226947] = { "Saving the Best for Last", "Devout Crown", "Darkmaster Gandling, Scholomance" },
+  [226948] = { "Just Compensation", "Devout Belt", "Trash, Blackrock Spire" },
+  [226949] = { "An Earnest Proposition", "Devout Bracers", "Trash, Stratholme" },
+  [226950] = { "Just Compensation", "Devout Gloves", "Archivist Galford, Stratholme" },
+  [226951] = { "Anthion's Parting Words", "Devout Mantle", "Solakar Flamewreath, Blackrock Spire" },
+  [226952] = { "Anthion's Parting Words", "Devout Sandals", "Maleki the Pallid, Stratholme" },
+  [226953] = { "An Earnest Proposition", "Devout Bracers", "Trash, Stratholme" },
+  [226954] = { "Just Compensation", "Devout Belt", "Trash, Blackrock Spire" },
+  [226955] = { "Anthion's Parting Words", "Devout Mantle", "Solakar Flamewreath, Blackrock Spire" },
+  [226956] = { "Anthion's Parting Words", "Devout Skirt", "Baron Rivendare, Stratholme" },
+  [226957] = { "Saving the Best for Last", "Devout Crown", "Darkmaster Gandling, Scholomance" },
+  [226958] = { "Just Compensation", "Devout Gloves", "Archivist Galford, Stratholme" },
+  [226959] = { "Anthion's Parting Words", "Devout Sandals", "Maleki the Pallid, Stratholme" },
+  [226960] = { "Saving the Best for Last", "Devout Robe", "General Drakkisath, Blackrock Spire" },
+  [226969] = { "Anthion's Parting Words", "Lightforge Spaulders", "The Beast, Blackrock Spire" },
+  [226970] = { "An Earnest Proposition", "Lightforge Bracers", "Lord Alexei Barov, Scholomance; Trash, Scholomance" },
+  [226971] = { "Just Compensation", "Lightforge Belt", "Trash, Stratholme" },
+  [226972] = { "Anthion's Parting Words", "Lightforge Legplates", "Baron Rivendare, Stratholme" },
+  [226973] = { "Saving the Best for Last", "Lightforge Breastplate", "General Drakkisath, Blackrock Spire" },
+  [226974] = { "Anthion's Parting Words", "Lightforge Boots", "Balnazzar, Stratholme" },
+  [226975] = { "Just Compensation", "Lightforge Gauntlets", "Timmy the Cruel, Stratholme" },
+  [226976] = { "Saving the Best for Last", "Lightforge Helm", "Darkmaster Gandling, Scholomance" },
+  [226977] = { "An Earnest Proposition", "Lightforge Bracers", "Lord Alexei Barov, Scholomance; Trash, Scholomance" },
+  [226978] = { "Just Compensation", "Lightforge Belt", "Trash, Stratholme" },
+  [226979] = { "Anthion's Parting Words", "Lightforge Spaulders", "The Beast, Blackrock Spire" },
+  [226980] = { "Anthion's Parting Words", "Lightforge Legplates", "Baron Rivendare, Stratholme" },
+  [226981] = { "Saving the Best for Last", "Lightforge Helm", "Darkmaster Gandling, Scholomance" },
+  [226982] = { "Just Compensation", "Lightforge Gauntlets", "Timmy the Cruel, Stratholme" },
+  [226983] = { "Anthion's Parting Words", "Lightforge Boots", "Balnazzar, Stratholme" },
+  [226984] = { "Saving the Best for Last", "Lightforge Breastplate", "General Drakkisath, Blackrock Spire" },
+  [226985] = { "An Earnest Proposition", "Lightforge Bracers", "Lord Alexei Barov, Scholomance; Trash, Scholomance" },
+  [226986] = { "Just Compensation", "Lightforge Belt", "Trash, Stratholme" },
+  [226987] = { "Anthion's Parting Words", "Lightforge Spaulders", "The Beast, Blackrock Spire" },
+  [226988] = { "Anthion's Parting Words", "Lightforge Legplates", "Baron Rivendare, Stratholme" },
+  [226989] = { "Saving the Best for Last", "Lightforge Helm", "Darkmaster Gandling, Scholomance" },
+  [226990] = { "Just Compensation", "Lightforge Gauntlets", "Timmy the Cruel, Stratholme" },
+  [226991] = { "Anthion's Parting Words", "Lightforge Boots", "Balnazzar, Stratholme" },
+  [226992] = { "Saving the Best for Last", "Lightforge Breastplate", "General Drakkisath, Blackrock Spire" },
+  [227001] = { "An Earnest Proposition", "Bindings of Elements", "Trash, Scholomance; Trash, Stratholme" },
+  [227002] = { "Saving the Best for Last", "Coif of Elements", "Darkmaster Gandling, Scholomance" },
+  [227003] = { "Anthion's Parting Words", "Pauldrons of Elements", "Gyth, Blackrock Spire" },
+  [227004] = { "Saving the Best for Last", "Vest of Elements", "General Drakkisath, Blackrock Spire" },
+  [227005] = { "Anthion's Parting Words", "Kilt of Elements", "Baron Rivendare, Stratholme" },
+  [227006] = { "Just Compensation", "Gauntlets of Elements", "Pyroguard Emberseer, Blackrock Spire" },
+  [227007] = { "Anthion's Parting Words", "Boots of Elements", "Highlord Omokk, Blackrock Spire" },
+  [227008] = { "Just Compensation", "Cord of Elements", "Trash, Blackrock Spire" },
+  [227009] = { "An Earnest Proposition", "Bindings of Elements", "Trash, Scholomance; Trash, Stratholme" },
+  [227010] = { "Just Compensation", "Cord of Elements", "Trash, Blackrock Spire" },
+  [227011] = { "Anthion's Parting Words", "Pauldrons of Elements", "Gyth, Blackrock Spire" },
+  [227012] = { "Anthion's Parting Words", "Kilt of Elements", "Baron Rivendare, Stratholme" },
+  [227013] = { "Saving the Best for Last", "Coif of Elements", "Darkmaster Gandling, Scholomance" },
+  [227014] = { "Just Compensation", "Gauntlets of Elements", "Pyroguard Emberseer, Blackrock Spire" },
+  [227015] = { "Anthion's Parting Words", "Boots of Elements", "Highlord Omokk, Blackrock Spire" },
+  [227016] = { "Saving the Best for Last", "Vest of Elements", "General Drakkisath, Blackrock Spire" },
+  [227017] = { "An Earnest Proposition", "Bindings of Elements", "Trash, Scholomance; Trash, Stratholme" },
+  [227018] = { "Just Compensation", "Cord of Elements", "Trash, Blackrock Spire" },
+  [227019] = { "Anthion's Parting Words", "Pauldrons of Elements", "Gyth, Blackrock Spire" },
+  [227020] = { "Anthion's Parting Words", "Kilt of Elements", "Baron Rivendare, Stratholme" },
+  [227021] = { "Saving the Best for Last", "Coif of Elements", "Darkmaster Gandling, Scholomance" },
+  [227022] = { "Just Compensation", "Gauntlets of Elements", "Pyroguard Emberseer, Blackrock Spire" },
+  [227023] = { "Anthion's Parting Words", "Boots of Elements", "Highlord Omokk, Blackrock Spire" },
+  [227024] = { "Saving the Best for Last", "Vest of Elements", "General Drakkisath, Blackrock Spire" },
 }
 -- [slotID] = { [enchantID] = { effect, name, item or spell that puts it on, on = what it needs, class = the only one it's for } }
 ns.Enchants = {
