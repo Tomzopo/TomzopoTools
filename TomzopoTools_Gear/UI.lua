@@ -739,9 +739,8 @@ function module.Header(docked)
   local rep = not isCheap and ns.RepList(version, listed) ~= nil
   if docked then -- beside the view button
     f.specDropdown:SetWidth(core.BESIDE_W - 190 - (cheap and BUDGET_W or 0))
-  else -- the list goes left of the version
+  else -- the list goes left of the version, or of the heading in its place
     f.dropdown:SetPoint("TOPLEFT", 246, -58)
-    f.heading:SetPoint("TOPLEFT", 250, -64)
   end
   f.tier:SetShown(tier) -- before placing them, since each looks at whether the one before is shown
   f.budget:SetShown(cheap ~= nil)
