@@ -20,6 +20,7 @@ const API: &str = include_str!("../lua/api.lua");
 const CHECKS: &str = include_str!("../lua/checks.lua");
 const DEV_WINDOW: &str = include_str!("../lua/dev_window.lua");
 const BUILD_TAG: &str = include_str!("../lua/build_tag.lua");
+const UPDATES: &str = include_str!("../lua/updates.lua");
 const MADE_UP: &str = include_str!("../lua/made_up.lua");
 const MADE_UP_CONSUMES: &str = include_str!("../lua/made_up_consumes.lua");
 const SHEET: &str = include_str!("../lua/sheet.lua");
@@ -44,7 +45,7 @@ impl Addons {
     fn files(&self, addon: &str) -> Vec<&'static str> {
         match addon {
             CORE => {
-                let mut files = vec!["Specs.lua", "Core.lua", "Widgets.lua", "Window.lua", "Minimap.lua", "Settings.lua"];
+                let mut files = vec!["Specs.lua", "Core.lua", "Widgets.lua", "Window.lua", "Minimap.lua", "Settings.lua", "Updates.lua"];
                 if !self.release {
                     files.extend(["DevInfo.lua", "Dev.lua"]);
                 }
@@ -317,6 +318,7 @@ pub fn run(folder: &Path, release: bool, show_links: bool) -> Result<()> {
     let worn = decode(&global("wornLink")?)?;
     ensure!(worn == [(12640, 0, 2543), (10256, 12734, 7665)], "worn gear exported as {worn:?}");
     run_checks(&game, "build_tag.lua", BUILD_TAG)?;
+    run_checks(&game, "updates.lua", UPDATES)?;
 
     // Each module on its own. With only one there are no tabs, and a tab saved for one that's off is ignored.
     let (gear, consumes) = (("", "ID,OTHER=\"gear\",\"consumes\" "), ("", "ID,OTHER=\"consumes\",\"gear\" "));

@@ -78,6 +78,14 @@ function ns.PlaceHeader()
   if f.credit then f.credit:SetPoint("LEFT", f.headerEnd, "RIGHT", 10, 0) end -- cut off if there's little room
 end
 
+-- With a newer version, if Updates.lua has heard of one. Beside the sheet there's no room for that.
+function ns.DrawTitle()
+  if not (f and f.SetTitle and selected.spec) then return end
+  local tag = ns.BuildTag()
+  f:SetTitle((tag and "|cffff8000" .. tag .. "|r " or "") .. "Tomzopo Tools: " .. selected.spec.name .. " " .. ns.ClassName(selected.class)
+    .. (ns.update and not Docked() and " |cff40ff59(" .. ns.update .. " is available)|r" or ""))
+end
+
 -- Unknown or missing names fall back to the first of each.
 function ns.Select(class, specName, versionName)
   local spec = ns.Named(ns.Classes[class], specName)
@@ -85,8 +93,7 @@ function ns.Select(class, specName, versionName)
   selected.class, selected.spec, selected.version = class, spec, version
   TomzopoToolsCharDB[ns.PlaceKey()] = { class = class, spec = spec.name, version = version.name }
   if spec.name:find("^Feral") then TomzopoToolsCharDB.feral = spec.name end -- for ns.PlayerSpec
-  local tag = ns.BuildTag()
-  if f.SetTitle then f:SetTitle((tag and "|cffff8000" .. tag .. "|r " or "") .. "Tomzopo Tools: " .. spec.name .. " " .. ns.ClassName(class)) end
+  ns.DrawTitle()
   ns.SetDropdownText(f.classDropdown, ClassLabel(class))
   ns.SetDropdownText(f.specDropdown, SpecLabel(spec))
   ns.CallModules("Select")

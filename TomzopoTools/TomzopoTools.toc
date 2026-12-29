@@ -16,6 +16,7 @@ Widgets.lua
 Window.lua
 Minimap.lua
 Settings.lua
+Updates.lua
 #@do-not-package@
 DevInfo.lua
 Dev.lua
