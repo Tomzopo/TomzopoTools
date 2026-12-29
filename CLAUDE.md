@@ -154,7 +154,8 @@ Four addons in one repo and one download. The modules need the core and never ea
 - Everything comes from github.com/wowsims/forever (MIT). See THIRD_PARTY.md.
 - Healer lists (Resto Druid, Holy Paladin, Disc and Holy Priest, Resto Shaman) are blank on
   purpose, for the player to fill.
-- WowSims gives one item per slot, so its lists offer the spec's other lists as alternatives.
+- WowSims gives one item per slot, so its lists have no alternatives but what the player adds. Offering the spec's other lists' items
+  was removed: a Tier 1 item isn't an alternative on the Pre-Raid list, nor the other way round.
 - `ns.FactionTwins` pairs Horde items with the Alliance's version of them. WowSims doesn't pair them, so `factions.rs` does: only for
   one side each and the same but for the name, or for PvP and reputation gear nearly so. The names beside them are for checking.
   Lists and saved changes keep either ID, and Gear.lua (`ForFaction`) shows the player's side's, also in export links.

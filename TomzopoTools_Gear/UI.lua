@@ -145,7 +145,7 @@ if HandleModifiedItemClick then hooksecurefunc("HandleModifiedItemClick", OnLink
 
 local function OptionsFor(e)
   if e.cosmetic then return ns.GetCosmeticOptions(e.slot, e.id) end
-  return ns.GetAlternatives(spec, set, e.slot, e.id, key)
+  return ns.GetAlternatives(set, e.slot, e.id, key)
 end
 
 local function OpenMenu(owner, e)
