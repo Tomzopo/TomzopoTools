@@ -518,8 +518,14 @@ row("flask").__s.OnEnter(row("flask")); assert(want("flask","2")=="2" and look("
 assert(want("mh_imbue","4")=="4" and row("mh_imbue").entry.status=="ready" and row("oh_imbue").entry.status=="ready"); want("mh_imbue","5"); assert(row("oh_imbue").entry.status=="short","one stone counted for both hands")
 pickSpec(1); assert(row("flask").want.__text=="1","amount leaked to another spec"); pickSpec(2); pickList(2); assert(row("flask").want.__text=="6","amount changed with the list"); pickList(1)
 local function version(name) versions(function(n,_,pick) if n==name then pick() end end) end
-click(row("Strength")); click(row("Strength",250350)); version("Two-handed"); assert(row("flask").want.__text=="1" and row("Strength").entry.id==12451 and not row("oh_imbue"),"shared between versions")
-version("Dual wield"); assert(row("flask").want.__text=="6" and row("Strength").entry.id==250350 and row("oh_imbue"))
+click(row("Strength")); click(row("Strength",250350)); assert(row("Strength").entry.id==250350 and row("oh_imbue"))
+pickSpec(1); assert(not row("oh_imbue"),"an off-hand imbue with a two-hander"); pickSpec(3); version("Balanced")
+do local was=row("Strength").entry.id; local other=was==250350 and 12451 or 250350; click(row("Strength")); click(row("Strength",other)); want("flask","3"); version("Offensive")
+ assert(row("flask").want.__text=="1" and row("Strength").entry.id==was,"shared between versions"); version("Balanced"); assert(row("flask").want.__text=="3" and row("Strength").entry.id==other)
+ want("flask","1"); click(row("Strength"),"RightButton"); menu["Restore recommended"]() end
+-- a version that's gone, as last picked, opens the spec's first one
+core.Select("WARRIOR","Fury","Two-handed"); assert(core.selected.version.name=="Dual wield")
+assert(row("flask").want.__text=="6" and row("Strength").entry.id==250350)
 click(row("Strength"),"RightButton"); menu["Restore recommended"]()
 -- typing isn't overwritten by a redraw
 local b=row("flask").want; b.HasFocus=function() return true end; b.__text=""; ns.Refresh(); assert(b.__text=="",b.__text); b.HasFocus=nil
