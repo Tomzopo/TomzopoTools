@@ -117,6 +117,9 @@ Four addons in one repo and one download. The modules need the core and never ea
   Tier 1, Pre-Raid and tier sets don't change them for now. Across slots, a stat elixirs and
   scrolls share counts once, at the larger amount (`ns.Overlap`). Rows are green with enough in the bags, yellow
   if some is in the bank, red if short. Nothing is remembered once used up.
+- Ammo is a slot under Weapons for hunters, rogues and warriors. WowSims only picks one for hunters: for the others it starts empty, but in view. It isn't among WowSims' consumables: the kinds and their damage come from its
+  `sim/hunter/ammo_auto_gen.go`, and the pick from a build's settings. WowSims takes every weapon to fire arrows, so a hunter with a gun
+  has to pick a bullet. A hunter wants 1000 and the others 200 unless the player says otherwise (`ns.DefaultWant`), and one of anything else.
 - db.json has sources for gear only. Consumables' come from the files WowSims builds it from (`Sources` in consumables.rs): its
   AllTheThings, Questie and AtlasLoot extracts, and its spells' reagents for recipes. About 17 have none.
 - WowSims' holiday and ungrouped miscellaneous items are left out.

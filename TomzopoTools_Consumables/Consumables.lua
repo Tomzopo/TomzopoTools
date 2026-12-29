@@ -41,10 +41,12 @@ end
 -- Picks and wanted amounts are saved for each version of a spec, whichever of its lists is chosen.
 function ns.ConsumeKey(class, spec, version) return table.concat({ class, spec.name, version.name }, "/") end
 
-function ns.GetWant(key, slot) return (TomzopoToolsConsumablesCharDB.wants[key] or {})[slot] or 1 end
-function ns.SetWant(key, slot, n) -- one, unless told otherwise
+-- How many until the player says otherwise: one, but plenty of ammo for a hunter, and a stack for those who only pull with it.
+function ns.DefaultWant(key, slot) return slot ~= "ammo" and 1 or key:find("^HUNTER/") and 1000 or 200 end
+function ns.GetWant(key, slot) return (TomzopoToolsConsumablesCharDB.wants[key] or {})[slot] or ns.DefaultWant(key, slot) end
+function ns.SetWant(key, slot, n) -- nothing or 0 goes back to the default
   local wants = TomzopoToolsConsumablesCharDB.wants[key] or {}
-  wants[slot] = n and n > 1 and n or nil
+  wants[slot] = n and n > 0 and n ~= ns.DefaultWant(key, slot) and n or nil
   TomzopoToolsConsumablesCharDB.wants[key] = next(wants) and wants or nil
 end
 
