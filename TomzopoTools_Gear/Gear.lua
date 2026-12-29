@@ -40,8 +40,6 @@ local function ForFaction(id)
   return twins and twins[id] or id
 end
 
-local PAIR = { [11] = 12, [12] = 11, [13] = 14, [14] = 13 }
-
 -- Lists named "PreBiS (Cheap)" and so on are variants of "PreBiS", each picked in a dropdown of its own.
 local CHEAP, REP = { "Cheap", "Budget" }, { "Darkspear" }
 local function Variant(version, base, names)
@@ -93,27 +91,16 @@ function ns.RemoveItem(key, slot, id)
   SaveAdded(key, slot, ids)
 end
 
--- Other items for a slot, without the one in use: the list's own alternatives, or where it has none, what the
--- spec's other lists use there. Then what the player added, which the second table returned has as mine[id] = true.
-function ns.GetAlternatives(spec, set, slot, current, key)
+-- Other items for a slot, without the one in use: the list's own item and its alternatives, if it has any. Then what
+-- the player added, which the second table returned has as mine[id] = true.
+function ns.GetAlternatives(set, slot, current, key)
   local list, used = {}, { [current or 0] = true }
   local function add(id)
     id = id and ForFaction(id)
     if id and not used[id] then used[id] = true; list[#list + 1] = id end
   end
   add(set.items[slot]) -- the first choice stays on offer after swapping
-  if set.alts then
-    for _, id in ipairs(set.alts[slot] or {}) do add(id) end
-  else
-    for _, version in ipairs(spec.versions) do
-      for _, other in ipairs(version.sets) do
-        for _, items in ipairs({ other.items, other.tier and other.tier.items }) do
-          add(items[slot])
-          if PAIR[slot] then add(items[PAIR[slot]]) end
-        end
-      end
-    end
-  end
+  for _, id in ipairs(set.alts and set.alts[slot] or {}) do add(id) end
   local mine = {}
   for _, id in ipairs(key and AddedItems(key, slot) or {}) do
     id = ForFaction(id)

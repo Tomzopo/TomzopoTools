@@ -64,7 +64,7 @@ do local function from(id) return (select(3,ns.ItemText(id))) end
  local HELM,ALLY=272515,272760; assert(not ns.Items[HELM] and from(HELM)=="PvP reward" and from(777)=="" and ns.FactionTwins[HELM]==ALLY)
  local set={name="x",items={}}; ns.AddItem("k",1,HELM); ns.SetSlotItem("k",set,1,HELM); ns.AddItem("k",1,ALLY); assert(#TomzopoToolsGearDB.added.k[1]==1,"both sides' versions added")
  a,b=sides(function() return ns.GetSlotItem("k",set,1) end); assert(a==HELM and b==ALLY); a,b=sides(function() return ns.ListGear("k",set)[1][1] end); assert(a==HELM and b==ALLY,"exported the other side's")
- ns.SetSlotItem("k",set,1,nil); a,b=sides(function() local list,mine=ns.GetAlternatives({versions={}},set,1,nil,"k"); assert(#list==1 and mine[list[1]]); return list[1] end); assert(a==HELM and b==ALLY)
+ ns.SetSlotItem("k",set,1,nil); a,b=sides(function() local list,mine=ns.GetAlternatives(set,1,nil,"k"); assert(#list==1 and mine[list[1]]); return list[1] end); assert(a==HELM and b==ALLY)
  set.items[1]=HELM; ns.SetSlotItem("k",set,1,ALLY); assert(TomzopoToolsGearDB.custom.k==nil,"the list's own item saved as a change"); ns.RemoveItem("k",1,ALLY); assert(TomzopoToolsGearDB.added.k==nil)
  -- in the window it says where it's from, not that it was added
  local was=sl(1).entry.id; cursor=HELM; sl(1).__s.OnReceiveDrag(sl(1)); local row; for _,r in ipairs(f.rows.rows) do if r.entry and r.entry.slot==1 then row=r end end
@@ -81,7 +81,7 @@ do pickClass("DRUID"); pickSpec(3); local function row(slot) for _,r in ipairs(f
  for id in pairs(ns.Items) do assert((ns.Upgrades[id]~=nil)==(select(3,ns.ItemText(id)):find("^Tier 0.5")~=nil),id) end end
 -- ranked alternatives: known items, never the one in use
 for _,specs in pairs(ns.Classes) do for _,sp in ipairs(specs) do for _,v in ipairs(sp.versions) do for _,base in ipairs(v.sets) do for _,s in ipairs({base,base.tier}) do
-  if s.alts then for slot,id in pairs(s.items) do local a=ns.GetAlternatives(sp,s,slot,id); assert(v.name~="Made up" or #a>=1,slot.." has none"); for _,x in ipairs(a) do assert(ns.Items[x] and x~=id) end end end end end end end end
+  if s.alts then for slot,id in pairs(s.items) do local a=ns.GetAlternatives(s,slot,id); assert(v.name~="Made up" or #a>=1,slot.." has none"); for _,x in ipairs(a) do assert(ns.Items[x] and x~=id) end end end end end end end end
 local pre=madeUp("HUNTER",3); pickList(1); f.source.__s.OnClick(f.source); assert(popup=="https://example.com/raid" and popupTitle=="Some Guide",popupTitle)
 assert(not f.budget:IsShown() and not f.rep:IsShown(),"raid list with a budget")
 -- budget and reputation: dropdowns of their own, on lists that have them, each saving its own changes
@@ -242,8 +242,15 @@ check(false,"replaced enchant still ticked"); bags[1]=link(hid,want); check(true
 local two={name="x",items={[16]=hid,[17]=hid},enchant={[16]=1900,[17]=1900}}; TomzopoToolsGearCharDB.enchanted[hid]={[1900]=1}
 for _,e in ipairs((ns.BuildEntries("k",two))) do if e.slot>15 and e.id then assert(e.enchanted==(e.slot==16),"one enchant counted twice") end end
 C_Container=nil; owned[hid]=nil; TomzopoToolsGearCharDB.enchanted={}; ns.SetManual(hid,false); ns.Refresh()
--- WowSims lists offer what the spec's other lists use
-pickClass("WARRIOR"); pickSpec(2); local a=ns.GetAlternatives(ns.Classes.WARRIOR[2],ns.Classes.WARRIOR[2].versions[1].sets[1],16,sl(16).entry.id); assert(#a>=1)
+-- on every list of every spec, a slot offers nothing from another list
+do local lists,slots=0,0; for class,specs in pairs(ns.Classes) do for _,sp in ipairs(specs) do for _,v in ipairs(sp.versions) do for _,base in ipairs(v.sets) do for _,s in ipairs({base,base.tier}) do
+ if not s.alts then lists=lists+1; for slot=1,18 do local id=ns.GetSlotItem("none",s,slot); if slot~=4 then slots=slots+1; assert(#ns.GetAlternatives(s,slot,id,"none")==0,class.." "..sp.name.." "..s.name.." "..slot) end end end end end end end end
+ assert(lists>0); print("lists offering only their own items: "..lists..", slots: "..slots) end
+-- a list without alternatives doesn't offer what the spec's other lists use, only its own item once it's swapped
+pickClass("ROGUE"); pickSpec(3); for i=1,2 do pickList(i); local h=sl(1); local own=h.entry.id; h.__s.OnClick(h,"LeftButton")
+ assert(own and #opts()==1 and opts()[1].entry.id==own and not opts()[1].alt,"another list's item on offer"); for _,r in ipairs(f.flyout.list.rows) do assert(not (r:IsShown() and r.divider:IsShown()),"a divider over nothing") end
+ cursor=777; add("item").__s.OnReceiveDrag(add("item")); assert(h.entry.id==777 and #opts()==2 and opts()[2].alt==own and not opts()[2].mine,"the list's own not offered")
+ f.flyout.reset.__s.OnClick(); assert(h.entry.id==own); TomzopoToolsGearDB.added={}; ns.Refresh() end; pickList(1)
 pickClass("MAGE"); assert(f.credit.__text:find("WowSims"))
 -- with one version the credit follows the heading, which has to be level with the dropdowns or the credit moves
 pickClass("HUNTER"); pickSpec(1); assert(f.headerEnd==f.heading and not f.dropdown:IsShown())
