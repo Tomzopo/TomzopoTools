@@ -35,6 +35,9 @@ Choose **Import** when the site asks. Your other settings there stay as they are
 site yourself; the box with the link says which. Click the
 source at the top right of the window for a link to the spec's page on WowSims.
 
+When someone in your guild or group has a newer version, a line in the chat says so, and so does the window's title. Addons
+can't go online to check, so they tell each other their version.
+
 It comes as four addons in one download. **Tomzopo Tools** is the window, minimap button and settings; **TZT: Gear**,
 **TZT: Consumables** and **TZT: Export** are modules that need it. Turn off a module you don't want in the game's AddOns list.
 

@@ -26,6 +26,7 @@ Four addons in one repo and one download. The modules need the core and never ea
   - `Minimap.lua`: the minimap button, drawn like LibDBIcon's but without the library. Its place is
     `TomzopoToolsDB.minimapAngle`.
   - `Settings.lua`: the pages in the game's options, under AddOns: the core's, and one under it for each module with settings.
+  - `Updates.lua`: says when there's a newer version, heard from guild and group members' addons.
   - `Dev.lua`: the dev window under the main one. Not in releases. Its switches come from `ns.ListSettings`, and its resets go by
     each module's `saved`: anything not named there counts as a setting, so add new saved lists to it. `DevInfo.lua`, git-ignored, is
     what it shows about the checkout; `./addon.sh dev` writes it, so it's as of the last switch.
@@ -127,6 +128,11 @@ Four addons in one repo and one download. The modules need the core and never ea
   (`ns.BuildTag`). The `@do-not-package@` block in Core.lua that
   sets it is cut from releases by `addon.sh` and the packager; the tests run with and without it. The same goes
   for the dev files' lines in the `.toc`; the files themselves are left out by `finish_release` and `.pkgmeta`.
+- Updates: on login and on joining a group the addon sends its version to the guild and group, and only those with a newer one answer.
+  The message is just the version tag, so other kinds can be added later: this ignores what it can't read. Everyone is told of
+  full releases, players on a beta or alpha of betas, and only those on an alpha of alphas. It's said in the chat once a login, in the full window's title and in the
+  minimap button's tooltip, and forgotten after a week without hearing it (`TomzopoToolsDB.update`). The working copy has no version, so it
+  neither sends nor hears; to see the notice, `/run TomzopoTools.ShowUpdate("v9.9.9")`.
 - The game writes settings straight into the saved tables, then a callback applies them
   (`ns.ApplySheetSettings` in Window.lua, or the function a module gives `Check`). `SetParentInitializer` is avoided
   since it can taint the game's options. The options can't be opened in combat.
