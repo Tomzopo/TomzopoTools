@@ -254,8 +254,7 @@ the thread in it. Don't create worktrees yourself.
 - When adding a feature, extend the tests to click through it.
 - Every release gets a new version, betas too; `-beta` and `-alpha` have no number. The first number is for major releases, and
   only the user decides when. The second is for new features, the third for bug fixes and very minor features. If it's unclear
-  which one a release is, ask. The first tags, `v0.1.1-beta1` to `-beta3`, are from before this and count as 0.1.1, 0.2.0 and
-  0.3.0, so the next is `v0.3.1-beta` or `v0.4.0-beta`, typed in full.
+  which one a release is, ask. The first tags, `v0.1.1-beta1` to `-beta3`, are from before this.
 - The version is the Git tag (`v1.2.3`, `v1.2.3-beta`, `v1.2.3-alpha`). Leave `@project-version@` in the
   `.toc`: `addon.sh` and the packager fill it in.
 - Pushing a `v*` tag runs `.github/workflows/release.yml`. It publishes to CurseForge only if the
@@ -264,50 +263,8 @@ the thread in it. Don't create worktrees yourself.
 
 ## To do
 
-Take finished items out, rather than ticking them. Anything new goes under the part of the addon it's about.
+Planned work is in the repo's GitHub issues, not here: `gh issue list`. The repo is public, so its issues are too.
 
-### 1. Before the first public release
-
-- [ ] Look at the panel beside the character sheet on a hunter: Survival, Melee weave, Pre-Raid, Max.
-  Check that the budget dropdown fits and whether the list name is cut off; shorten its label if so.
-- [ ] Try a release in the game (`./addon.sh release beta`), as players get it, without the dev window.
-- [ ] Update the actions in `release.yml` that GitHub warns about: `checkout` and `upload-artifact`.
-- [ ] Take screenshots for the CurseForge page: the full window, the panel beside the sheet, and Consumables.
-- [ ] Write the CurseForge description.
-
-### 2. Publishing on CurseForge
-
-In this order; the README has the details. Only the user does the first three.
-
-- [ ] Create the CurseForge project, "TomzopoTools: BiS Gear & Consumables", and an API token.
-- [ ] Add the token to the GitHub repo as the secret `CF_API_TOKEN`.
-- [ ] Last, since it turns publishing on: add the project's ID as the variable `CURSEFORGE_PROJECT_ID`.
-- [ ] Tag the next beta, the first to go out, and install it from CurseForge to check it.
-
-### 3. Ideas, not started
-
-Gear:
-- Improve the page a slot opens to: a new header and better info on each item.
-- BiS markers on the real gear slots of the character sheet.
-- Custom lists, made by the player, with import and export.
-- Ranked alternatives, for any spec, showing how each compares with the BiS item. The tools have to work out the rankings first.
-- Lists for each boss: pick the boss and see the BiS for it, since some gear is better against a creature type or in a
-  certain zone.
-- With those, one list of everything needed to have BiS for every boss.
-- Lists from other guides, once their authors agree (see Data sources).
-
-Consumables:
-- Lists for each raid, with cheaper alternatives where a raid allows it, and what it calls for,
-  such as protection potions.
-- Pop the shopping list out into a small window of its own, which can also attach to the auction house window.
-- A bar on the screen that tracks your consumables, such as what's active and what's running out, with buttons to use them.
-
-Export:
-- Copy the whole character, with race and professions, as text for the site's Addon Import. WowSimsExporter does this already.
-
-Legacy (a new module):
-- Track the account's alts, starting with the basics: each one's level, and its professions with their levels and
-  specialisations, such as Gnomish or Goblin Engineering and Tribal Leatherworking.
-
-Whole addon:
-- Controller support.
+- Read the issue before starting on one. If it leaves something to settle, ask.
+- A pull request that finishes an issue has `Closes #12` in its description, with the issue's number.
+- Issues are labelled by the part of the addon they're about. The milestone "First full release" has what's left before that.
