@@ -91,6 +91,8 @@ Four addons in one repo and one download. The modules need the core and never ea
   shown in a box to copy.
 - Items the player adds to a slot are kept in `TomzopoToolsGearDB.added`, by the same names (shirts and tabards in
   `TomzopoToolsGearCharDB.added`), apart from the one in use in `custom`. They stay among the alternatives until removed by right-click.
+- The two ring slots share their alternatives, and so do the two trinket slots (`ns.PAIRED`): the lists' own and those added, which
+  are saved under the slot they were added to and removed from both. What's in use in the other slot isn't offered.
 - Enchants have no alternatives: picking one replaces it (`TomzopoToolsGearDB.enchants`, 0 for none). A pick that
   doesn't go on the item in use (`EnchantFits`) is left out but not forgotten.
 - `ns.Enchants` has every enchant for a slot up to WowSims' `CURRENT_PHASE`, as its own picker shows. Above that is its "Unknown" phase:

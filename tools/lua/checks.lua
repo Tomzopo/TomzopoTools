@@ -178,6 +178,22 @@ do local function row(id) for _,r in ipairs(opts()) do if r.alt==id then return 
  -- from before added items were saved: the one in use is kept, once
  local db=TomzopoToolsGearDB; TomzopoToolsGearDB={custom={k={[1]=777,[2]=0}}}; ns.InitDB(); ns.InitDB(); local kept=TomzopoToolsGearDB.added.k; assert(#kept[1]==1 and kept[1][1]==777 and kept[2]==nil)
  ns.RemoveItem("k",1,777); ns.InitDB(); assert(next(TomzopoToolsGearDB.added)==nil,"a removed item came back"); TomzopoToolsGearDB=db end
+-- the two ring slots share their alternatives, and the two trinket slots: the lists' and the player's
+for _,p in ipairs({{11,12},{13,14}}) do local x,y=p[1],p[2]; local set={name="x",items={[x]=1,[y]=2},alts={[x]={3},[y]={4,3}}}
+ local function has(slot,want) local ids,mine=ns.GetAlternatives(set,slot,(ns.GetSlotItem("k",set,slot)),"k"); local got=table.concat(ids,","); assert(got==want,slot..": "..got.." instead of "..want); return mine end
+ has(x,"3,4"); has(y,"4,3"); ns.AddItem("k",x,777); ns.SetSlotItem("k",set,x,777); assert(has(x,"1,3,4")[777]==nil); has(y,"4,3,1")
+ ns.SetSlotItem("k",set,y,1); has(x,"3,2,4"); ns.SetSlotItem("k",set,x,nil); assert(ns.GetSlotItem("k",set,x)==1 and ns.GetSlotItem("k",set,y)==2,"restored into both slots")
+ assert(has(x,"3,4,777")[777] and has(y,"4,3,777")[777],"an added item isn't on offer in both"); ns.RemoveItem("k",y,777); has(x,"3,4"); has(y,"4,3")
+ set.items[y],set.alts=1,nil; ns.SetSlotItem("k",set,x,5); has(x,"1"); ns.SetSlotItem("k",set,x,nil) end
+assert(TomzopoToolsGearDB.added.k==nil and TomzopoToolsGearDB.custom.k==nil)
+-- and in the window: added to one, picked in the other
+do local a,b=sl(11),sl(12); local function row(id) for _,r in ipairs(opts()) do if r.alt==id then return r end end end
+ local own,own2=a.entry.id,b.entry.id; equip[780]="INVTYPE_FINGER"; a.__s.OnClick(a,"LeftButton"); cursor=780; add("item").__s.OnReceiveDrag(add("item")); assert(a.entry.id==780)
+ f.flyout.reset.__s.OnClick(); assert(a.entry.id==own); if not f.flyout:IsShown() or f.flyout.slot~=12 then b.__s.OnClick(b,"LeftButton") end
+ assert(row(780) and row(780).mine and not row(own),"ring 1's added ring isn't on ring 2"); row(780).__s.OnClick(row(780),"LeftButton"); assert(b.entry.id==780 and a.entry.id==own)
+ b.__s.OnClick(b,"LeftButton"); f.flyout.reset.__s.OnClick(); assert(b.entry.id==own2)
+ b.__s.OnClick(b,"LeftButton"); menu={}; row(780).__s.OnClick(row(780),"RightButton"); menu["Remove from alternatives"](); assert(not row(780) and next(TomzopoToolsGearDB.added)==nil)
+ h.__s.OnClick(h,"LeftButton") end
 local box=f.flyout.show.box; assert(box.__checked==true); f.flyout.show.__s.OnClick(); assert(not on(first) and box.__checked==false); f.flyout.show.__s.OnClick(); assert(on(first) and box.__checked==true)
 h.__s.OnClick(h,"LeftButton"); assert(not f.flyout:IsShown() and not h.open:IsShown())
 -- what's hidden stays hidden: on other lists and classes, and after logging in again. Weapons are for each class
