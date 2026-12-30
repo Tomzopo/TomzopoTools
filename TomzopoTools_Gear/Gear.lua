@@ -3,6 +3,7 @@ local _, ns = ...
 local core = TomzopoTools
 
 ns.COSMETIC = { [4] = true, [19] = true } -- shirt and tabard: shared by all sets, never counted
+ns.PAIRED = { [11] = 12, [12] = 11, [13] = 14, [14] = 13 } -- rings and trinkets go in either slot, so the two share their alternatives
 ns.SLOT_ORDER = { 1, 2, 3, 15, 5, 4, 19, 9, 10, 6, 7, 8, 11, 12, 13, 14, 16, 17, 18 }
 ns.SLOT_INFO = {
   [1] = { "HeadSlot", "Head" }, [2] = { "NeckSlot", "Neck" }, [3] = { "ShoulderSlot", "Shoulders" },
@@ -83,7 +84,7 @@ function ns.AddItem(key, slot, id)
   SaveAdded(key, slot, ids)
 end
 
-function ns.RemoveItem(key, slot, id)
+local function RemoveFrom(key, slot, id)
   local ids = {}
   for _, other in ipairs(AddedItems(key, slot)) do
     if ForFaction(other) ~= ForFaction(id) then ids[#ids + 1] = other end
@@ -91,20 +92,36 @@ function ns.RemoveItem(key, slot, id)
   SaveAdded(key, slot, ids)
 end
 
+function ns.RemoveItem(key, slot, id)
+  RemoveFrom(key, slot, id)
+  if ns.PAIRED[slot] then RemoveFrom(key, ns.PAIRED[slot], id) end
+end
+
 -- Other items for a slot, without the one in use: the list's own item and its alternatives, if it has any. Then what
--- the player added, which the second table returned has as mine[id] = true.
+-- the player added, which the second table returned has as mine[id] = true. A ring or trinket slot has the other one's
+-- too, but not what's in use there, unless the list has the same item in both.
 function ns.GetAlternatives(set, slot, current, key)
   local list, used = {}, { [current or 0] = true }
   local function add(id)
     id = id and ForFaction(id)
     if id and not used[id] then used[id] = true; list[#list + 1] = id end
   end
-  add(set.items[slot]) -- the first choice stays on offer after swapping
-  for _, id in ipairs(set.alts and set.alts[slot] or {}) do add(id) end
+  local slots, other = { slot }, ns.PAIRED[slot]
+  if other then
+    slots[2] = other
+    local there = ns.GetSlotItem(key, set, other)
+    if there and set.items[slot] ~= set.items[other] then used[there] = true end
+  end
+  for _, s in ipairs(slots) do
+    add(set.items[s]) -- the first choice stays on offer after swapping
+    for _, id in ipairs(set.alts and set.alts[s] or {}) do add(id) end
+  end
   local mine = {}
-  for _, id in ipairs(key and AddedItems(key, slot) or {}) do
-    id = ForFaction(id)
-    if not used[id] then used[id], mine[id] = true, true; list[#list + 1] = id end
+  for _, s in ipairs(slots) do
+    for _, id in ipairs(key and AddedItems(key, s) or {}) do
+      id = ForFaction(id)
+      if not used[id] then used[id], mine[id] = true, true; list[#list + 1] = id end
+    end
   end
   return list, mine
 end
@@ -162,6 +179,10 @@ end
 function ns.SetSlotItem(key, set, slot, id)
   if ns.COSMETIC[slot] then TomzopoToolsGearCharDB.cosmetic[slot] = id; return end
   local custom = TomzopoToolsGearDB.custom[key] or {}
+  local other = ns.PAIRED[slot]
+  if not id and other and custom[other] and ForFaction(custom[other]) == ForFaction(set.items[slot]) then
+    custom[other] = nil -- it had moved to the other slot: restoring it here would leave it in both
+  end
   if id and ForFaction(id) == ForFaction(set.items[slot]) then id = nil end
   if id == 0 and not set.items[slot] then id = nil end
   custom[slot] = id
