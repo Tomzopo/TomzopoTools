@@ -11,10 +11,12 @@ use std::{
     path::{Path, PathBuf},
 };
 
-const CORE: &str = "TomzopoTools";
+pub const CORE: &str = "TomzopoTools";
 const GEAR: &str = "TomzopoTools_Gear";
 const CONS: &str = "TomzopoTools_Consumables";
 const EXPORT: &str = "TomzopoTools_Export";
+/// The core, then its modules. Each is an addon to the game.
+pub const ALL: [&str; 4] = [CORE, GEAR, CONS, EXPORT];
 
 const API: &str = include_str!("../lua/api.lua");
 const CHECKS: &str = include_str!("../lua/checks.lua");
@@ -58,7 +60,7 @@ impl Addons {
     }
 
     fn check_files(&self) -> Result<()> {
-        for addon in [CORE, GEAR, CONS, EXPORT] {
+        for addon in ALL {
             let toc = read(self.folder.join(addon).join(format!("{addon}.toc")))?;
             let files: Vec<&str> = toc.lines().filter(|l| !l.is_empty() && !l.starts_with('#')).collect();
             ensure!(files == self.files(addon), "{addon}.toc loads {files:?}");

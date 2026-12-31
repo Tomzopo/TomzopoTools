@@ -2,7 +2,7 @@
 local ADDON, ns = ...
 TomzopoTools = ns -- modules are addons of their own, so this is how they reach the core
 
--- Cut from every release, by addon.sh and by the CurseForge packager.
+-- Cut from every release, by tools/src/addon.rs and by the CurseForge packager.
 --@do-not-package@
 ns.dev = true
 --@end-do-not-package@

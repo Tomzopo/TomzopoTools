@@ -5,6 +5,8 @@ player's character, with collected tracking, and the consumables to go with them
 
 ## Commands
 
+On Windows without Bash, `cargo addon test` and so on do the same, from the top folder (`.cargo/config.toml`).
+
 - `./addon.sh setup`: builds the tools, which are in Rust. Optional: `test` and `data` build them too when needed
 - `./addon.sh test`: run after every change to the Lua or the tools
 - `./addon.sh dev [worktree or branch]` / `dev list` / `release [vX|beta]` / `status`: which version the game loads
@@ -37,7 +39,10 @@ Four addons in one repo and one download. The modules need the core and never ea
 - `TomzopoTools_Export/` ("TZT: Export"): `Export.lua` (wowsims.com links, the worn gear and the player's spec; no UI) and
   `UI.lua` (its two buttons).
 - `TomzopoTools/Specs.lua`, and each module's `Data.lua`: **generated**. Change `tools/src/build_data.rs` and run `./addon.sh data` instead.
-- `tools/`: a Rust crate, one program with `test`, `data` and `icon` commands (`src/main.rs`). Its build goes in `tools/target`, git-ignored.
+- `tools/`: a Rust crate, one program with all the commands (`src/main.rs`); `addon.sh` only runs it. Its build goes in `tools/target`, git-ignored.
+- `tools/src/addon.rs`: `dev`, `release`, `status`, `tag`, and what `test` and `data` run. A dev install is symlinks, or junctions on
+  Windows, where symlinks need admin rights. The game's folder is `WOW_ADDONS`, or the usual one on a Mac, or where Battle.net installed it on
+  Windows. Its tests switch made-up folders, never the game's.
 - `tools/src/consumables.rs`: the consumables part of the data: slots, WowSims' picks and their options.
 - `tools/src/factions.rs`: which side can get an item, and the other side's version of it.
 - `tools/src/upgrades.rs`: the Tier 0.5 sets: their quests, and the dungeon set's pieces those take.
@@ -51,7 +56,7 @@ Four addons in one repo and one download. The modules need the core and never ea
 ## Modules
 
 - A module is a table given to `TomzopoTools.RegisterModule`; the top of `Core.lua` lists its fields and the functions
-  the core calls. A new one shouldn't need changes to the core, only its folder in `ALL` in `addon.sh`, `.pkgmeta`
+  the core calls. A new one shouldn't need changes to the core, only its folder in `.pkgmeta`, and in `ALL`
   and `files` in `test_addon.rs`.
 - In a module, `ns` is its own and `core` is the core's. Gear's `f` is the core's window; the modules hang their frames on it.
 - Each has its own saved data: `TomzopoToolsDB`, `TomzopoToolsGearDB`, `TomzopoToolsConsumablesDB`, and `...CharDB` per character.
@@ -131,7 +136,7 @@ Four addons in one repo and one download. The modules need the core and never ea
   On login, not on `/reload`, both start on the character's own class and spec (`StartingPlace` in Window.lua).
 - The window title starts with [Dev] when `ns.dev` is set, or like [v0.8.0 Beta] in a beta or alpha
   (`ns.BuildTag`). The `@do-not-package@` block in Core.lua that
-  sets it is cut from releases by `addon.sh` and the packager; the tests run with and without it. The same goes
+  sets it is cut from releases by `addon.rs` and the packager; the tests run with and without it. The same goes
   for the dev files' lines in the `.toc`; the files themselves are left out by `finish_release` and `.pkgmeta`.
 - Updates: on login and on joining a group the addon sends its version to the guild and group, and only those with a newer one answer.
   The message is just the version tag, so other kinds can be added later: this ignores what it can't read. Everyone is told of
@@ -259,7 +264,7 @@ the thread in it. Don't create worktrees yourself.
   only the user decides when. The second is for new features, the third for bug fixes and very minor features. If it's unclear
   which one a release is, ask. The first tags, `v0.1.1-beta1` to `-beta3`, are from before this.
 - The version is the Git tag (`v1.2.3`, `v1.2.3-beta`, `v1.2.3-alpha`). Leave `@project-version@` in the
-  `.toc`: `addon.sh` and the packager fill it in.
+  `.toc`: `addon.rs` and the packager fill it in.
 - Pushing a `v*` tag runs `.github/workflows/release.yml`. It publishes to CurseForge only if the
   repo variable `CURSEFORGE_PROJECT_ID` is set: only the user sets it, once they're ready to publish.
   `.pkgmeta` lists what stays out of the zip, so add new top-level dev files there.
