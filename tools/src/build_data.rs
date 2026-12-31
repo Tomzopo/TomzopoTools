@@ -153,9 +153,7 @@ fn classes() -> Vec<(&'static str, Vec<Spec>)> {
     vec![
         ("DRUID", vec![
             spec("Balance", "Spell_Nature_StarFall", one(two("druid/balance", "defaults.siml", "gear_sets/pre_raid.gear.siml"))),
-            spec("Feral Cat", "Ability_Druid_CatForm", vec![
-                version("Cat", only("Default", cat, "cat.gear.siml")),
-                version("Hybrid", only("Default", cat, "hybrid.gear.siml"))]),
+            spec("Feral Cat", "Ability_Druid_CatForm", vec![version("Cat", two(cat, "phase_1.gear.siml", "cat.gear.siml"))]),
             spec("Feral Bear", "Ability_Racial_BearForm", vec![
                 version("Bear", only("Default", bear, "bear.gear.siml")),
                 version("Hybrid", only("Default", bear, "hybrid.gear.siml"))]),
@@ -174,8 +172,8 @@ fn classes() -> Vec<(&'static str, Vec<Spec>)> {
         ("PALADIN", vec![
             spec("Holy", "Spell_Holy_HolyBolt", healer()),
             spec("Protection", "Spell_Holy_DevotionAura", vec![
-                version("Balanced", only("BiS", prot, "balanced_bis.gear.siml")),
-                version("Offensive", only("BiS", prot, "offensive_bis.gear.siml"))]),
+                version("Balanced", two(prot, "balanced_bis.gear.siml", "balanced_prebis.gear.siml")),
+                version("Offensive", only("PreBiS", prot, "offensive_prebis.gear.siml"))]),
             spec("Retribution", "Spell_Holy_AuraOfLight", vec![
                 version("Unsealed Wrath", two(ret, "p1_unsealed_wrath.gear.siml", "default.gear.siml")),
                 version("Holy Shock", two(ret, "p1_holy_shock.gear.siml", "holy_shock.gear.siml"))])]),
