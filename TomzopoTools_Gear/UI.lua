@@ -832,7 +832,7 @@ local function DrawFlyout()
   p.panel:SetPoint("BOTTOMRIGHT", -edge, edge)
   p.panel:SetHeight(math.max(1, panel))
   p.panel:SetShown(enchant > 0)
-  local across = pane and f.list:GetWidth() or PICK_W - 6 -- the menu has a border of its own to stay inside
+  local across = pane and f.list:GetWidth() or PICK_W -- as a menu, up to the menu's border
   p.panel.edge:Fit(across)
   p.reset:SetPoint("RIGHT", -side, 0)
   PlaceFlyout(pane, top + rows + foot)

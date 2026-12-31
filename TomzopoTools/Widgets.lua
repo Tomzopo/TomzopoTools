@@ -375,16 +375,32 @@ function ns.BackButton(parent, onClick)
   return b
 end
 
--- The sheet's metal divider lying across a frame, y above its top. Call line:Fit(width) when that changes: the frame's whole
--- width where it meets the upright divider or the window's border, which are drawn over its ends, as on the sheet.
+-- The sheet's metal divider lying down, without the flared ends it has standing up: across, they never sat right
+-- against a border. Set its width; its height is the divider's thickness.
+local CUT = 0.25 -- of the art's length, from each end: the flares are in it, and the rest is the same all along
+function ns.LyingDivider(frame, layer, sublayer)
+  local line = frame:CreateTexture(nil, layer, nil, sublayer)
+  local art = C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo("common-framedivider")
+  local file = art and (art.file or art.filename)
+  if file and art.leftTexCoord then
+    line:SetTexture(file)
+    local l, r, t, b = art.leftTexCoord, art.rightTexCoord, art.topTexCoord, art.bottomTexCoord
+    t, b = t + (b - t) * CUT, b - (b - t) * CUT
+    line:SetTexCoord(r, t, l, t, r, b, l, b) -- the art stands up: turned a quarter to the left, so its top is at the left
+    line:SetHeight(11)
+  else
+    line:SetColorTexture(0.45, 0.35, 0.2, 1)
+    line:SetHeight(3)
+  end
+  return line
+end
+
+-- That lying across a frame, y above its top. Call line:Fit(width) when that changes: the frame's whole width, up to the
+-- border or the upright divider.
 function ns.CrossDivider(frame, y)
-  local line = frame:CreateTexture(nil, "ARTWORK")
-  local art = ns.HasAtlas("common-framedivider")
-  if art then line:SetAtlas("common-framedivider") else line:SetColorTexture(0.45, 0.35, 0.2, 1) end
-  line:SetWidth(art and 11 or 3)
+  local line = ns.LyingDivider(frame, "ARTWORK")
   line:SetPoint("CENTER", frame, "TOP", 0, y)
-  line:SetRotation(math.pi / 2) -- the art stands up
-  return { Fit = function(_, width) line:SetHeight(width) end }
+  return { Fit = function(_, width) line:SetWidth(width) end }
 end
 
 -- Six dots at the right end of a row that can be dragged. grip:Light(on) when the mouse is on the row.
@@ -458,31 +474,28 @@ end
 function ns.PaneEdges(parent, left)
   local edges = CreateFrame("Frame", nil, parent)
   edges:SetFrameLevel(left:GetFrameLevel() + 20) -- over the panes and what's in them
-  local thick = ns.HasAtlas("common-framedivider") and 11 or 3
-  local function Divider(layer, frame)
-    local line = (frame or edges):CreateTexture(nil, "OVERLAY", nil, layer)
-    if thick == 11 then line:SetAtlas("common-framedivider") else line:SetColorTexture(0.45, 0.35, 0.2, 1) end
-    line:SetWidth(thick)
-    return line
-  end
   -- The upright one lies over the line above and the window's border below, its flared ends on them, as on the sheet.
-  -- The lines lying down stay under the border, which covers their ends.
+  -- The lines lying down have no flares, and stay under the border, which covers their ends.
   local over = CreateFrame("Frame", nil, edges)
   over:SetAllPoints(parent)
   local border = type(parent.NineSlice) == "table" and parent.NineSlice:GetFrameLevel() or 0
   over:SetFrameLevel(math.max(edges:GetFrameLevel(), border) + 1)
-  edges.divider = Divider(0, over)
+  edges.divider = over:CreateTexture(nil, "OVERLAY")
+  if ns.HasAtlas("common-framedivider") then
+    edges.divider:SetAtlas("common-framedivider")
+    edges.divider:SetWidth(11)
+  else
+    edges.divider:SetColorTexture(0.45, 0.35, 0.2, 1)
+    edges.divider:SetWidth(3)
+  end
   edges.divider:SetPoint("TOP", left, "TOPRIGHT")
   edges.divider:SetPoint("BOTTOM", left, "BOTTOMRIGHT")
-  -- the same art lying down, as in the game's group finder
-  edges.top, edges.bottom = Divider(1), Divider(1)
+  edges.top, edges.bottom = ns.LyingDivider(edges, "OVERLAY", 1), ns.LyingDivider(edges, "OVERLAY", 1)
   edges.top:SetPoint("CENTER", edges, "TOP")
   edges.bottom:SetPoint("CENTER", edges, "BOTTOM")
-  edges.top:SetRotation(math.pi / 2)
-  edges.bottom:SetRotation(math.pi / 2)
   function edges:Fit(width)
-    self.top:SetHeight(width)
-    self.bottom:SetHeight(width)
+    self.top:SetWidth(width)
+    self.bottom:SetWidth(width)
   end
   return edges
 end

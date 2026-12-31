@@ -231,7 +231,7 @@ made-up lists. Leave that code in.
   lists use first; keeping added enchants as alternatives was disliked. The main list has none. "Show on model" is an icon and a tickbox at the top,
   left out for items with no look: necks, rings, trinkets and relics (`ns.HasLook`).
 - The list's side looks like the right side of the character sheet (`SidePane`, `HeadingArt`), and meets the dressing
-  room under the sheet's brown metal divider, which also runs along the top (`PaneEdges`); a thin grey line there was disliked, and adding an item like its New Set button (`AddButton`).
+  room under the sheet's brown metal divider, which also runs along the top (`PaneEdges`); a thin grey line there was disliked. Standing up it has its flared ends, lying over the lines it meets; lying down it has none (`LyingDivider`), as they never sat right against a border, and adding an item like its New Set button (`AddButton`).
   The small yellow menu arrow was disliked; the square arrow button (`ArrowButton`) is used instead.
 
 ## Branches and worktrees
