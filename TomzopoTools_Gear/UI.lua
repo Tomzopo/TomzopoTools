@@ -3,6 +3,8 @@ local core = TomzopoTools
 
 local LEFT, RIGHT, BOTTOM = { 1, 2, 3, 15, 5, 4, 19, 9 }, { 10, 6, 7, 8, 11, 12, 13, 14 }, { 16, 17, 18 }
 local CHECK, CROSS, ROW_INSET = core.CHECK, core.CROSS, core.ROW_INSET
+local COMPLETE = { 0.1, 0.8, 0.2 } -- a row whose item and enchant are both ticked
+local UNENCHANTED = { 1, 0.82, 0 } -- the item, but not its enchant: the yellow of Consumables' rows with some in the bank
 local PICK_W, PICK_H, PICK_ROWS = 300, core.TALL_ROW_H, 9 -- the picker: its width beside the model, a row, and how many before it scrolls
 local TIER_W, BUDGET_W = 88, 72 -- the tier and budget dropdowns
 local REP_W, REP_BESIDE_W = 138, 102 -- the reputation dropdown, and on the sheet, where its label is shorter
@@ -396,8 +398,9 @@ local function FillRow(r, line)
   r.mark:SetShown(e.id ~= nil)
   r.mark:SetTexture(e.status and CHECK or CROSS)
   FillEnchant(r.enchant, e, r.compact)
-  if e.id and e.status and (not e.enchant or e.enchanted) then r.tint:SetColorTexture(0.1, 0.8, 0.2, 0.18) -- complete
-  else r.tint:SetColorTexture(1, 1, 1, 0) end
+  local color
+  if e.id and e.status then color = (not e.enchant or e.enchanted) and COMPLETE or UNENCHANTED end
+  core.RowStatus(r, color)
   r:Show()
 end
 

@@ -119,7 +119,9 @@ Four addons in one repo and one download. The modules need the core and never ea
 - In the full window, rows have a source column (`AddSourceColumn` and `SplitSource` in Widgets.lua): an icon for the kind, and who.
 - What a consumable does is the game's own description of its spell (`ns.ItemEffect`), so it's in the player's language and not in
   the data. Until it loads, and where another pick covers some of the stats, it's the stats, the covered ones in grey.
-- A row in the item list turns green once the item and its enchant, if it has one, are both ticked.
+- A row in the item list turns green once the item and its enchant, if it has one, are both ticked, and yellow with the item but
+  not its enchant. Status colours, here and in Consumables, are `core.RowStatus`: the fill of the game's stat bars
+  (`common-stat-bar-white`), tinted. A gradient fading from the left, and the stripes' band in grey and tinted, were disliked.
 - `better` in build_data.rs swaps Boots - Minor Speed for Boots - Speed in every list.
 - Consumables: a slot is a set that replaces one another (WowSims' `groupName`, or its one flask, food and so on).
   Picks (`TomzopoToolsConsumablesDB.picks`) and wanted amounts (`TomzopoToolsConsumablesCharDB.wants`) are saved per class,
@@ -220,7 +222,9 @@ made-up lists. Leave that code in.
   shopping list is on the right (`ns.ShoppingList`): what's missing and where to get it, then what to take from the bank. One full-width
   list was too long and messy, and the picks without section headings were missed. Main lists' headings are slim (`line.slim`) to save room. It used to open in the list, with a plus and minus.
 - Rows of the list and the alternatives are buttons (`MakeRowButton` in Widgets.lua) with the art of the lists in the game's options:
-  they light up under the mouse and give when pressed.
+  they light up under the mouse and give when pressed. Every other row has the band behind every other stat on the character
+  sheet (`row.stripe`, the atlas `UI-Character-Info-Line-Bounce`), softer, and over the button art, which hides it if it's under.
+  It counts again after each heading, divider or add button.
   An opened slot has its icon (the game's empty slot) and its name large on a dark band over the metal divider (`PageBand`), then two headings, Gear and Enchant. Gear has three
   sections (`ns.SECTIONS`): BiS (the list's own item, and any the player adds), Situational (best against some monsters or in some places) and
   Alternatives (worth considering while gearing). Edit mode (`flyout.editing`, a pencil and tickbox in the band) is off until ticked and again once the window closes: only then can items be added, moved, removed or
