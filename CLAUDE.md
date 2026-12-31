@@ -5,16 +5,16 @@ player's character, with collected tracking, and the consumables to go with them
 
 ## Commands
 
-On Windows without Bash, `cargo addon test` and so on do the same, from the top folder (`.cargo/config.toml`).
+All of them run from the top folder: `cargo addon` is an alias in `.cargo/config.toml`.
 
-- `./addon.sh setup`: builds the tools, which are in Rust. Optional: `test` and `data` build them too when needed
-- `./addon.sh test`: run after every change to the Lua or the tools
-- `./addon.sh dev [worktree or branch]` / `dev list` / `release [vX|beta]` / `status`: which version the game loads
-- `./addon.sh data`: refresh the gear lists; review the diff before committing
-- `./addon.sh tag feature|fix|vX`: test, tag this commit and build a zip. `feature` and `fix` work out the next beta
+- `cargo addon setup`: builds the tools, which are in Rust. Optional: `test` and `data` build them too when needed
+- `cargo addon test`: run after every change to the Lua or the tools
+- `cargo addon dev [worktree or branch]` / `dev list` / `release [vX|beta]` / `status`: which version the game loads
+- `cargo addon data`: refresh the gear lists; review the diff before committing
+- `cargo addon tag feature|fix|vX`: test, tag this commit and build a zip. `feature` and `fix` work out the next beta
 
 Never edit the copy in the game's AddOns folder: a release install is replaced on the next
-switch, and a dev install is a link to this repo. Check `./addon.sh status` first when a
+switch, and a dev install is a link to this repo. Check `cargo addon status` first when a
 change doesn't show up in game.
 
 ## Layout
@@ -31,15 +31,15 @@ Four addons in one repo and one download. The modules need the core and never ea
   - `Updates.lua`: says when there's a newer version, heard from guild and group members' addons.
   - `Dev.lua`: the dev window under the main one. Not in releases. Its switches come from `ns.ListSettings`, and its resets go by
     each module's `saved`: anything not named there counts as a setting, so add new saved lists to it. `DevInfo.lua`, git-ignored, is
-    what it shows about the checkout; `./addon.sh dev` writes it, so it's as of the last switch.
+    what it shows about the checkout; `cargo addon dev` writes it, so it's as of the last switch.
 - `TomzopoTools_Gear/` ("TZT: Gear"): `Gear.lua` (slots, collected status, alternatives; no UI)
   and `UI.lua` (model, picker, item list, the lists' dropdowns).
 - `TomzopoTools_Consumables/` ("TZT: Consumables"): `Consumables.lua` (picks, their options and what overlaps; no UI)
   and `UI.lua`.
 - `TomzopoTools_Export/` ("TZT: Export"): `Export.lua` (wowsims.com links, the worn gear and the player's spec; no UI) and
   `UI.lua` (its two buttons).
-- `TomzopoTools/Specs.lua`, and each module's `Data.lua`: **generated**. Change `tools/src/build_data.rs` and run `./addon.sh data` instead.
-- `tools/`: a Rust crate, one program with all the commands (`src/main.rs`); `addon.sh` only runs it. Its build goes in `tools/target`, git-ignored.
+- `TomzopoTools/Specs.lua`, and each module's `Data.lua`: **generated**. Change `tools/src/build_data.rs` and run `cargo addon data` instead.
+- `tools/`: a Rust crate, one program with all the commands (`src/main.rs`); `cargo addon` runs it. Its build goes in `tools/target`, git-ignored.
 - `tools/src/addon.rs`: `dev`, `release`, `status`, `tag`, and what `test` and `data` run. A dev install is symlinks, or junctions on
   Windows, where symlinks need admin rights. The game's folder is `WOW_ADDONS`, or the usual one on a Mac, or where Battle.net installed it on
   Windows. Its tests switch made-up folders, never the game's.
@@ -244,12 +244,12 @@ the thread in it. Don't create worktrees yourself.
   the work, like `settings-page`. Don't edit other checkouts.
 - If new work is asked for in the main checkout, or in a worktree that's for something else, say so and
   ask before editing.
-- A new worktree builds the tools on its first `./addon.sh test`, which takes a little longer.
+- A new worktree builds the tools on its first `cargo addon test`, which takes a little longer.
 - A new worktree has only what's committed. If the work builds on uncommitted changes elsewhere, say so
   and ask, rather than stashing, moving or committing them.
-- The game loads one checkout at a time. `./addon.sh dev` points it at the checkout it's run from, so
-  ask before switching, and check `./addon.sh status` before asking for a screenshot.
-- Run `./addon.sh tag` only on `main`, after merging, so branches don't clash.
+- The game loads one checkout at a time. `cargo addon dev` points it at the checkout it's run from, so
+  ask before switching, and check `cargo addon status` before asking for a screenshot.
+- Run `cargo addon tag` only on `main`, after merging, so branches don't clash.
 - Merge or push only when asked.
 - Pull requests follow `.github/pull_request_template.md`: a short title and a few plain bullets on what
   changed. No co-author or "generated with" lines, in commits or pull requests.
@@ -261,7 +261,7 @@ the thread in it. Don't create worktrees yourself.
   - Keep a branch that's checked out with uncommitted changes, or that has no commits of its own yet
     (a thread just started). Never delete `main`.
   - Before removing a worktree, check that it has nothing uncommitted, that no other session is working
-    in it, and that the game isn't linked to it. If it is linked, ask before running `./addon.sh dev` in
+    in it, and that the game isn't linked to it. If it is linked, ask before running `cargo addon dev` in
     the main checkout. Use `git worktree remove`, without `--force`, run from the main checkout.
 
 ## Working here

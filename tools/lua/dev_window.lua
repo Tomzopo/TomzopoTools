@@ -32,7 +32,7 @@ do local ally,horde=dev.sides.Alliance,dev.sides.Horde; local function lit(b) re
  assert(select(3,ns.ItemText(13965)):find("Drakkisath")); horde.__s.OnClick(horde); assert(lit(horde) and not lit(ally) and core.otherFaction==nil and helm()==272515 and wears(272515)); db.custom,db.added=custom,added; core.Refresh(); f:Hide() end
 -- without DevInfo.lua, or on no branch
 core.devInfo.branch=""; core.CreateDevWindow(f); assert(f.dev.checkout.__text=="topaz-lake, no branch")
-core.devInfo=nil; core.CreateDevWindow(f); assert(f.dev.checkout.__text:find("addon.sh dev",1,true))
+core.devInfo=nil; core.CreateDevWindow(f); assert(f.dev.checkout.__text:find("cargo addon dev",1,true))
 -- advanced: opens and closes, wide or beside the sheet, and is remembered
 dev=f.dev; local adv=dev.advanced; local docked,isDocked=core.Docked,false; core.Docked=function() return isDocked end
 assert(not adv:IsShown() and dev.__h==90 and dev.toggle.__text=="Show Advanced")

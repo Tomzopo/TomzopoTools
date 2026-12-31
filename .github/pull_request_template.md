@@ -5,5 +5,5 @@
 
 ## Testing
 
-- [ ] `./addon.sh test` passes
+- [ ] `cargo addon test` passes
 - [ ] Checked in game, if it changes how anything looks

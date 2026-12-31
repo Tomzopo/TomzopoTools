@@ -207,11 +207,11 @@ function ns.CreateDevWindow(f)
     line:SetText(text)
     return line
   end
-  -- Addons can't run Git: ./addon.sh dev writes DevInfo.lua.
+  -- Addons can't run Git: cargo addon dev writes DevInfo.lua.
   local info = ns.devInfo
   dev.version = Line(-11, "GameFontHighlight", info and info.version or "Version not known")
   dev.checkout = Line(-29, "GameFontNormalSmall", info and (info.worktree .. ", " .. (info.branch ~= "" and "on " .. info.branch or "no branch"))
-    or "Run ./addon.sh dev, then restart the game")
+    or "Run cargo addon dev, then restart the game")
   dev.asOf = Line(-47, "GameFontDisableSmall", info and "As of the last switch, " .. info.date or "")
   dev.usage = Line(-65, "GameFontDisableSmall", "")
 

@@ -1,5 +1,5 @@
 //! The addon's tools: its tests, data and icon, its releases, and which version the game loads.
-//! Run through addon.sh or `cargo addon`.
+//! Run through `cargo addon`, from the top folder (.cargo/config.toml).
 mod addon;
 mod build_data;
 mod build_icon;
