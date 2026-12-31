@@ -1,0 +1,3 @@
+# `cargo addon test` and so on, from the top folder. addon.sh does the same from anywhere.
+[alias]
+addon = "run -q --locked --manifest-path tools/Cargo.toml --"
