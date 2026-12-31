@@ -10,7 +10,14 @@ license = "GPL-3.0-or-later"
 [dependencies]
 anyhow = "1.0.105"
 base64 = "0.23.1"
+chrono = { version = "0.4.46", default-features = false, features = ["clock"] }
 flate2 = "1.2.0"
 mlua = { version = "0.12.3", features = ["lua51", "vendored"] }
 regex = "1.13.2"
 serde_json = { version = "1.0.157", features = ["preserve_order"] }
+tempfile = "3.27.0"
+zip = { version = "9.7.3", default-features = false, features = ["deflate-flate2"] }
+
+[target."cfg(windows)".dependencies]
+junction = { version = "2.1.0", default-features = false }
+windows-registry = "0.101.0"

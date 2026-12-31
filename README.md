@@ -44,8 +44,8 @@ It comes as four addons in one download. **Tomzopo Tools** is the window, minima
 
 - `TomzopoTools/`, `TomzopoTools_Gear/`, `TomzopoTools_Consumables/`, `TomzopoTools_Export/`: the addons, exactly as the game loads them.
   `Specs.lua` and `Data.lua` are generated.
-- `tools/`: scripts that build the data, and the tests.
-- `addon.sh`: everything else. Run it without arguments for the list of commands.
+- `tools/`: a Rust program that builds the data and releases, runs the tests, and switches which version the game loads.
+- `addon.sh`: runs it. Without arguments it lists the commands.
 
 ## Working on it
 
@@ -56,6 +56,8 @@ It comes as four addons in one download. **Tomzopo Tools** is the window, minima
 ./addon.sh dev list  # the worktrees, and which one the game uses
 ./addon.sh test
 ```
+
+On Windows, `cargo addon` does the same without Bash, from this folder: `cargo addon dev`.
 
 New files, or changes to the `.toc`, may need a full restart of the game.
 
