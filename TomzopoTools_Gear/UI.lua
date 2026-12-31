@@ -615,10 +615,6 @@ local function CreateOption(parent)
   r:SetScript("OnDragStart", OptionDragStart)
   r:SetScript("OnDragStop", OptionDragStop)
   r.arrowButton = core.SwapMark(r, "Swap")
-  r.inUse = r:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall") -- in the list of enchants
-  r.inUse:SetPoint("RIGHT", -10, 0)
-  r.inUse:SetText("In use")
-  r.inUse:SetTextColor(0.88, 0.8, 0.58) -- as Swap
   r.grip = core.Grip(r)
   core.MakeRowButton(r)
   r.add = core.AddButton(r)
@@ -647,10 +643,8 @@ local function FillOption(r, line)
   r.heading:SetText(line.heading or "")
   r.band:SetShown(line.heading ~= nil)
   r.arrowButton:SetShown(line.swap or false)
-  local inUse = enchanted ~= nil and r.selected and not line.swap
-  r.inUse:SetShown(inUse)
-  r.unlit = enchanted ~= nil -- these say it in words
-  r:EndText(line.swap and r.arrowButton.width or inUse and r.inUse:GetStringWidth() + 18 or r.movable and r.grip.width or 18)
+  r.unlit = enchanted ~= nil -- an enchant in use isn't lit up
+  r:EndText(line.swap and r.arrowButton.width or r.movable and r.grip.width or 18)
   r:ShowDivider(line.divider)
   r.add:SetShown(line.add ~= nil)
   for _, part in ipairs({ r.box, r.icon, r.border, r.mark, r.name, r.source }) do part:SetShown(plain) end

@@ -459,13 +459,19 @@ function ns.PaneEdges(parent, left)
   local edges = CreateFrame("Frame", nil, parent)
   edges:SetFrameLevel(left:GetFrameLevel() + 20) -- over the panes and what's in them
   local thick = ns.HasAtlas("common-framedivider") and 11 or 3
-  local function Divider(layer)
-    local line = edges:CreateTexture(nil, "OVERLAY", nil, layer)
+  local function Divider(layer, frame)
+    local line = (frame or edges):CreateTexture(nil, "OVERLAY", nil, layer)
     if thick == 11 then line:SetAtlas("common-framedivider") else line:SetColorTexture(0.45, 0.35, 0.2, 1) end
     line:SetWidth(thick)
     return line
   end
-  edges.divider = Divider(0)
+  -- The upright one lies over the line above and the window's border below, its flared ends on them, as on the sheet.
+  -- The lines lying down stay under the border, which covers their ends.
+  local over = CreateFrame("Frame", nil, edges)
+  over:SetAllPoints(parent)
+  local border = type(parent.NineSlice) == "table" and parent.NineSlice:GetFrameLevel() or 0
+  over:SetFrameLevel(math.max(edges:GetFrameLevel(), border) + 1)
+  edges.divider = Divider(0, over)
   edges.divider:SetPoint("TOP", left, "TOPRIGHT")
   edges.divider:SetPoint("BOTTOM", left, "BOTTOMRIGHT")
   -- the same art lying down, as in the game's group finder
