@@ -33,8 +33,8 @@ jobs:
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
         run: '[ -n "$CF_API_TOKEN" ] || { echo "::error::Add the CF_API_TOKEN secret"; exit 1; }'
 
-      - run: ./addon.sh setup
-      - run: ./addon.sh test
+      - run: cargo addon setup
+      - run: cargo addon test
 
       # Pinned to a commit (v2 on 2026-12-27), since it is given the upload token.
       - uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812
