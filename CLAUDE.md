@@ -75,7 +75,7 @@ Four addons in one repo and one download. The modules need the core and never ea
 ## How it works
 
 - Gear's data is class > spec > version > list (`ns.Classes`). A list has `items` by inventory
-  slot ID, and optionally `alts`, `suffix`, `enchant`
+  slot ID, and optionally `alts`, `situational`, `suffix`, `enchant`
   (IDs; `ns.Enchants` has their text and source by slot) and, for sim links, `suffixID`. A list's `url` is its source page; without one it is the
   spec's WowSims page (`sim` on the core's spec).
 - A list can carry a `tier` list, the best one using the tier set. The No tier / Tier set dropdown
@@ -94,15 +94,18 @@ Four addons in one repo and one download. The modules need the core and never ea
   adds the gear.
 - Addons can't open a browser or use the clipboard (`LaunchURL` is restricted), so links are
   shown in a box to copy.
-- Items the player adds to a slot are kept in `TomzopoToolsGearDB.added`, by the same names (shirts and tabards in
-  `TomzopoToolsGearCharDB.added`), apart from the one in use in `custom`. They stay among the alternatives until removed by right-click.
+- Items the player adds to a slot are kept in `TomzopoToolsGearDB.added` for the alternatives, `.situational` and `.bis`, by the same names and in the player's order (shirts and
+  tabards only in `TomzopoToolsGearCharDB.added`), apart from the one in use in `custom`. They stay in their section until removed by right-click. Added without
+  a section, an item goes to the alternatives, or to BiS on a blank list.
 - The two ring slots share their alternatives, and so do the two trinket slots (`ns.PAIRED`): the lists' own and those added, which
-  are saved under the slot they were added to and removed from both. What's in use in the other slot isn't offered.
+  are saved under the slot they were added to, or last moved in, and removed from both. What's in use in the other slot isn't offered.
 - Enchants have no alternatives: picking one replaces it (`TomzopoToolsGearDB.enchants`, 0 for none). A pick that
   doesn't go on the item in use (`EnchantFits`) is left out but not forgotten.
 - `ns.Enchants` has every enchant for a slot up to WowSims' `CURRENT_PHASE`, as its own picker shows. Above that is its "Unknown" phase:
   Classic's, not confirmed for Forever. `on` is what one needs (2H, Shield, Off-hand), by the rules of its `enchantAppliesToItem`. Fishing lines are left out.
 - Weapons go on the model with their enchant (`TryOn`'s third argument, the same IDs as `ns.Enchants`), so the game shows its glow, if any.
+- In the dressing room a slot's enchant is a small icon beside it, on the side of the model and level with its top, not centred (`CreateSlotEnchant`). It opens the list of enchants, and has a setting
+  (`TomzopoToolsGearDB.showEnchants`).
 - What's hidden on the model is saved per character for all lists (`TomzopoToolsGearCharDB.hidden`), weapons for each class (`hiddenWeapons`).
 - Shirt and tabard (slots 4 and 19) are per character, shared by all lists, shown only in
   the dressing room, and never counted in the progress. Gear's settings page turns them off as a whole;
@@ -218,8 +221,13 @@ made-up lists. Leave that code in.
   list was too long and messy, and the picks without section headings were missed. Main lists' headings are slim (`line.slim`) to save room. It used to open in the list, with a plus and minus.
 - Rows of the list and the alternatives are buttons (`MakeRowButton` in Widgets.lua) with the art of the lists in the game's options:
   they light up under the mouse and give when pressed.
-  An opened slot has its icon (the game's empty slot) and its name large on a dark band over the metal divider (`PageBand`), then two sections, Gear and Enchant. Gear ends in a
-  button to add an item. The enchant's row says Swap at its right end (`SwapMark`), and in the list of them the one in use says In use: lighting it up like the item in use was disliked. Without an enchant there's a button to add one in its place. The alternatives are under a small label with a gold line (`AddDivider`), as in the professions' recipe list; a heading of their own was disliked. Both of the enchant's open a list of every one for the slot (`flyout.choosing`), the ones the spec's
+  An opened slot has its icon (the game's empty slot) and its name large on a dark band over the metal divider (`PageBand`), then two headings, Gear and Enchant. Gear has three
+  sections (`ns.SECTIONS`): BiS (the list's own item, and any the player adds), Situational (best against some monsters or in some places) and
+  Alternatives (worth considering while gearing). Edit mode (`flyout.editing`, a pencil and tickbox in the band) is off until ticked and again once the window closes: only then can items be added, moved, removed or
+  cleared, does each section end in a button to add an item, and do empty sections show. Picking the item in use, restoring it and swapping the enchant always work. The item in use is lit in its place. A list can carry
+  `situational` by slot, like `alts`; none does yet, so only the player fills it. What the player added has a grip of six dots (`Grip`) and can be dragged within a section or to
+  another (`OptionDragStart` in Gear's UI.lua), which leaves what's in use alone. The list's own items stay put, first in their section.
+  Enchant has a panel of its own under the gear (`flyout.panel`), so it's in view however far the gear scrolls. Its heading is full height: slim looked squashed. The enchant's row says Swap at its right end (`SwapMark`), and in the list of them the one in use says In use: lighting it up like the item in use was disliked. Without an enchant there's a button to add one in its place. Each section is under a small label with a gold line (`AddDivider`), as in the professions' recipe list; a heading of their own was disliked. Both of the enchant's open a list of every one for the slot (`flyout.choosing`), the ones the spec's
   lists use first; keeping added enchants as alternatives was disliked. The main list has none. "Show on model" is an icon and a tickbox at the top,
   left out for items with no look: necks, rings, trinkets and relics (`ns.HasLook`).
 - The list's side looks like the right side of the character sheet (`SidePane`, `HeadingArt`), and meets the dressing

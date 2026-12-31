@@ -24,6 +24,8 @@ noop2=function() end
 -- walk every class, spec, version and list through the real controls
 local n,specs=0,0
 local function radios(dd,fn) dd.__gen(nil,{CreateTitle=noop2,CreateRadio=function(_,name,isSel,pick) fn(name,isSel,pick) end}) end
+-- the lists only change in edit mode, which ends when the window closes
+function edit(on) if f.flyout.editing~=on then f.flyout.edit.__s.OnClick(f.flyout.edit) end end
 local function pickClass(c) local hit; radios(f.classDropdown,function(name,isSel,pick) if name:lower():find("classicon_"..c:lower()) then hit=true; pick(); assert(isSel()) end end); assert(hit,c) end
 local function pickSpec(i) local k=0; radios(f.specDropdown,function(name,isSel,pick) k=k+1; if k==i then pick(); assert(isSel()) end end); assert(k>=i) end
 local function versions(fn) f.dropdown.__gen(nil,{CreateTitle=noop2,CreateRadio=function(_,name,isSel,pick) fn(name,isSel,pick) end}) end
@@ -60,6 +62,7 @@ madeUp("ROGUE",1); pickList(1); assert(f.credit.__text:find("Some Guide by Someo
 local function sl(i) for _,x in ipairs(frames) do if x.empty and x.entry and x.entry.slot==i then return x end end end
 local trinket; for _,i in ipairs({13,14}) do if sl(i).entry.id==19120 then trinket=i end; assert(sl(i).entry.id~=270275) end; assert(trinket,"no Horde trinket")
 faction="Alliance"; ns.Refresh(); assert(sl(trinket).entry.id==270275); faction="Horde"; ns.Refresh()
+edit(true)
 -- each side sees its own source, and its own version of an item the player added on the other
 do local function from(id) return (select(3,ns.ItemText(id))) end
  local function sides(fn) local horde=fn(); faction="Alliance"; ns.Refresh(); local alliance=fn(); faction="Horde"; ns.Refresh(); return horde,alliance end
@@ -99,17 +102,20 @@ faction="Alliance"; ns.Refresh(); choose(f.rep,"Theramore"); faction="Horde"; ns
 pickClass("SHAMAN"); pickSpec(1); pickList(2); assert(f.budget:IsShown() and not f.rep:IsShown()); choose(f.budget,"Budget"); choose(f.budget,"Max")
 assert(not f.dropdown:IsShown() and f.budget.__pt[1]=="TOPLEFT","gap where the version dropdown would be")
 local mut=madeUp("ROGUE",1); pickList(1)
+-- every row on a slot's page: the gear's, then the enchant pinned under it
+local function pageRows() local t={}; for _,l in ipairs({f.flyout.list,f.flyout.enchant}) do for _,r in ipairs(l.rows) do t[#t+1]=r end end; return t end
 -- the item in use and the alternatives in the picker, without its headings and enchant
-local function opts() local t={} for _,r in ipairs(f.flyout.list.rows) do if r:IsShown() and r.entry then t[#t+1]=r end end; return t end
-local function headings() local t={} for _,r in ipairs(f.flyout.list.rows) do if r:IsShown() and r.band:IsShown() then t[#t+1]=r.heading.__text end end; return table.concat(t,",") end
-local function add(what) for _,r in ipairs(f.flyout.list.rows) do if r:IsShown() and r.add:IsShown() and r.add.label=="Add another "..what then return r.add end end end
+local function opts() local t={} for _,r in ipairs(pageRows()) do if r:IsShown() and r.entry then t[#t+1]=r end end; return t end
+local function headings() local t={} for _,r in ipairs(pageRows()) do if r:IsShown() and r.band:IsShown() then t[#t+1]=r.heading.__text end end; return table.concat(t,",") end
+local function add(what) for _,r in ipairs(pageRows()) do if r:IsShown() and r.add:IsShown() and (r.add.label=="Add another "..what or what=="item" and r.add.label=="Add alternative" or r.add.label==what) then return r.add end end end
 -- flyout: open a slot, preview an option, use it, restore
 local h=sl(1); local first=h.entry.id; h.__s.OnEnter(h); h.__s.OnClick(h,"LeftButton")
 assert(f.flyout:IsShown() and h.open:IsShown());
 assert(headings()=="Gear,Enchant",headings())
-do local e for _,r in ipairs(f.flyout.list.rows) do if r.enchanted then e=r end end; assert(e.enchanted==h.entry and e.name.__text==h.entry.enchant[2] and e.source.__text==h.entry.enchant[1] and e.mark.__tex:find("NotReady"))
+do local e for _,r in ipairs(pageRows()) do if r.enchanted then e=r end end; assert(e.enchanted==h.entry and e.name.__text==h.entry.enchant[2] and e.source.__text==h.entry.enchant[1] and e.mark.__tex:find("NotReady"))
  assert(e.selected and not e.still); e.__s.OnEnter(e); e.__s.OnLeave(e); end
-do local art=f.flyout.icon.__tex; assert(art and art==h.empty.__tex); local rows=f.flyout.list.rows; assert(rows[2].selected and rows[3].divider.__text=="Alternatives" and rows[3].divider:IsShown() and rows[3].__h==20 and not rows[3].band:IsShown() and rows[4].alt and not rows[4].divider:IsShown(),"no divider over the alternatives") end
+do local art=f.flyout.icon.__tex; assert(art and art==h.empty.__tex); local rows=f.flyout.list.rows; assert(rows[2].divider.__text=="BiS" and rows[2].divider:IsShown() and rows[2].__h==20 and not rows[2].band:IsShown() and rows[3].selected and not rows[3].divider:IsShown()
+ and rows[4].add.label=="Add BiS item" and rows[5].divider.__text=="Situational" and rows[6].add.label=="Add situational item" and rows[7].divider.__text=="Alternatives" and rows[8].alt,"the gear's three sections") end
 assert(opts()[1].selected and not opts()[1].unlit and not opts()[1].inUse:IsShown()); assert(opts()[1].entry.id==first and not opts()[1].alt and opts()[2].alt and opts()[2].alt~=first)
 local function on(id) for _,l in ipairs(tried) do if l:match("^item:(%d+)")==tostring(id) then return true end end end
 local alt=opts()[2].alt; opts()[2].__s.OnEnter(opts()[2]); assert(on(alt) and not on(first),"no preview"); opts()[2].__s.OnLeave(opts()[2]); assert(on(first) and not on(alt),"preview stuck")
@@ -119,9 +125,9 @@ f.flyout.reset.__s.OnClick(); assert(h.entry.id==first and next(TomzopoToolsGear
 h.__s.OnClick(h,"LeftButton"); add("item").__s.OnClick(add("item")); assert(popup==1); popup=nil; assert(add("item").__en); cursor=777; add("item").__s.OnReceiveDrag(add("item")); assert(h.entry.id==777); f.flyout.reset.__s.OnClick(); h.__s.OnClick(h,"LeftButton")
 -- enchants: the button and the enchant open a list of all of them, and picking one replaces it
 do local db,p=TomzopoToolsGearDB,f.flyout; local own=h.entry.enchantID; assert(own and next(db.enchants)==nil)
- local function row(id) for _,r in ipairs(p.list.rows) do if r:IsShown() and r.enchanted and r.enchantID==id then return r end end end
- local function count() local n=0; for _,r in ipairs(p.list.rows) do if r:IsShown() and r.enchanted then n=n+1 end end; return n end
- local function button(text) for _,r in ipairs(p.list.rows) do if r:IsShown() then if r.add:IsShown() and r.add.label==text then return r.add end; if text=="Swap" and r.arrowButton.text:IsShown() then return r end end end end
+ local function row(id) for _,r in ipairs(pageRows()) do if r:IsShown() and r.enchanted and r.enchantID==id then return r end end end
+ local function count() local n=0; for _,r in ipairs(pageRows()) do if r:IsShown() and r.enchanted then n=n+1 end end; return n end
+ local function button(text) for _,r in ipairs(pageRows()) do if r:IsShown() then if r.add:IsShown() and r.add.label==text then return r.add end; if text=="Swap" and r.arrowButton.text:IsShown() then return r end end end end
  local function all(b) b=b or button("Swap"); b.__s.OnClick(b,"LeftButton"); assert(p.choosing and #opts()==0 and not add("item") and p.back:IsShown() and not p.reset:IsShown() and not p.show:IsShown()) end
  local function pick(id) local r=row(id); r.__s.OnEnter(r); r.__s.OnClick(r,"LeftButton"); assert(h.entry.enchantID==id and p:IsShown() and not p.choosing and count()==1 and row(id).selected,"picking one should replace it") end
  local function right(id) menu={}; row(id).__s.OnClick(row(id),"RightButton"); return menu end
@@ -132,7 +138,7 @@ do local db,p=TomzopoToolsGearDB,f.flyout; local own=h.entry.enchantID; assert(o
  all(); assert(not button("Swap") and count()==total and headings()=="Used in this spec's lists,All others" and row(own).selected and p.title.__text=="Head: enchants",headings())
  p.back.__s.OnClick(); assert(p:IsShown() and not p.choosing and count()==1 and opts()[1].entry==h.entry,"back goes to the slot first")
  local other={}; for id in pairs(ns.Enchants[1]) do if id~=own then other[#other+1]=id end end; local a,b=other[1],other[2]
- all(row(own)); for _,r in ipairs(p.list.rows) do if r:IsShown() then assert(r.inUse:IsShown()==(r.enchanted~=nil and r.enchantID==own),"In use on the wrong row") end end; assert(row(own).unlit and next(right(a))==nil); pick(a); all(); pick(b); assert(exported()==b,"the pick isn't exported")
+ all(row(own)); for _,r in ipairs(pageRows()) do if r:IsShown() then assert(r.inUse:IsShown()==(r.enchanted~=nil and r.enchantID==own),"In use on the wrong row") end end; assert(row(own).unlit and next(right(a))==nil); pick(a); all(); pick(b); assert(exported()==b,"the pick isn't exported")
  TomzopoToolsGearCharDB.enchanted[h.entry.id]={[a]=1}; all(); assert(row(a).mark.__tex==core.CHECK and row(b).mark.__tex==core.CROSS); TomzopoToolsGearCharDB.enchanted[h.entry.id]=nil; p.back.__s.OnClick()
  right(b)["Restore original enchant"](); assert(h.entry.enchantID==own and next(db.enchants)==nil and not right(own)["Restore original enchant"])
  menu["Remove enchant"](); assert(h.entry.enchant==nil and h.entry.enchantID==nil and count()==0 and exported()==nil and not button("Swap"))
@@ -141,7 +147,7 @@ do local db,p=TomzopoToolsGearDB,f.flyout; local own=h.entry.enchantID; assert(o
  all(); sl(5).__s.OnClick(sl(5),"LeftButton"); assert(p.slot==5 and not p.choosing); sl(11).__s.OnClick(sl(11),"LeftButton"); assert(headings()=="Gear" and not button("Add enchant"),headings()); h.__s.OnClick(h,"LeftButton") end
 -- weapons have their enchant on the model, also while previewing one or another weapon; other slots don't pass theirs
 do local p=f.flyout; local m=sl(16); local own=m.entry.enchantID; assert(own and glows.MAINHANDSLOT==own and tried[1]:match("^item:%d+$"),"no enchant on the weapon")
- local function options() local t={}; for _,r in ipairs(p.list.rows) do if r:IsShown() and r.enchanted then t[#t+1]=r end end; return t end
+ local function options() local t={}; for _,r in ipairs(pageRows()) do if r:IsShown() and r.enchanted then t[#t+1]=r end end; return t end
  local function open() options()[1].__s.OnClick(options()[1],"LeftButton"); assert(p.choosing) end
  m.__s.OnClick(m,"LeftButton"); open(); local r; for _,x in ipairs(options()) do if not x.selected then r=x end end; local other=r.enchantID
  r.__s.OnEnter(r); assert(glows.MAINHANDSLOT==other and on(m.entry.id),"no preview"); r.__s.OnLeave(r); assert(glows.MAINHANDSLOT==own,"preview stuck")
@@ -172,7 +178,7 @@ do local function row(id) for _,r in ipairs(opts()) do if r.alt==id then return 
  row(777).__s.OnClick(row(777),"LeftButton"); assert(h.entry.id==777); h.__s.OnClick(h,"LeftButton"); assert(row(778) and row(779) and not row(777))
  f.flyout.reset.__s.OnClick(); h.__s.OnClick(h,"LeftButton"); assert(h.entry.id==first and row(777) and row(778) and row(779),"restoring lost the added items")
  menu={}; row(alt).__s.OnClick(row(alt),"RightButton"); assert(next(menu)==nil,"the list's own can't be removed")
- for _,id in ipairs({778,777,779}) do row(id).__s.OnClick(row(id),"RightButton"); menu["Remove from alternatives"](); assert(not row(id) and h.entry.id==first) end
+ for _,id in ipairs({778,777,779}) do row(id).__s.OnClick(row(id),"RightButton"); menu["Remove item"](); assert(not row(id) and h.entry.id==first) end
  assert(next(TomzopoToolsGearDB.added)==nil)
  -- shirts are shared by every list, so what's added is too
  equip[781]="INVTYPE_BODY"; equip[782]="INVTYPE_BODY"; for _,id in ipairs({781,782}) do ns.AddItem("a",4,id) end
@@ -181,11 +187,72 @@ do local function row(id) for _,r in ipairs(opts()) do if r.alt==id then return 
  -- from before added items were saved: the one in use is kept, once
  local db=TomzopoToolsGearDB; TomzopoToolsGearDB={custom={k={[1]=777,[2]=0}}}; ns.InitDB(); ns.InitDB(); local kept=TomzopoToolsGearDB.added.k; assert(#kept[1]==1 and kept[1][1]==777 and kept[2]==nil)
  ns.RemoveItem("k",1,777); ns.InitDB(); assert(next(TomzopoToolsGearDB.added)==nil,"a removed item came back"); TomzopoToolsGearDB=db end
+-- the situational section: what's added there stays there, in use or not, until it's added to the other or removed
+do local function layout() local t={} for _,r in ipairs(pageRows()) do if r:IsShown() then if r.divider:IsShown() then t[#t+1]=r.divider.__text elseif r.entry and (r.alt or r.entry.id)>=777 and (r.alt or r.entry.id)<=779 then t[#t+1]=(r.alt and "" or "*")..(r.alt or r.entry.id) end end end; return table.concat(t," ") end
+ local function is(want) assert(layout()==want,layout().." instead of "..want) end
+ local function drop(id,where) cursor=id; add(where).__s.OnReceiveDrag(add(where)) end
+ is("BiS Situational Alternatives"); drop(777,"Add situational item"); is("BiS Situational *777 Alternatives"); assert(next(TomzopoToolsGearDB.added)==nil)
+ drop(778,"item"); is("BiS Situational 777 Alternatives *778"); drop(777,"item"); is("BiS Situational Alternatives 778 *777"); assert(next(TomzopoToolsGearDB.situational)==nil,"in both sections")
+ drop(778,"Add situational item"); cursor=778; h.__s.OnReceiveDrag(h); is("BiS Situational *778 Alternatives 777")
+ add("Add situational item").__s.OnClick(add("Add situational item")); assert(popup==1); popup=nil; StaticPopupDialogs.TOMZOPOTOOLS_SET_ITEM.OnAccept({editBox={GetText=function() return "779" end},GetEditBox=function(s) return s.editBox end},1); is("BiS Situational 778 *779 Alternatives 777")
+ f.flyout.reset.__s.OnClick(); h.__s.OnClick(h,"LeftButton"); is("BiS Situational 778 779 Alternatives 777"); for _,id in ipairs({777,778,779}) do for _,r in ipairs(opts()) do if r.alt==id then menu={}; r.__s.OnClick(r,"RightButton"); menu["Remove item"](); break end end end
+ is("BiS Situational Alternatives"); assert(next(TomzopoToolsGearDB.added)==nil and next(TomzopoToolsGearDB.situational)==nil)
+ -- a list's own, and a blank list, where the player's pick is the BiS
+ local set={name="x",items={[1]=1},situational={[1]={2}},alts={[1]={3}}}; local ids,_,s=ns.GetAlternatives(set,1,1,"k"); assert(table.concat(ids,",")=="2,3" and s[1]=="bis" and s[2]=="situational" and s[3]=="alternatives")
+ set={name="x",items={}}; ns.AddItem("k",1,777); ns.AddItem("k",1,778,"situational"); s=select(3,ns.GetAlternatives(set,1,777,"k")); assert(s[777]=="alternatives" and s[778]=="situational")
+ -- the two ring slots share these too
+ ns.AddItem("k",11,777,"situational"); s=select(3,ns.GetAlternatives(set,12,nil,"k")); assert(s[777]=="situational"); for _,x in ipairs({777,778}) do ns.RemoveItem("k",1,x); ns.RemoveItem("k",12,x) end; assert(next(TomzopoToolsGearDB.added)==nil and next(TomzopoToolsGearDB.situational)==nil) end
+-- dragging between the sections and within one, and the enchant's panel under them
+do mouse={100,100}; local p=f.flyout; local db=TomzopoToolsGearDB; local function find(id) for _,r in ipairs(opts()) do if (r.alt or r.entry.id)==id then return r end end end
+ local function label(text) for _,r in ipairs(p.list.rows) do if r:IsShown() and r.divider:IsShown() and r.divider.__text==text then return r end end end
+ local function order(section) local t={}; for _,r in ipairs(opts()) do if r.section==section and r.movable then t[#t+1]=r.alt or r.entry.id end end; return table.concat(t," ") end
+ local function is(section,want) assert(order(section)==want,section..": "..order(section).." instead of "..want) end
+ -- half: "lower" for the lower half of the row it's dropped on
+ local function move(id,over,half) local r=find(id); r.__s.OnDragStart(r); if over then over.IsMouseOver=function() return true end; over.GetCenter=function() return 0,half=="lower" and 200 or 50 end end
+  r.__s.OnDragStop(r); if over then over.IsMouseOver,over.GetCenter=nil,nil end; for _,x in ipairs(p.list.rows) do assert(x.__alpha==nil or x.__alpha==1,"still faded") end end
+ assert(p.panel:IsShown() and p.enchant.rows[1].heading.__text=="Enchant" and p.enchant.rows[1].__h==core.TALL_ROW_H and p.enchant.rows[2].enchanted); for _,r in ipairs(p.list.rows) do assert(not (r:IsShown() and r.enchanted),"the enchant scrolls with the gear") end
+ p.list.IsMouseOver=function() return true end; for _,id in ipairs({777,778,779}) do cursor=id; add("item").__s.OnReceiveDrag(add("item")) end; is("alternatives","777 778 779")
+ assert(find(777).movable and find(777).grip.dots[1]:IsShown() and not find(first).movable and not find(first).grip.dots[1]:IsShown() and not find(alt).movable,"grips on the wrong rows")
+ -- in order: in front of a row, behind it, last, onto itself, and over the list's own, which stay first
+ move(779,find(777)); is("alternatives","779 777 778"); assert(h.entry.id==779 and find(779).selected,"moving changed the one in use"); move(779,find(777),"lower"); is("alternatives","777 779 778");
+ for _,r in ipairs(p.list.rows) do if r:IsShown() and r.add:IsShown() and r.section=="alternatives" then move(777,r) break end end; is("alternatives","779 778 777")
+ move(778,find(778)); is("alternatives","779 778 777"); move(778,find(778),"lower"); is("alternatives","779 778 777"); move(777,find(alt)); is("alternatives","777 779 778")
+ -- to another section, BiS too
+ move(779,label("Situational")); is("situational","779"); move(777,find(779)); is("situational","777 779"); is("alternatives","778"); move(778,find(first)); is("bis","778"); assert(db.added[next(db.added)]==nil and h.entry.id==779)
+ p.reset.__s.OnClick(); h.__s.OnClick(h,"LeftButton"); assert(h.entry.id==first and opts()[1].selected and opts()[2].alt==778,"the list's own isn't first"); move(778); is("bis","778")
+ p.list.IsMouseOver=function() return false end; move(778,label("Situational")); is("bis","778"); p.list.IsMouseOver=function() return true end
+ local r=find(first); r.__s.OnDragStart(r); r.__s.OnDragStop(r); assert(r.section=="bis" and r.__alpha~=0.4,"the list's own can be dragged")
+ -- an item from the bags goes to the section of the row it's dropped on
+ equip[781]="INVTYPE_HEAD"; cursor=781; find(first).__s.OnReceiveDrag(find(first)); is("bis","778 781"); assert(h.entry.id==781)
+ -- closing the page ends a drag
+ r=find(777); r.__s.OnDragStart(r); assert(r.__alpha==0.4); p:Hide(); assert(r.__alpha==1); p:Show(); r.__s.OnDragStop(r); is("situational","777 779")
+ p.list.IsMouseOver=nil; db.custom,db.added,db.situational,db.bis={},{},{},{}; ns.Refresh(); assert(h.entry.id==first and p:IsShown())
+ -- the two ring slots have one order
+ local set={name="x",items={}}; ns.AddItem("k",11,1); ns.AddItem("k",12,2); ns.AddItem("k",11,3); ns.MoveItem("k",12,3,"alternatives",1); for _,x in ipairs({11,12}) do assert(table.concat((ns.GetAlternatives(set,x,nil,"k")),",")=="3,1,2") end; db.added={}
+ -- the enchants in the dressing room: only on slots that have one, opening the list of them
+ assert(h.enchant:IsShown() and h.enchant.icon.__tex and h.enchant.mark.__tex:find("NotReady") and not sl(11).enchant:IsShown()); local feet=sl(8); assert(feet.enchant:IsShown())
+ feet.enchant.__s.OnEnter(feet.enchant); feet.enchant.__s.OnClick(feet.enchant); assert(p.slot==8 and p.choosing and p:IsShown() and not p.panel:IsShown()); feet.enchant.__s.OnClick(feet.enchant); assert(p:IsShown() and p.choosing); h.__s.OnClick(h,"LeftButton") end
+-- out of edit mode the lists can be used but not changed
+do local p=f.flyout; local db=TomzopoToolsGearDB; if p.slot~=1 or not p:IsShown() then h.__s.OnClick(h,"LeftButton") end; cursor=777; add("Add situational item").__s.OnReceiveDrag(add("Add situational item")); p.reset.__s.OnClick(); h.__s.OnClick(h,"LeftButton")
+ local function row(id) for _,r in ipairs(opts()) do if (r.alt or r.entry.id)==id then return r end end end
+ local function names() local t={} for _,r in ipairs(p.list.rows) do if r:IsShown() and r.divider:IsShown() then t[#t+1]=r.divider.__text end end; return table.concat(t,",") end
+ assert(p.edit.box.__checked==true and names()=="BiS,Situational,Alternatives" and row(777).movable); edit(false); assert(p.edit.box.__checked==false and row(777) and not row(777).movable and not row(777).grip.dots[1]:IsShown())
+ for _,r in ipairs(p.list.rows) do assert(not (r:IsShown() and r.add:IsShown()),"a button to add") end
+ menu={}; row(777).__s.OnClick(row(777),"RightButton"); assert(next(menu)==nil,"removed out of edit mode"); h.__s.OnClick(h,"RightButton"); assert(menu["Mark as collected"] and not menu["Clear slot"] and not menu["Choose another item..."])
+ for _,x in ipairs({h,row(first)}) do cursor=778; x.__s.OnReceiveDrag(x); assert(cursor==778 and h.entry.id==first and next(db.added)==nil and next(db.bis)==nil,"dropped out of edit mode") end; cursor=nil
+ local r=row(777); r.__s.OnDragStart(r); assert(r.__alpha~=0.4); r.__s.OnClick(r,"LeftButton"); assert(h.entry.id==777,"can't pick one"); h.__s.OnClick(h,"LeftButton"); p.reset.__s.OnClick(); assert(h.entry.id==first); h.__s.OnClick(h,"LeftButton")
+ db.situational={}; ns.Refresh(); assert(not names():find("Situational"),"an empty section")
+ -- an empty slot opens its page, which says how to fill it
+ TomzopoToolsGearDB.custom={}; local alts=mut[1].alts; local own=mut[1].items[1]; mut[1].alts,mut[1].items[1]=nil,nil; ns.Refresh(); assert(p:IsShown() and #opts()==0 and names():find("Tick Edit list")); popup=nil; h.__s.OnClick(h,"LeftButton"); h.__s.OnClick(h,"LeftButton"); assert(p:IsShown() and popup==nil)
+ mut[1].alts,mut[1].items[1]=alts,own; ns.Refresh(); assert(h.entry.id==first)
+ -- the enchants in the dressing room can be turned off
+ assert(h.enchant:IsShown() and h.enchant.__pt[1]=="TOPLEFT" and h.enchant.__pt[3]=="TOPRIGHT"); setOption("showEnchants",false); assert(not h.enchant:IsShown() and h.entry.enchant); setOption("showEnchants",true); assert(h.enchant:IsShown())
+ edit(true); end
 -- the two ring slots share their alternatives, and the two trinket slots: the lists' and the player's
 for _,p in ipairs({{11,12},{13,14}}) do local x,y=p[1],p[2]; local set={name="x",items={[x]=1,[y]=2},alts={[x]={3},[y]={4,3}}}
  local function has(slot,want) local ids,mine=ns.GetAlternatives(set,slot,(ns.GetSlotItem("k",set,slot)),"k"); local got=table.concat(ids,","); assert(got==want,slot..": "..got.." instead of "..want); return mine end
- has(x,"3,4"); has(y,"4,3"); ns.AddItem("k",x,777); ns.SetSlotItem("k",set,x,777); assert(has(x,"1,3,4")[777]==nil); has(y,"4,3,1")
- ns.SetSlotItem("k",set,y,1); has(x,"3,2,4"); ns.SetSlotItem("k",set,x,nil); assert(ns.GetSlotItem("k",set,x)==1 and ns.GetSlotItem("k",set,y)==2,"restored into both slots")
+ has(x,"3,4"); has(y,"4,3"); ns.AddItem("k",x,777); ns.SetSlotItem("k",set,x,777); assert(has(x,"1,3,4")[777]); has(y,"1,4,3")
+ ns.SetSlotItem("k",set,y,1); has(x,"2,3,4"); ns.SetSlotItem("k",set,x,nil); assert(ns.GetSlotItem("k",set,x)==1 and ns.GetSlotItem("k",set,y)==2,"restored into both slots")
  assert(has(x,"3,4,777")[777] and has(y,"4,3,777")[777],"an added item isn't on offer in both"); ns.RemoveItem("k",y,777); has(x,"3,4"); has(y,"4,3")
  set.items[y],set.alts=1,nil; ns.SetSlotItem("k",set,x,5); has(x,"1"); ns.SetSlotItem("k",set,x,nil) end
 assert(TomzopoToolsGearDB.added.k==nil and TomzopoToolsGearDB.custom.k==nil)
@@ -195,7 +262,7 @@ do local a,b=sl(11),sl(12); local function row(id) for _,r in ipairs(opts()) do 
  f.flyout.reset.__s.OnClick(); assert(a.entry.id==own); if not f.flyout:IsShown() or f.flyout.slot~=12 then b.__s.OnClick(b,"LeftButton") end
  assert(row(780) and row(780).mine and not row(own),"ring 1's added ring isn't on ring 2"); row(780).__s.OnClick(row(780),"LeftButton"); assert(b.entry.id==780 and a.entry.id==own)
  b.__s.OnClick(b,"LeftButton"); f.flyout.reset.__s.OnClick(); assert(b.entry.id==own2)
- b.__s.OnClick(b,"LeftButton"); menu={}; row(780).__s.OnClick(row(780),"RightButton"); menu["Remove from alternatives"](); assert(not row(780) and next(TomzopoToolsGearDB.added)==nil)
+ b.__s.OnClick(b,"LeftButton"); menu={}; row(780).__s.OnClick(row(780),"RightButton"); menu["Remove item"](); assert(not row(780) and next(TomzopoToolsGearDB.added)==nil)
  h.__s.OnClick(h,"LeftButton") end
 local box=f.flyout.show.box; assert(box.__checked==true); f.flyout.show.__s.OnClick(); assert(not on(first) and box.__checked==false); f.flyout.show.__s.OnClick(); assert(on(first) and box.__checked==true)
 h.__s.OnClick(h,"LeftButton"); assert(not f.flyout:IsShown() and not h.open:IsShown())
@@ -267,8 +334,8 @@ do local lists,slots=0,0; for class,specs in pairs(ns.Classes) do for _,sp in ip
  assert(lists>0); print("lists offering only their own items: "..lists..", slots: "..slots) end
 -- a list without alternatives doesn't offer what the spec's other lists use, only its own item once it's swapped
 pickClass("ROGUE"); pickSpec(3); for i=1,2 do pickList(i); local h=sl(1); local own=h.entry.id; h.__s.OnClick(h,"LeftButton")
- assert(own and #opts()==1 and opts()[1].entry.id==own and not opts()[1].alt,"another list's item on offer"); for _,r in ipairs(f.flyout.list.rows) do assert(not (r:IsShown() and r.divider:IsShown()),"a divider over nothing") end
- cursor=777; add("item").__s.OnReceiveDrag(add("item")); assert(h.entry.id==777 and #opts()==2 and opts()[2].alt==own and not opts()[2].mine,"the list's own not offered")
+ assert(own and #opts()==1 and opts()[1].entry.id==own and not opts()[1].alt,"another list's item on offer"); for _,r in ipairs(pageRows()) do assert(not (r:IsShown() and r.divider:IsShown() and r.divider.__text==""),"a divider without a name") end
+ cursor=777; add("item").__s.OnReceiveDrag(add("item")); assert(h.entry.id==777 and #opts()==2 and opts()[1].alt==own and not opts()[1].mine and opts()[2].selected,"the list's own not offered")
  f.flyout.reset.__s.OnClick(); assert(h.entry.id==own); TomzopoToolsGearDB.added={}; ns.Refresh() end; pickList(1)
 pickClass("MAGE"); assert(f.credit.__text:find("WowSims"))
 -- with one version the credit follows the heading, which has to be level with the dropdowns or the credit moves
@@ -293,7 +360,7 @@ tier(false); assert(TomzopoToolsGearCharDB.tier==nil and sl(5).entry.id==uw[2].i
 pickClass("DRUID"); pickSpec(4)
 assert(f.progress.text.__text:find("Blank"))
 local head for _,x in ipairs(frames) do if x.empty and x.entry and x.entry.slot==1 then head=x end end
-cursor=777; head.__s.OnReceiveDrag(head); assert(f.progress.text.__text=="0 / 1 collected",f.progress.text.__text)
+cursor=777; head.__s.OnReceiveDrag(head); assert(f.progress.text.__text=="0 / 1 collected",f.progress.text.__text); do local _,bySlot=next(TomzopoToolsGearDB.bis); assert(bySlot[1][1]==777,"a blank list's pick isn't its BiS") end
 equip[888]="INVTYPE_FEET"; cursor=888; head.__s.OnReceiveDrag(head); assert(head.entry.id==777)
 head.__s.OnClick(head,"RightButton"); menu["Mark as collected"](); assert(f.progress.fill:IsShown() and not f.progress.flare:IsShown() and f.progress.fill.__color=="0.25,1,0.35","complete is green")
 head.__s.OnEnter(head)

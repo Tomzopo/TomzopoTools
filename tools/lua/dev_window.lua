@@ -26,7 +26,7 @@ dev.inspect.__s.OnClick(dev.inspect); assert(inspected.TomzopoTools==core and in
 -- the other side's gear, on the model too, and back
 do local ally,horde=dev.sides.Alliance,dev.sides.Horde; local function lit(b) return b.icon.__alpha==1 end; f:Show(); local function helm() for _,x in ipairs(frames) do if x.empty and x.entry and x.entry.slot==1 then return x.entry.id end end end
  local function wears(id) for _,l in ipairs(tried) do if l=="item:"..id then return true end end end
- local db=TomzopoToolsGearDB; local custom,added=CopyTable(db.custom),CopyTable(db.added)
+ edit(true); local db=TomzopoToolsGearDB; local custom,added=CopyTable(db.custom),CopyTable(db.added)
  for _,x in ipairs(frames) do if x.empty and x.entry and x.entry.slot==1 then cursor=272515; x.__s.OnReceiveDrag(x); break end end
  assert(lit(horde) and not lit(ally) and ally.icon.__tex:find("Alliance") and helm()==272515,helm()); ally.__s.OnClick(ally); assert(lit(ally) and not lit(horde) and core.Faction()=="Alliance" and helm()==272760 and wears(272760),"not the other side's")
  assert(select(3,ns.ItemText(13965)):find("Drakkisath")); horde.__s.OnClick(horde); assert(lit(horde) and not lit(ally) and core.otherFaction==nil and helm()==272515 and wears(272515)); db.custom,db.added=custom,added; core.Refresh(); f:Hide() end

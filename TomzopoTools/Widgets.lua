@@ -230,9 +230,10 @@ function ns.CreateRowList(parent, create, fill, compact)
     bar:Hide()
   end
   s:EnableMouseWheel(true)
-  s:SetScript("OnMouseWheel", function(_, delta)
-    s:SetVerticalScroll(math.min(Limit(), math.max(0, (s:GetVerticalScroll() or 0) - delta * s:RowHeight() * 2)))
-  end)
+  function s:ScrollBy(distance) -- down, or up if it's negative
+    s:SetVerticalScroll(math.min(Limit(), math.max(0, (s:GetVerticalScroll() or 0) + distance)))
+  end
+  s:SetScript("OnMouseWheel", function(_, delta) s:ScrollBy(-delta * s:RowHeight() * 2) end)
   function s:LinesHeight(lines)
     local y = 0
     for _, line in ipairs(lines) do y = y + (line.slim and ns.HEADING_H or self:RowHeight()) end
@@ -288,6 +289,7 @@ function ns.MakeRowButton(r)
     on = on and not self.still
     ListButtonArt(self.box, on and "-hover" or self.selected and not self.unlit and "-selected" or "")
     if self.arrowButton then self.arrowButton:Light(on) end
+    if self.grip then self.grip:Light(on) end
   end
   function r:Press(down)
     down = down and not self.still
@@ -373,6 +375,37 @@ function ns.BackButton(parent, onClick)
   return b
 end
 
+-- The sheet's metal divider lying across a frame, y above its top. Call line:Fit(width) when that changes: the frame's whole
+-- width where it meets the upright divider or the window's border, which are drawn over its ends, as on the sheet.
+function ns.CrossDivider(frame, y)
+  local line = frame:CreateTexture(nil, "ARTWORK")
+  local art = ns.HasAtlas("common-framedivider")
+  if art then line:SetAtlas("common-framedivider") else line:SetColorTexture(0.45, 0.35, 0.2, 1) end
+  line:SetWidth(art and 11 or 3)
+  line:SetPoint("CENTER", frame, "TOP", 0, y)
+  line:SetRotation(math.pi / 2) -- the art stands up
+  return { Fit = function(_, width) line:SetHeight(width) end }
+end
+
+-- Six dots at the right end of a row that can be dragged. grip:Light(on) when the mouse is on the row.
+function ns.Grip(row)
+  local grip = { dots = {}, width = 30 }
+  for i = 0, 5 do
+    local dot = row:CreateTexture(nil, "ARTWORK")
+    dot:SetSize(3, 3)
+    dot:SetPoint("CENTER", row, "RIGHT", -18 + (i % 2) * 6, 6 - math.floor(i / 2) * 6)
+    grip.dots[i + 1] = dot
+  end
+  function grip:Light(on)
+    for _, dot in ipairs(self.dots) do
+      if on then dot:SetColorTexture(1, 0.82, 0, 1) else dot:SetColorTexture(0.55, 0.52, 0.45, 0.9) end
+    end
+  end
+  function grip:SetShown(on) for _, dot in ipairs(self.dots) do dot:SetShown(on) end end
+  grip:Light(false)
+  return grip
+end
+
 -- A darker band across the top of a page for its name, ending in the sheet's metal divider. Call band:Fit(width) when that changes.
 function ns.PageBand(page, height)
   local ground = page:CreateTexture(nil, "BACKGROUND", nil, 1)
@@ -380,13 +413,7 @@ function ns.PageBand(page, height)
   ground:SetPoint("TOPRIGHT", -3, -3)
   ground:SetHeight(height - 3)
   ground:SetColorTexture(0, 0, 0, 0.45)
-  local line = page:CreateTexture(nil, "ARTWORK")
-  local art = ns.HasAtlas("common-framedivider")
-  if art then line:SetAtlas("common-framedivider") else line:SetColorTexture(0.45, 0.35, 0.2, 1) end
-  line:SetWidth(art and 11 or 3)
-  line:SetPoint("CENTER", page, "TOP", 0, -height)
-  line:SetRotation(math.pi / 2) -- the art stands up
-  return { Fit = function(_, width) line:SetHeight(width - 6) end }
+  return ns.CrossDivider(page, -height)
 end
 
 -- Gives a slim row a label with a gold line under it, lighter than a heading, as the professions have over the recipes
