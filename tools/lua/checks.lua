@@ -43,11 +43,14 @@ assert(specs==28,"specs "..specs)
 -- list dropdown: an icon each, and the raid icon only for lists with raid gear (or blank ones)
 local function icon(i) local hit; radios(f.lists,function(name) i=i-1; if i==0 then hit=name:match("|T([^:]+)") end end); return hit end
 pickClass("HUNTER"); assert(numLists()==2 and icon(1):find("Magtheridon") and icon(2):find("Drakkisath"))
-pickClass("PALADIN"); pickSpec(2); assert(numLists()==1 and icon(1):find("Drakkisath")); pickSpec(1); assert(icon(1):find("Magtheridon"),"blank BiS list")
+pickClass("PALADIN"); pickSpec(2); assert(numLists()==2 and icon(1):find("Magtheridon") and icon(2):find("Drakkisath")); pickSpec(1); assert(icon(1):find("Magtheridon"),"blank BiS list")
+pickClass("DRUID"); pickSpec(3); assert(numLists()==1 and icon(1):find("Drakkisath")); do local l=ns.Classes.DRUID[3].versions[1].sets[1]; local was=l.name; l.name="BiS"; assert(icon(1):find("Drakkisath"),"a BiS list without raid gear"); l.name=was end
 -- BiS and PreBiS are shown as Tier 1 and Pre-Raid, while the data and saved choices keep the old names
 local function shown(i) local hit; radios(f.lists,function(name) i=i-1; if i==0 then hit=name:match("|t (.+)$") end end); return hit end
 pickClass("HUNTER"); assert(shown(1)=="Tier 1" and shown(2)=="Pre-Raid")
-pickClass("DRUID"); pickSpec(2); assert(shown(1)=="Default")
+pickClass("DRUID"); pickSpec(3); assert(shown(1)=="Default")
+-- WowSims took a version away: a character last on it gets the first one
+do local sel=TomzopoToolsCharDB.last; f:Hide(); TomzopoToolsCharDB.last={class="DRUID",spec="Feral Cat",version="Hybrid"}; TomzopoTools_Toggle(); assert(f.specDropdown.__text:find("Feral Cat") and numLists()==2 and curList()); f:Hide(); TomzopoToolsCharDB.last=sel; TomzopoTools_Toggle() end
 for _,specs in pairs(ns.Classes) do for _,s in ipairs(specs) do for _,v in ipairs(s.versions) do for _,l in ipairs(v.sets) do assert(not ns.ListName(l):find("BiS"),l.name) end end end end
 -- the chosen list carries over when switching class
 pickClass("ROGUE"); pickList(2); pickClass("MAGE"); assert(curList()==2)
