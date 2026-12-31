@@ -428,6 +428,11 @@ do local core=TomzopoTools; local set={}; local Atlas=function(s,a) assert(type(
  assert(not m.controlFrame.panButton:IsShown()); local b=m.controlFrame.__children[1]; b.__s.OnMouseDown(b); assert(set["common-button-square-gray-down"]); b.__s.OnMouseUp(b)
  local pane=core.SidePane(f); core.PaneEdges(f,pane):Fit(400); core.PageBand(pane,42):Fit(400); core.AddDivider(pane); pane:ShowDivider("x"); assert(set["Options_HorizontalDivider"]); core.MenuBackground(pane); local add=core.AddButton(pane); add:Setup("x","y"); assert(set["common-button-tertiary-disabled"]); add:Setup("x","y",noop2); assert(set["common-framedivider"] and set["common-insideframe"] and set["common-button-tertiary-normal"])
  CreateFrame=create; C_Texture=nil end
+-- lying down, the divider has no flared ends: a quarter of the art is cut from each, and it is turned so its top is at the left
+do C_Texture={GetAtlasInfo=function(name) assert(name=="common-framedivider"); return {file=123,leftTexCoord=0.25,rightTexCoord=0.5,topTexCoord=0,bottomTexCoord=0.5} end}
+ local frame=CreateFrame("Frame"); local line=core.LyingDivider(frame,"ARTWORK"); local c=line.__coords
+ assert(c and #c==8 and c[1]==0.5 and c[2]==0.125 and c[3]==0.25 and c[4]==0.125 and c[5]==0.5 and c[6]==0.375 and c[7]==0.25 and c[8]==0.375,"the flares should be cut off")
+ core.CrossDivider(frame,-10):Fit(300); C_Texture=nil end
 ---- beside the game's windows: follows them, closes when there's no room, and can be dragged only with the setting off
 local function gameWindow(place,right,name) local w=new("f"); w.__r=right; w.GetName=function() return name end; panels[place]=w; ShowUIPanel(w); flush(); return w end
 local function close(place) local w=panels[place]; panels[place]=nil; w:Hide(); flush() end
