@@ -67,6 +67,9 @@ function ns.CornerMark(parent, icon)
   return mark
 end
 
+local STRIPE_ART = "UI-Character-Info-Line-Bounce" -- the band behind every other stat on the character sheet
+local STRIPE_ALPHA = 0.6 -- softer than on the sheet: at full strength it stood out too much against the rows between
+local STATUS_ART, STATUS_ALPHA = "common-stat-bar-white", 0.5 -- the fill of the game's stat bars, for ns.RowStatus
 local TEXT_X, TEXT_GAP = 10, 10 -- from the icon to the text, and between the two on one line
 -- An icon with a tick or cross, and a name and a source: on two lines, or in a compact row on one, with the source at the right.
 -- row:EndText(x) says how far from the right the text ends. The list it's in calls row:Place and row:Fit.
@@ -75,6 +78,16 @@ function ns.CreateRow(parent)
   local r = CreateFrame("Button", nil, parent)
   r.tint = r:CreateTexture(nil, "BACKGROUND")
   r.tint:SetAllPoints()
+  -- Every other row has the band of the character sheet's stats over its button art (under it, the art hid it): the list it's in shows it
+  r.stripe = r:CreateTexture(nil, "BACKGROUND", nil, 1)
+  r.stripe:SetAllPoints(r.tint)
+  if ns.HasAtlas(STRIPE_ART) then r.stripe:SetAtlas(STRIPE_ART) else r.stripe:SetColorTexture(1, 0.82, 0.4, 0.06) end
+  r.stripe:SetAlpha(STRIPE_ALPHA)
+  r.stripe:Hide()
+  r.status = r:CreateTexture(nil, "BACKGROUND", nil, 2) -- the fill of the game's stat bars, coloured by ns.RowStatus
+  r.status:SetAllPoints(r.tint)
+  if ns.HasAtlas(STATUS_ART) then r.status:SetAtlas(STATUS_ART) else r.status:SetColorTexture(1, 1, 1, 0.25) end
+  r.status:Hide()
   r.icon = r:CreateTexture(nil, "ARTWORK")
   r.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
   r.icon:SetPoint("LEFT", 4 + INSET, 0)
@@ -135,6 +148,13 @@ function ns.CreateRow(parent)
   r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   r:SetScript("OnLeave", function() GameTooltip:Hide() end)
   return r
+end
+
+-- Colours a row for how it stands, { r, g, b } or nil for none: the stat bars' fill, in that colour.
+-- A gradient, and the stats' band in grey and tinted, were disliked.
+function ns.RowStatus(r, color)
+  r.status:SetShown(color ~= nil)
+  if color then r.status:SetVertexColor(color[1], color[2], color[3], STATUS_ALPHA) end
 end
 
 ---------------------------------------------------------------- where things come from
@@ -211,6 +231,7 @@ end
 -- A scrolling column of rows: list:SetLines({ line, ... }). create(parent) makes a row, fill(row, line) draws a line on it.
 -- compact: a function that says whether the rows have one line, for a list with a setting for it. Without it they have two.
 -- list:RowHeight() is how high they are now. A line with slim is a heading or divider, and lower.
+-- Every other row is striped (row.stripe), counting again after each heading, divider or add button.
 function ns.CreateRowList(parent, create, fill, compact)
   local s = CreateFrame("ScrollFrame", nil, parent)
   s.child = CreateFrame("Frame", nil, s)
@@ -242,6 +263,7 @@ function ns.CreateRowList(parent, create, fill, compact)
   function s:SetLines(lines)
     local rowHeight, y = self:RowHeight(), 0
     local short = rowHeight == ns.ROW_H
+    local count = 0 -- rows since the last break
     for i, line in ipairs(lines) do
       local r = self.rows[i]
       if not r then
@@ -256,6 +278,8 @@ function ns.CreateRowList(parent, create, fill, compact)
       y = y + tall
       fill(r, line)
       r:Fit()
+      if line.slim or line.heading or line.divider or line.add then count = 0 else count = count + 1 end
+      if r.stripe then r.stripe:SetShown(count > 0 and count % 2 == 0) end
     end
     for i = #lines + 1, #self.rows do
       self.rows[i].entry = nil

@@ -238,7 +238,7 @@ local function FillConsume(r, line)
   r.bank:SetText(banked and not r.compact and "+" .. e.bank .. " bank" or "")
   if mine then FillWant(r.want, e) elseif r.want:HasFocus() then r.want:ClearFocus() end
   r.want:SetShown(mine)
-  r.tint:SetColorTexture(1, 1, 1, 0)
+  core.RowStatus(r, nil)
   r.name:SetTextColor(0.5, 0.5, 0.5)
   if not id then
     local text = e and "Empty" or line.toggle and not r.compact and "Slots with nothing recommended" or ""
@@ -262,9 +262,8 @@ local function FillConsume(r, line)
   r.name:SetText(name)
   r.name:SetTextColor(core.QualityColor(quality))
   if not alt then
-    local c = STATUS_COLOR[e.status]
     r.mark:SetTexture(e.status == "short" and CROSS or CHECK)
-    r.tint:SetColorTexture(c[1], c[2], c[3], 0.18)
+    core.RowStatus(r, STATUS_COLOR[e.status])
   end
   local recommended = line.recommended and "|cffffd100Recommended|r" or ""
   local text = nothing and NothingText(r.covered) or ConsumeText(id, r.covered)

@@ -114,7 +114,7 @@ assert(f.flyout:IsShown() and h.open:IsShown());
 assert(headings()=="Gear,Enchant",headings())
 do local e for _,r in ipairs(pageRows()) do if r.enchanted then e=r end end; assert(e.enchanted==h.entry and e.name.__text==h.entry.enchant[2] and e.source.__text==h.entry.enchant[1] and e.mark.__tex:find("NotReady"))
  assert(e.selected and not e.still); e.__s.OnEnter(e); e.__s.OnLeave(e); end
-do local art=f.flyout.icon.__tex; assert(art and art==h.empty.__tex); local rows=f.flyout.list.rows; assert(rows[2].divider.__text=="BiS" and rows[2].divider:IsShown() and rows[2].__h==20 and not rows[2].band:IsShown() and rows[3].selected and not rows[3].divider:IsShown()
+do local art=f.flyout.icon.__tex; assert(art and art==h.empty.__tex); local rows=f.flyout.list.rows; assert(rows[2].divider.__text=="BiS" and rows[2].divider:IsShown() and rows[2].__h==20 and not rows[2].band:IsShown() and rows[3].selected and not rows[3].divider:IsShown() and not rows[2].stripe:IsShown() and not rows[3].stripe:IsShown()
  and rows[4].add.label=="Add BiS item" and rows[5].divider.__text=="Situational" and rows[6].add.label=="Add situational item" and rows[7].divider.__text=="Alternatives" and rows[8].alt,"the gear's three sections") end
 assert(opts()[1].selected and not opts()[1].unlit); assert(opts()[1].entry.id==first and not opts()[1].alt and opts()[2].alt and opts()[2].alt~=first)
 local function on(id) for _,l in ipairs(tried) do if l:match("^item:(%d+)")==tostring(id) then return true end end end
@@ -285,6 +285,7 @@ do local function toggles(b) menu={}; b.__s.OnClick(b,"RightButton"); return (me
 local function lines() local n=0; for _,r in ipairs(f.rows.rows) do if r:IsShown() then n=n+1 end end; return n end
 local function open(yes) return f.flyout:IsShown()==yes and f.rowsPane:IsShown()==not yes and f.flyout.back:IsShown() and not f.flyout.close:IsShown() end
 assert(f.edges:IsShown() and f.edges.divider:IsShown()); assert(lines()==17 and open(false)); local r1=f.rows.rows[1]
+for i=1,17 do assert(f.rows.rows[i].stripe:IsShown()==(i%2==0),"every other row striped") end
 -- the room for a scroll bar only when there is one
 assert(f.rows.__pt[2]==-22); f.rows.__h=480; ns.Refresh(); assert(f.rows.__pt[2]==-10); f.rows.__h=nil
 -- the full window's rows have columns: the item, who it's from with an icon, and in tall rows where
@@ -317,10 +318,11 @@ r1.enchant.GetParent=function() return r1 end; r1.enchant.__s.OnEnter(r1.enchant
 -- enchants: ticked while on the item, worn or in the bags; kept while it's out of sight; dropped when replaced
 local hid,want=r1.entry.id; want=mut[1].enchant[1]
 local function scan() ev.__s.OnEvent(ev,"BAG_UPDATE_DELAYED"); flush(); return r1.entry.enchanted, r1.enchant.mark.__tex:find("NotReady")==nil end
-local function check(v,why) local a,b=scan(); assert(a==v and b==v,why); assert((r1.tint.__col=="0.1,0.8,0.2,0.18")==(v and r1.entry.status~=nil),"green row: "..why) end
+local function check(v,why) local a,b=scan(); assert(a==v and b==v,why); local color=r1.entry.status and (v and "0.1,0.8,0.2,0.5" or "1,0.82,0,0.5") or "none" -- green, or yellow with the item but not its enchant
+ assert((r1.status:IsShown() and r1.status.__color or "none")==color,"row colour: "..why) end
 local function link(id,e) return "|cffa335ee|Hitem:"..id..":"..e.."::::::60|h[x]|h|r" end
 check(false,"enchant ticked without the item")
-local r3=f.rows.rows[3]; assert(not r3.entry.enchant and r3.tint.__col=="1,1,1,0"); owned[r3.entry.id]=1; scan(); assert(r3.tint.__col=="0.1,0.8,0.2,0.18","no enchant needed"); owned[r3.entry.id]=nil; ns.SetManual(r3.entry.id,false)
+local r3=f.rows.rows[3]; assert(not r3.entry.enchant and not r3.status:IsShown()); owned[r3.entry.id]=1; scan(); assert(r3.status:IsShown() and r3.status.__color=="0.1,0.8,0.2,0.5","no enchant needed"); owned[r3.entry.id]=nil; ns.SetManual(r3.entry.id,false)
  owned[hid]=1; wornLinks[1]=link(hid,""); check(false,"ticked without an enchant")
 wornLinks[1]=link(hid,want); check(true,"worn enchant missed"); wornLinks[1]=nil; check(true,"forgotten while out of sight")
 local bags={link(hid,1)}; C_Container={GetContainerNumSlots=function(b) return b==0 and 1 or 0 end,GetContainerItemLink=function(_,i) return bags[i] end,GetContainerItemID=noop2}
@@ -584,9 +586,9 @@ row("oh_imbue").__s.OnEnter(row("oh_imbue"))
 owned[18262]=5; ns.Refresh(); assert(row("oh_imbue").entry.status=="ready" and row("oh_imbue").count.__text==5 and f.progress.text.__text:find("^2 /"))
 -- wanted amounts: typed in, saved for the character and spec; green in the bags, yellow with the bank, red short
 local function want(slot,t) local b=row(slot).want; b:SetText(t); b.__s.OnTextChanged(b,true); b.__s.OnEditFocusLost(b); return b.__text end
-local function look(slot) return row(slot).entry.status..":"..row(slot).tint.__col end
-assert(row("flask").want:IsShown() and row("flask").want.__text=="1" and look("flask")=="short:1,0.2,0.15,0.18")
-owned[274274]=2; banked[274274]=3; assert(want("flask","5")=="5" and look("flask")=="bank:1,0.82,0,0.18")
+local function look(slot) return row(slot).entry.status..":"..(row(slot).status:IsShown() and row(slot).status.__color or "none") end
+assert(row("flask").want:IsShown() and row("flask").want.__text=="1" and look("flask")=="short:1,0.2,0.15,0.5")
+owned[274274]=2; banked[274274]=3; assert(want("flask","5")=="5" and look("flask")=="bank:1,0.82,0,0.5")
 do local r=row("flask"); assert(r.count.__text=="2 |cff808080+3|r" and r.bank.__text=="" and r.under.__text==r.entry.label and r.__h==28)
  -- what it does is the game's text, asked for once and drawn when it comes; until then it's the stats
  assert(r.columns and r.effect.__text:find("^%+30 Stamina") and r.source.__text=="" and not r.sourceIcon:IsShown(),r.effect.__text); setOption("compactConsumes",false)
@@ -612,7 +614,7 @@ for text,want in pairs({["Restores 2688 health over 30 sec. Must remain seated w
  ["Restores 5514 mana over 30 sec. Must remain seated while drinking. Also increases your Spirit by 10 for 10 min."]="Also increases your Spirit by 10 for 10 min.",["Restores 900 to 1500 mana."]="Restores 900 to 1500 mana."}) do spellTexts[1020452]=text; assert(con.ItemEffect(20452)==want,con.ItemEffect(20452)) end
 -- every source has an icon, and most consumables have a source
 do local none,all=0,0; for id,c in pairs(con.Consumables) do all=all+1; assert(type(c[2])=="string",id); if c[2]=="" then none=none+1 else for _,src in ipairs({c[2],c.alliance}) do local who,_,_,icon=core.SplitSource(src); assert(who and icon,id) end; assert(not c[2]:find("Inscription"),id) end end; assert(none<all/8,none) end
-row("flask").__s.OnEnter(row("flask")); assert(want("flask","2")=="2" and look("flask")=="ready:0.1,0.8,0.2,0.18"); assert(want("flask","6")=="6" and look("flask")=="short:1,0.2,0.15,0.18")
+row("flask").__s.OnEnter(row("flask")); assert(want("flask","2")=="2" and look("flask")=="ready:0.1,0.8,0.2,0.5"); assert(want("flask","6")=="6" and look("flask")=="short:1,0.2,0.15,0.5")
 assert(want("mh_imbue","4")=="4" and row("mh_imbue").entry.status=="ready" and row("oh_imbue").entry.status=="ready"); want("mh_imbue","5"); assert(row("oh_imbue").entry.status=="short","one stone counted for both hands")
 pickSpec(1); assert(row("flask").want.__text=="1","amount leaked to another spec"); pickSpec(2); pickList(2); assert(row("flask").want.__text=="6","amount changed with the list"); pickList(1)
 local function version(name) versions(function(n,_,pick) if n==name then pick() end end) end
