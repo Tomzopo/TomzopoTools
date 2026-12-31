@@ -62,68 +62,104 @@ function ns.BaseLists(version)
   return lists
 end
 
--- The items the player has added to a slot, in the order they were added, as saved: maybe the other side's. They stay on offer whichever is in use.
-local function AddedItems(key, slot)
+-- A slot's three sections, in order, and where what the player adds to each is saved. Shirts and tabards only have the last.
+ns.SECTIONS = {
+  { id = "bis", store = "bis", list = "items" }, { id = "situational", store = "situational", list = "situational" },
+  { id = "alternatives", store = "added", list = "alts" },
+}
+
+-- The items the player has added to a section of a slot, in their order, as saved: maybe the other side's. They stay on offer
+-- whichever is in use.
+local function AddedItems(key, slot, store)
   local bySlot
-  if ns.COSMETIC[slot] then bySlot = TomzopoToolsGearCharDB.added else bySlot = TomzopoToolsGearDB.added[key] end
+  if not ns.COSMETIC[slot] then bySlot = TomzopoToolsGearDB[store][key]
+  elseif store == "added" then bySlot = TomzopoToolsGearCharDB.added end
   return bySlot and bySlot[slot] or {}
 end
 
-local function SaveAdded(key, slot, ids)
+local function SaveAdded(key, slot, ids, store)
   ids = ids[1] and ids or nil
-  if ns.COSMETIC[slot] then TomzopoToolsGearCharDB.added[slot] = ids; return end
-  local bySlot = TomzopoToolsGearDB.added[key] or {}
-  bySlot[slot] = ids
-  TomzopoToolsGearDB.added[key] = next(bySlot) and bySlot or nil
-end
-
-function ns.AddItem(key, slot, id)
-  local ids = AddedItems(key, slot)
-  for _, other in ipairs(ids) do if ForFaction(other) == ForFaction(id) then return end end
-  ids[#ids + 1] = id
-  SaveAdded(key, slot, ids)
-end
-
-local function RemoveFrom(key, slot, id)
-  local ids = {}
-  for _, other in ipairs(AddedItems(key, slot)) do
-    if ForFaction(other) ~= ForFaction(id) then ids[#ids + 1] = other end
+  if ns.COSMETIC[slot] then
+    if store == "added" then TomzopoToolsGearCharDB.added[slot] = ids end
+    return
   end
-  SaveAdded(key, slot, ids)
+  local bySlot = TomzopoToolsGearDB[store][key] or {}
+  bySlot[slot] = ids
+  TomzopoToolsGearDB[store][key] = next(bySlot) and bySlot or nil
+end
+
+-- The section the player added an item to, for a slot or the other of two rings or trinkets. nil if they didn't.
+function ns.AddedTo(key, slot, id)
+  for _, section in ipairs(ns.SECTIONS) do
+    for _, s in ipairs({ slot, ns.PAIRED[slot] }) do
+      for _, other in ipairs(AddedItems(key, s, section.store)) do if ForFaction(other) == ForFaction(id) then return section.id end end
+    end
+  end
 end
 
 function ns.RemoveItem(key, slot, id)
-  RemoveFrom(key, slot, id)
-  if ns.PAIRED[slot] then RemoveFrom(key, ns.PAIRED[slot], id) end
-end
-
--- Other items for a slot, without the one in use: the list's own item and its alternatives, if it has any. Then what
--- the player added, which the second table returned has as mine[id] = true. A ring or trinket slot has the other one's
--- too, but not what's in use there, unless the list has the same item in both.
-function ns.GetAlternatives(set, slot, current, key)
-  local list, used = {}, { [current or 0] = true }
-  local function add(id)
-    id = id and ForFaction(id)
-    if id and not used[id] then used[id] = true; list[#list + 1] = id end
-  end
-  local slots, other = { slot }, ns.PAIRED[slot]
-  if other then
-    slots[2] = other
-    local there = ns.GetSlotItem(key, set, other)
-    if there and set.items[slot] ~= set.items[other] then used[there] = true end
-  end
-  for _, s in ipairs(slots) do
-    add(set.items[s]) -- the first choice stays on offer after swapping
-    for _, id in ipairs(set.alts and set.alts[s] or {}) do add(id) end
-  end
-  local mine = {}
-  for _, s in ipairs(slots) do
-    for _, id in ipairs(key and AddedItems(key, s) or {}) do
-      id = ForFaction(id)
-      if not used[id] then used[id], mine[id] = true, true; list[#list + 1] = id end
+  for _, section in ipairs(ns.SECTIONS) do
+    for _, s in ipairs({ slot, ns.PAIRED[slot] }) do
+      local ids = {}
+      for _, other in ipairs(AddedItems(key, s, section.store)) do
+        if ForFaction(other) ~= ForFaction(id) then ids[#ids + 1] = other end
+      end
+      SaveAdded(key, s, ids, section.store)
     end
   end
-  return list, mine
+end
+
+-- Puts an item in a section, in front of another that was added there, or last. Two rings or trinkets share one order, so what was
+-- added to either slot is saved under this one from then on.
+function ns.MoveItem(key, slot, id, to, before)
+  ns.RemoveItem(key, slot, id)
+  local store
+  for _, section in ipairs(ns.SECTIONS) do if section.id == to then store = section.store end end
+  local ids, placed = {}, false
+  for _, s in ipairs({ slot, ns.PAIRED[slot] }) do
+    for _, other in ipairs(AddedItems(key, s, store)) do
+      if before and ForFaction(other) == ForFaction(before) then ids[#ids + 1], placed = id, true end
+      ids[#ids + 1] = other
+    end
+  end
+  if not placed then ids[#ids + 1] = id end
+  if ns.PAIRED[slot] then SaveAdded(key, ns.PAIRED[slot], {}, store) end
+  SaveAdded(key, slot, ids, store)
+end
+
+-- Adds an item to a section, or moves it there. Without one (nil) it goes to the alternatives, unless it's already somewhere.
+function ns.AddItem(key, slot, id, section)
+  local now = ns.AddedTo(key, slot, id)
+  if now and (not section or now == section) then return end
+  ns.MoveItem(key, slot, id, section or "alternatives")
+end
+
+-- Other items for a slot, without the one in use: section by section, the list's own and then what the player added. Also
+-- mine[id] = true for those added, sections[id] = the section, and all of them in order; these three have the one in use too.
+-- A ring or trinket slot has the other one's as well, but not what's in use there, unless the list has the same item in both.
+function ns.GetAlternatives(set, slot, current, key)
+  local list, mine, sections, all = {}, {}, {}, {}
+  local slots, other, there = { slot }, ns.PAIRED[slot], nil
+  if other then
+    slots[2] = other
+    if set.items[slot] ~= set.items[other] then there = ns.GetSlotItem(key, set, other) end
+  end
+  local function add(id, section, added)
+    id = ForFaction(id)
+    if sections[id] or id == there and id ~= current then return end
+    sections[id], mine[id], all[#all + 1] = section, added, id
+    if id ~= current then list[#list + 1] = id end
+  end
+  for _, section in ipairs(ns.SECTIONS) do
+    local own = set[section.list] or {}
+    for _, s in ipairs(slots) do
+      if section.id ~= "bis" then for _, id in ipairs(own[s] or {}) do add(id, section.id) end
+      elseif own[s] then add(own[s], section.id) end -- the first choice stays on offer after swapping
+    end
+    for _, s in ipairs(slots) do for _, id in ipairs(key and AddedItems(key, s, section.store) or {}) do add(id, section.id, true) end end
+  end
+  if current and not sections[current] then sections[current], all[#all + 1] = "alternatives", current end
+  return list, mine, sections, all
 end
 
 -- Every shirt or tabard for the picker: collected ones first, then by name. Also returns mine, as GetAlternatives does.
@@ -154,7 +190,7 @@ function ns.GetCosmeticOptions(slot, current)
     end
   end
   local mine = {}
-  for _, id in ipairs(AddedItems(nil, slot)) do
+  for _, id in ipairs(AddedItems(nil, slot, "added")) do
     if not seen[id] then mine[id] = true; add(id) end
   end
   table.sort(list, function(a, b) return rank[a] < rank[b] end)
@@ -394,9 +430,10 @@ end
 function ns.InitDB()
   TomzopoToolsGearDB = TomzopoToolsGearDB or {}
   if TomzopoToolsGearDB.compactGear == nil then TomzopoToolsGearDB.compactGear = true end
+  if TomzopoToolsGearDB.showEnchants == nil then TomzopoToolsGearDB.showEnchants = true end
   TomzopoToolsGearDB.custom = TomzopoToolsGearDB.custom or {}
   local new = not TomzopoToolsGearDB.added
-  for _, name in ipairs({ "added", "enchants" }) do TomzopoToolsGearDB[name] = TomzopoToolsGearDB[name] or {} end
+  for _, name in ipairs({ "added", "situational", "bis", "enchants" }) do TomzopoToolsGearDB[name] = TomzopoToolsGearDB[name] or {} end
   TomzopoToolsGearCharDB = TomzopoToolsGearCharDB or {}
   local char = TomzopoToolsGearCharDB
   for _, key in ipairs({ "seen", "manual", "cosmetic", "enchanted", "list", "added", "hidden", "hiddenWeapons" }) do char[key] = char[key] or {} end
@@ -417,9 +454,11 @@ function ns.ScanAll()
       if id ~= 0 then ns.GetStatus(ForFaction(id)) end
     end
   end
-  for _, bySlot in pairs(TomzopoToolsGearDB.added) do
-    for _, ids in pairs(bySlot) do
-      for _, id in ipairs(ids) do ns.GetStatus(ForFaction(id)) end
+  for _, section in ipairs(ns.SECTIONS) do
+    for _, bySlot in pairs(TomzopoToolsGearDB[section.store]) do
+      for _, ids in pairs(bySlot) do
+        for _, id in ipairs(ids) do ns.GetStatus(ForFaction(id)) end
+      end
     end
   end
 end
