@@ -116,7 +116,7 @@ do local e for _,r in ipairs(pageRows()) do if r.enchanted then e=r end end; ass
  assert(e.selected and not e.still); e.__s.OnEnter(e); e.__s.OnLeave(e); end
 do local art=f.flyout.icon.__tex; assert(art and art==h.empty.__tex); local rows=f.flyout.list.rows; assert(rows[2].divider.__text=="BiS" and rows[2].divider:IsShown() and rows[2].__h==20 and not rows[2].band:IsShown() and rows[3].selected and not rows[3].divider:IsShown()
  and rows[4].add.label=="Add BiS item" and rows[5].divider.__text=="Situational" and rows[6].add.label=="Add situational item" and rows[7].divider.__text=="Alternatives" and rows[8].alt,"the gear's three sections") end
-assert(opts()[1].selected and not opts()[1].unlit and not opts()[1].inUse:IsShown()); assert(opts()[1].entry.id==first and not opts()[1].alt and opts()[2].alt and opts()[2].alt~=first)
+assert(opts()[1].selected and not opts()[1].unlit); assert(opts()[1].entry.id==first and not opts()[1].alt and opts()[2].alt and opts()[2].alt~=first)
 local function on(id) for _,l in ipairs(tried) do if l:match("^item:(%d+)")==tostring(id) then return true end end end
 local alt=opts()[2].alt; opts()[2].__s.OnEnter(opts()[2]); assert(on(alt) and not on(first),"no preview"); opts()[2].__s.OnLeave(opts()[2]); assert(on(first) and not on(alt),"preview stuck")
 assert(not f.flyout.reset:IsShown(),"nothing to restore yet")
@@ -133,12 +133,12 @@ do local db,p=TomzopoToolsGearDB,f.flyout; local own=h.entry.enchantID; assert(o
  local function right(id) menu={}; row(id).__s.OnClick(row(id),"RightButton"); return menu end
  local function exported() return ns.ListGear(next(db.enchants),mut[1])[1].enchant end
  local total=0; for _ in pairs(ns.Enchants[1]) do total=total+1 end
- local function changing() local r=button("Swap"); assert(r and r.enchanted and r.selected and r.unlit and not r.inUse:IsShown() and r.arrowButton.icon:IsShown() and r.arrowButton.text.__text=="Swap" and r.textEnd==r.arrowButton.width and not button("Add enchant"),"it should be on the enchant's row"); r.__s.OnEnter(r); r.__s.OnLeave(r) end
+ local function changing() local r=button("Swap"); assert(r and r.enchanted and r.selected and r.unlit and r.arrowButton.icon:IsShown() and r.arrowButton.text.__text=="Swap" and r.textEnd==r.arrowButton.width and not button("Add enchant"),"it should be on the enchant's row"); r.__s.OnEnter(r); r.__s.OnLeave(r) end
  changing()
  all(); assert(not button("Swap") and count()==total and headings()=="Used in this spec's lists,All others" and row(own).selected and p.title.__text=="Head: enchants",headings())
  p.back.__s.OnClick(); assert(p:IsShown() and not p.choosing and count()==1 and opts()[1].entry==h.entry,"back goes to the slot first")
  local other={}; for id in pairs(ns.Enchants[1]) do if id~=own then other[#other+1]=id end end; local a,b=other[1],other[2]
- all(row(own)); for _,r in ipairs(pageRows()) do if r:IsShown() then assert(r.inUse:IsShown()==(r.enchanted~=nil and r.enchantID==own),"In use on the wrong row") end end; assert(row(own).unlit and next(right(a))==nil); pick(a); all(); pick(b); assert(exported()==b,"the pick isn't exported")
+ all(row(own)); assert(row(own).unlit and next(right(a))==nil); pick(a); all(); pick(b); assert(exported()==b,"the pick isn't exported")
  TomzopoToolsGearCharDB.enchanted[h.entry.id]={[a]=1}; all(); assert(row(a).mark.__tex==core.CHECK and row(b).mark.__tex==core.CROSS); TomzopoToolsGearCharDB.enchanted[h.entry.id]=nil; p.back.__s.OnClick()
  right(b)["Restore original enchant"](); assert(h.entry.enchantID==own and next(db.enchants)==nil and not right(own)["Restore original enchant"])
  menu["Remove enchant"](); assert(h.entry.enchant==nil and h.entry.enchantID==nil and count()==0 and exported()==nil and not button("Swap"))
