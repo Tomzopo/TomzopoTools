@@ -4,7 +4,7 @@ local _, ns = ...
 local category
 
 -- Every setting, the core's and then each module's: Page(module) starts a module's, and Header(text) and
--- Check(db, key, name, tooltip, onChange) are called for what's on it.
+-- Check(db, key, name, tooltip, onChange, off) are called for what's on it, with off for those that are off by default.
 function ns.ListSettings(Page, Header, Check)
   Header("Minimap")
   Check(TomzopoToolsDB, "minimap", "Show the minimap button",
@@ -38,10 +38,10 @@ function ns.RegisterSettings()
     prefix = "TomzopoTools_" .. module.name .. "_" -- so modules can't take each other's
   end
   local function Header(text) layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(text)) end
-  -- The game reads and writes db[key] itself; every one of these is on by default.
-  local function Check(db, key, name, tooltip, onChange)
+  -- The game reads and writes db[key] itself; the default is for its Defaults button.
+  local function Check(db, key, name, tooltip, onChange, off)
     local variable = prefix .. key
-    local setting = Settings.RegisterAddOnSetting(page, variable, key, db, Settings.VarType.Boolean, name, true)
+    local setting = Settings.RegisterAddOnSetting(page, variable, key, db, Settings.VarType.Boolean, name, not off)
     Settings.SetOnValueChangedCallback(variable, function() onChange() end)
     Settings.CreateCheckbox(page, setting, tooltip)
   end
