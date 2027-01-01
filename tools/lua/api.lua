@@ -30,7 +30,7 @@ GameTooltip=setmetatable({},{__index=function() return noop end})
 wipe=function(t) for k in pairs(t) do t[k]=nil end end; tinsert=table.insert; CopyTable=function(t) local c={}; for k,v in pairs(t) do c[k]=type(v)=="table" and CopyTable(v) or v end; return c end; UISpecialFrames={}; StaticPopupDialogs={}; SlashCmdList={}; SOUNDKIT={}
 -- the game's windows, by the place it gives them
 panels,UIPanelWindows={},{}; GetUIPanel=function(k) return panels[k] end; ShowUIPanel=noop; HideUIPanel=function(w) for k,v in pairs(panels) do if v==w then panels[k]=nil end end; w:Hide() end; UIParent.__r=1920
-hooksecurefunc=function(name,fn) local old=_G[name]; _G[name]=function(...) old(...); fn(...) end end
+hooksecurefunc=function(t,name,fn) if type(t)=="string" then t,name,fn=_G,t,name end; local old=assert(t[name],name); t[name]=function(...) local r={old(...)}; fn(...); return unpack(r) end end
 PlaySound=noop; HandleModifiedItemClick=noop; IsModifiedClick=function() return false end
 GetCursorInfo=function() if cursor then return "item",cursor end end; ClearCursor=function() cursor=nil end
 GetInventorySlotInfo=function(n) return 1,"tex" end; UnitClass=function() return "Druid","DRUID" end; UnitRace=function() return "Troll","Troll",8 end
@@ -52,13 +52,15 @@ faction='Horde'; UnitFactionGroup=function() return faction end
 worn={}; GetInventoryItemID=function(_,s) return worn[s] end
 C_Item={GetItemCount=function(i,all) return (owned[i] or 0)+(all and banked[i] or 0) end, IsEquippedItem=function() return false end, GetItemSpell=function(i) return "Use",i+1000000 end, GetItemInfo=noop,
  GetItemInfoInstant=function(i) return i,"","",equip[i] or "INVTYPE_HEAD" end, IsItemDataCachedByID=function() return false end, RequestLoadItemDataByID=noop, GetItemIconByID=function(i) return i end}
-MenuUtil={CreateContextMenu=function(_,g) menu={}; menuChecked={}; g(nil,{CreateTitle=noop,CreateCheckbox=function(_,t,isSel,fn) t=t:gsub("^|T.-|t ",""); menu[t]=fn; menuChecked[t]=isSel() end,CreateRadio=function(_,t,_,fn) menu[t]=fn end,CreateButton=function(_,t,fn) t=t:gsub("^|%a.-|[ta] ",""); menu[t]=fn or true; return {CreateButton=function(_,t2,fn2) menu.alts=menu.alts or {}; menu.alts[#menu.alts+1]={t2,fn2} end} end}) end}
+MenuUtil={CreateContextMenu=function(_,g) menu={}; menuChecked={}; g(nil,{CreateTitle=noop,CreateDivider=noop,CreateCheckbox=function(_,t,isSel,fn) t=t:gsub("^|T.-|t ",""); menu[t]=fn; menuChecked[t]=isSel() end,CreateRadio=function(_,t,_,fn) menu[t]=fn end,CreateButton=function(_,t,fn) t=t:gsub("^|%a.-|[ta] ",""); menu[t]=fn or true; return {CreateButton=function(_,t2,fn2) menu.alts=menu.alts or {}; menu.alts[#menu.alts+1]={t2,fn2} end} end}) end}
 -- the game's options: like the real ones, a setting reads and writes the addon's own table
 options,optionsPage={},nil; InCombatLockdown=function() return combat end; CreateSettingsListSectionHeaderInitializer=function(t) return t end
 optionPages={}; local function page(n) local p={GetID=function() return n end}; optionPages[#optionPages+1]=n; return p,{AddInitializer=function(_,i) assert(i) end} end
-Settings={VarType={Boolean="boolean"},RegisterVerticalLayoutCategory=page,RegisterVerticalLayoutSubcategory=function(parent,n) assert(parent:GetID()=="Tomzopo Tools"); return page(n) end,
+Settings={VarType={Boolean="boolean",String="string"},RegisterVerticalLayoutCategory=page,RegisterVerticalLayoutSubcategory=function(parent,n) assert(parent:GetID()=="Tomzopo Tools"); return page(n) end,
  RegisterAddOnSetting=function(p,var,key,db,kind,name,default) assert(type(db)=="table" and type(db[key])==kind and type(default)==kind and not options[var]); options[var]={db=db,key=key,default=default,page=p:GetID()}; return options[var] end,
  SetOnValueChangedCallback=function(var,fn) options[var].changed=fn end, CreateCheckbox=function(p,s,tip) assert(tip and p:GetID()==s.page); s.row=true end,
+ CreateDropdown=function(p,s,choices,tip) assert(tip and p:GetID()==s.page); s.row,s.choices=true,choices end,
+ CreateControlTextContainer=function() local d={}; return {Add=function(_,v,t) d[#d+1]={value=v,text=t} end,GetData=function() return d end} end,
  RegisterAddOnCategory=function(c) options.registered=c:GetID() end, OpenToCategory=function(id) optionsPage=id end}
 function option(key) for var,s in pairs(options) do if var~="registered" and s.key==key then return s end end end
 function setOption(key,v) local s=option(key); assert(s.row); s.db[s.key]=v; s.changed(nil,s,v) end
@@ -85,3 +87,15 @@ function specMenu(dropdown)
 end
 -- the specs of the class in view
 function ownSpecs() local m=specMenu(); if m[1].pick then return m end; for _,x in ipairs(m) do if x.isSel() then return x end end end
+-- item tooltips: the game calls these after filling one in. Returns the lines added with a right side, each { left, right, its place, its band }, and the
+-- plain ones before them
+local itemCalls={}; Enum.TooltipDataType={Item=0}; TooltipDataProcessor={AddTooltipPostCall=function(kind,fn) assert(kind==0); itemCalls[#itemCalls+1]=fn end}
+local tip,bands,count,added,plain={},{},0,nil,nil; for i=1,30 do _G["FakeTipTextLeft"..i]={line=i} end
+function tip:IsForbidden() return false end; function tip:GetName() return "FakeTip" end; function tip:NumLines() return count end
+function tip:HookScript(event,fn) assert(event=="OnTooltipCleared"); tip.cleared=fn end
+function tip:AddLine(t) count=count+1; plain[#plain+1]=t end
+function tip:AddDoubleLine(l,r) count=count+1; added[#added+1]={l,r,count} end
+function tip:CreateTexture() local t={}; bands[#bands+1]=t; function t:SetColorTexture(...) t.color={...} end; function t:ClearAllPoints() end; function t:SetPoint(_,to) if to.line then t.line=to.line end end; function t:Show() t.shown=true end; function t:Hide() t.shown=false end; return t end
+function itemTooltip(id) if tip.cleared then tip.cleared() end; for _,t in ipairs(bands) do assert(not t.shown,"a band left from the last item") end
+  count,added,plain=4,{},{}
+  for _,fn in ipairs(itemCalls) do fn(tip,{type=0,id=id}) end; for _,l in ipairs(added) do for _,t in ipairs(bands) do if t.shown and t.line==l[3] then l[4]=t end end end; return added,plain end
