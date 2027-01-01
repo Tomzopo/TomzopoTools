@@ -49,18 +49,11 @@ local function ForFaction(id)
   return twins and twins[id] or id
 end
 
--- Lists named "PreBiS (Cheap)" and so on are variants of "PreBiS", each picked in a dropdown of its own.
-local CHEAP, REP = { "Cheap", "Budget" }, { "Darkspear" }
-local function Variant(version, base, names)
+-- A list named "PreBiS (Darkspear)" is a variant of "PreBiS", picked in a dropdown of its own.
+function ns.RepList(version, base)
   if base.id then return end -- the player's own can have any name
-  for _, name in ipairs(names) do
-    for _, set in ipairs(version.sets) do
-      if set.name == base.name .. " (" .. name .. ")" then return set, name end
-    end
-  end
+  for _, set in ipairs(version.sets) do if set.name == base.name .. " (Darkspear)" then return set end end
 end
-function ns.CheapList(version, base) return Variant(version, base, CHEAP) end
-function ns.RepList(version, base) return Variant(version, base, REP) end
 
 -- The lists of a version without their variants.
 function ns.BaseLists(version)
@@ -281,6 +274,71 @@ function ns.GetSlotItem(key, set, slot)
   return ForFaction(set.items[slot]), false
 end
 
+---------------------------------------------------------------- presets
+-- A list can have presets: combinations of its own items, such as what to wear for a boss. They aren't lists and add no items.
+--   list.presets = { { name = "Umbrinoth", items = { [slot] = itemID, or 0 for an empty slot } }, ... }
+-- A slot that isn't in one keeps its BiS, and so does one whose item the list doesn't have any more. The one picked is saved for the
+-- character by its name, under the list's ns.SetKey, so the player's own lists can have them too.
+function ns.Preset(key, set)
+  local name = TomzopoToolsGearCharDB.presets[key]
+  for _, preset in ipairs(set.presets or {}) do if preset.name == name then return preset end end
+end
+function ns.PickPreset(key, preset) TomzopoToolsGearCharDB.presets[key] = preset and preset.name or nil end -- nil for the BiS
+
+-- An example to try presets with, until there are ready-made ones. Cut from every release, as in the core's Core.lua.
+--@do-not-package@
+do
+  local list = core.Named(core.Named(ns.Classes.ROGUE, "Subtlety").versions, "Hemorrhage").sets[1]
+  list.situational = { [9] = { 278948 }, [12] = { 278433 }, [13] = { 18465 }, [16] = { 278555 }, [18] = { 278666 } }
+  list.presets = { { name = "Valdrus", items = { [9] = 278948, [12] = 278433, [13] = 18465, [16] = 278555, [18] = 278666 } } }
+end
+--@end-do-not-package@
+
+-- A slot's item with a preset (or nil), as ns.GetSlotItem returns it. The item has to be in one of the slot's sections, or be the BiS of
+-- the other of two rings or trinkets.
+function ns.PresetItem(key, set, slot, preset)
+  local bis, custom = ns.GetSlotItem(key, set, slot)
+  local id = preset and not ns.COSMETIC[slot] and ForFaction(preset.items[slot])
+  if not id or id == bis then return bis, custom end
+  if id == 0 then return nil, true end
+  local _, _, sections = ns.GetAlternatives(set, slot, bis, key)
+  local other = ns.PAIRED[slot]
+  if sections[id] or other and id == ns.GetSlotItem(key, set, other) then return id, id ~= ForFaction(set.items[slot]) end
+  return bis, custom
+end
+
+-- What ns.GetAlternatives gives, for a slot's page with a preset (or nil): "bis" is then the item the preset has in use. As when the player
+-- swaps two, the BiS takes its place in its section, or the alternatives' end if it was in none. Nothing is saved.
+function ns.GetOptions(key, set, slot, preset)
+  local bis, custom = ns.GetSlotItem(key, set, slot)
+  local list, mine, sections, all = ns.GetAlternatives(set, slot, bis, key)
+  if not preset or ns.COSMETIC[slot] then return list, mine, sections, all end
+  local pool, inUse, added = {}, {}, {}
+  for _, id in ipairs(all) do if id ~= bis then pool[#pool + 1] = { id, sections[id] } end end
+  local slots = { slot, ns.PAIRED[slot] }
+  for _, s in ipairs(slots) do inUse[ns.PresetItem(key, set, s, preset) or 0] = true end
+  for _, s in ipairs(slots) do
+    local was, now = ns.GetSlotItem(key, set, s), ns.PresetItem(key, set, s, preset)
+    if was and was ~= now and not inUse[was] then
+      local place
+      for _, item in ipairs(pool) do if item[1] == now then place = item end end
+      if place then place[1] = was else pool[#pool + 1] = { was, "alternatives" } end
+      added[was] = s == slot and custom or nil
+    end
+  end
+  local now = ns.PresetItem(key, set, slot, preset)
+  list, sections, all = {}, {}, {}
+  if now then sections[now], all[1] = "bis", now end
+  for _, item in ipairs(pool) do
+    local id = item[1]
+    if not inUse[id] and not sections[id] then
+      sections[id], all[#all + 1], list[#list + 1] = item[2], id, id
+      mine[id] = mine[id] or added[id]
+    end
+  end
+  return list, mine, sections, all
+end
+
 function ns.SetSlotItem(key, set, slot, id)
   if ns.COSMETIC[slot] then TomzopoToolsGearCharDB.cosmetic[slot] = id; return end
   local custom = TomzopoToolsGearDB.custom[key] or {}
@@ -300,6 +358,65 @@ function ns.FitsSlot(id, slot)
     if s == slot then return true end
   end
   return false
+end
+
+-- The item IDs in what the player typed or pasted: numbers, item links and web addresses with item=, in any mix. Each once, in order.
+function ns.ItemIDs(text)
+  text = (text or ""):gsub("|Hitem:(%d+).-|h.-|h", " %1 "):gsub("|c%x%x%x%x%x%x%x%x", " "):gsub("|cn[^:]*:", " ")
+  text = text:gsub("%S*item[:=](%d+)[^%s,;]*", " %1 ")
+  local ids, seen = {}, {}
+  for number in text:gmatch("%d+") do
+    local id = core.ReadID(number)
+    if id and not seen[id] then ids[#ids + 1], seen[id] = id, true end
+  end
+  return ids
+end
+
+-- Where a new weapon goes by itself: the main hand, or for a one-handed one either, unless the class or what's in the hands is in the way.
+local DUAL_WIELD = { HUNTER = true, ROGUE = true, WARRIOR = true }
+local function Hands(key, set, equipLoc)
+  if equipLoc == "INVTYPE_2HWEAPON" then return { 16 } end
+  if equipLoc ~= "INVTYPE_WEAPON" then return EQUIP_SLOTS[equipLoc] end
+  local main, off = ns.GetSlotItem(key, set, 16), ns.GetSlotItem(key, set, 17)
+  local mainLoc, offLoc = main and select(4, C_Item.GetItemInfoInstant(main)), off and select(4, C_Item.GetItemInfoInstant(off))
+  if not DUAL_WIELD[key:match("^%u+") or ""] or mainLoc == "INVTYPE_2HWEAPON" or offLoc == "INVTYPE_SHIELD" or offLoc == "INVTYPE_HOLDABLE" then return { 16 } end
+  return { 16, 17 }
+end
+
+-- Adds an item to whichever slot it goes in: in use if that's empty, or else with the alternatives. The hands don't share theirs, as rings do,
+-- so a one-handed weapon goes with both: equipped in one, it's an alternative in the other. Returns the slot, or nil and whether the list has it already; without that either, it's nothing that
+-- can be worn.
+function ns.AddAnywhere(key, set, id)
+  local _, _, _, equipLoc = C_Item.GetItemInfoInstant(id)
+  local slots = EQUIP_SLOTS[equipLoc]
+  if not slots then return end
+  local slot = slots[1]
+  if ns.COSMETIC[slot] then
+    ns.AddItem(key, slot, id)
+    ns.SetSlotItem(key, set, slot, id)
+    return slot
+  end
+  local weapon = slot == 16 or slot == 17
+  if weapon then slots = Hands(key, set, equipLoc) end
+  local empty, known, without = nil, false, {}
+  for _, s in ipairs(slots) do
+    local current = ns.GetSlotItem(key, set, s)
+    local _, _, sections = ns.GetAlternatives(set, s, current, key)
+    if sections[ForFaction(id)] then known = true else without[#without + 1] = s end
+    local main = s == 17 and ns.GetSlotItem(key, set, 16) -- nothing goes in the off hand beside a two-handed weapon
+    if not current and not empty and not (main and select(4, C_Item.GetItemInfoInstant(main)) == "INVTYPE_2HWEAPON") then empty = s end
+  end
+  if known and not weapon or not without[1] then return nil, true end
+  if known then empty = nil end
+  if not weapon then without = { empty or slots[1] } end
+  for _, s in ipairs(without) do
+    if s == empty then ns.Promote(key, set, s, id)
+    else
+      ns.TakeOver(key, set, s)
+      ns.AddItem(key, s, id, "alternatives")
+    end
+  end
+  return empty or without[1]
 end
 
 -- Bags, bank and equipped. Bank contents are the game's own cached count.
@@ -462,12 +579,12 @@ function ns.SectionTotals(key, set, inUse)
   return totals
 end
 
-function ns.BuildEntries(key, set)
+function ns.BuildEntries(key, set, preset)
   local entries, copies, enchants, have, total = {}, {}, {}, 0, 0
   for _, slot in ipairs(ns.SLOT_ORDER) do
     local cosmetic = ns.COSMETIC[slot]
     if not cosmetic or TomzopoToolsGearCharDB.showCosmetic then
-    local id, custom = ns.GetSlotItem(key, set, slot)
+    local id, custom = ns.PresetItem(key, set, slot, preset)
     local e = { slot = slot, id = id, custom = custom, cosmetic = cosmetic }
     if id then
       copies[id] = (copies[id] or 0) + 1
@@ -512,6 +629,26 @@ function ns.ItemText(id)
   return name, quality, info[3] and core.SideSource(info[3], info[4]) or OtherSource(id)
 end
 
+-- There used to be cheap versions of some Pre-Raid lists, with their own saved changes. Their items are alternatives on the list
+-- itself now, so what the player put on them goes there too.
+local function MoveCheapLists()
+  local db, cheap = TomzopoToolsGearDB, {}
+  local stores = { "situational", "added", "custom", "owned", "enchants" }
+  for _, store in ipairs(stores) do
+    for key in pairs(db[store]) do cheap[key] = key:match("^(.+/PreBiS) %(Cheap%)$") or key:match("^(.+/PreBiS) %(Budget%)$") end
+  end
+  for key, base in pairs(cheap) do
+    for i = 1, 3 do
+      for slot, ids in pairs(db[stores[i]][key] or {}) do
+        for _, id in ipairs(type(ids) == "table" and ids or { ids }) do
+          if id ~= 0 and not ns.AddedTo(base, slot, id) then ns.AddItem(base, slot, id, i == 1 and "situational" or "alternatives") end
+        end
+      end
+    end
+    for _, store in ipairs(stores) do db[store][key] = nil end
+  end
+end
+
 function ns.InitDB()
   TomzopoToolsGearDB = TomzopoToolsGearDB or {}
   if TomzopoToolsGearDB.compactGear == nil then TomzopoToolsGearDB.compactGear = true end
@@ -533,10 +670,12 @@ function ns.InitDB()
     end
   end
   TomzopoToolsGearDB.bis = nil
+  MoveCheapLists()
   TomzopoToolsGearCharDB = TomzopoToolsGearCharDB or {}
   local char = TomzopoToolsGearCharDB
+  char.cheap = nil -- which of the cheap lists' dropdown was picked
   char.manual = nil -- items marked as collected by hand, before that was removed
-  for _, key in ipairs({ "seen", "cosmetic", "enchanted", "list", "added", "hidden", "hiddenWeapons" }) do char[key] = char[key] or {} end
+  for _, key in ipairs({ "seen", "cosmetic", "enchanted", "list", "added", "hidden", "hiddenWeapons", "presets" }) do char[key] = char[key] or {} end
   if char.showCosmetic == nil then char.showCosmetic = true end
   if new then -- items added before this was saved are only known from being in use
     for key, custom in pairs(TomzopoToolsGearDB.custom) do

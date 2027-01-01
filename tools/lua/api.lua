@@ -78,3 +78,10 @@ C_AddOnProfiler={IsEnabled=function() return measuring end,GetAddOnMetric=functi
 -- who the open list is from, now only in the data: the module's Credit() text, and Source()'s name and link
 function credit() for _,m in ipairs(TomzopoTools.modules) do if m.Credit then return m.Credit() or "WowSims" end end end
 function source() for _,m in ipairs(TomzopoTools.modules) do if m.Source then return m.Source() end end end
+-- the class and spec menu, as { name, isSel, pick }: in the full window the classes, each with its specs in it, and on the sheet just the specs
+function specMenu(dropdown)
+  local Entries; function Entries(list) return { CreateRadio=function(_,name,isSel,pick) local x={name=name,isSel=isSel,pick=pick}; list[#list+1]=x; return Entries(x) end } end
+  local list={}; (dropdown or TomzopoToolsFrame.specDropdown).__gen(nil,Entries(list)); return list
+end
+-- the specs of the class in view
+function ownSpecs() local m=specMenu(); if m[1].pick then return m end; for _,x in ipairs(m) do if x.isSel() then return x end end end

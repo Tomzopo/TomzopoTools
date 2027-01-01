@@ -6,7 +6,7 @@ local CHECK, CROSS, ROW_INSET = core.CHECK, core.CROSS, core.ROW_INSET
 local COMPLETE = { 0.1, 0.8, 0.2 } -- a row whose item and enchant are both ticked
 local UNENCHANTED = { 1, 0.82, 0 } -- the item, but not its enchant: the yellow of Consumables' rows with some in the bank
 local PICK_W, PICK_H, PICK_ROWS = 300, core.TALL_ROW_H, 9 -- the picker: its width beside the model, a row, and how many before it scrolls
-local TIER_W, BUDGET_W = 88, 72 -- the tier and budget dropdowns
+local TIER_W = 88 -- the tier dropdown
 local EDIT_W = 62 -- the Edit button
 local REP_W, REP_BESIDE_W = 138, 102 -- the reputation dropdown, and on the sheet, where its label is shorter
 local EDGE = core.EDGE
@@ -34,12 +34,19 @@ module.saved = {
 local TRANSMOG_ICON = "Interface\\Minimap\\Tracking\\Transmogrifier"
 local f                                    -- main window, the core's
 local class, spec, version, set, key       -- current selection; spec and version are the ones in ns.Classes here
-local listed                               -- the list picked; set is this, or its tier, cheap or reputation version
+local listed                               -- the list picked; set is this, or its tier or reputation version
 local entries = {}
 local hidden = {}                          -- slots taken off the model
 local slotButtons = {}
 local redress                              -- an item the model needs has loaded
 local CloseFlyout, OpenFlyout
+
+-- The preset in use: nil for the plain BiS. Editing is of the list itself, so that's always on the BiS, and so is the sheet, which has
+-- no dropdown for it.
+local function Preset()
+  if core.Docked() or f.flyout.editing then return end
+  return ns.Preset(key, set)
+end
 
 -- The game's picture of an empty slot.
 local function SlotArt(slot)
@@ -173,12 +180,49 @@ local function AskForItem(slot, section)
   StaticPopup_Show("TOMZOPOTOOLS_SET_ITEM", ns.SLOT_INFO[slot][2], nil, slot)
 end
 
+-- Any number of items at once, each to the slot it goes in. They're for the list that was open when asked.
+local function AddItems(text, askedKey)
+  local ids, added, have, odd = ns.ItemIDs(text), 0, 0, {}
+  if askedKey ~= key or not f.flyout.editing then return core.Print("Nothing was added, as that list isn't being edited any more.") end
+  for _, id in ipairs(ids) do
+    local slot, already = ns.AddAnywhere(key, set, id)
+    if slot then added = added + 1 elseif already then have = have + 1 else odd[#odd + 1] = id end
+  end
+  local function Items(n) return n == 1 and "1 item" or n .. " items" end
+  if #ids == 0 then return core.Print("There's no item in that. Shift-click items, or type their IDs.") end
+  if added > 0 then core.Print("Added " .. Items(added) .. ": with the slot's alternatives, or equipped where it was empty.") end
+  if have > 0 then core.Print(Items(have) .. " already in the list.") end
+  if odd[1] then core.Print("Not something you can wear: " .. table.concat(odd, ", ") .. ".") end
+  core.Refresh()
+  Dress(true)
+end
+local function AcceptItems(dialog, askedKey) AddItems(core.PopupEditBox(dialog):GetText(), askedKey) end
+StaticPopupDialogs["TOMZOPOTOOLS_ADD_ITEMS"] = {
+  text = "Add items for any slot:\nshift-click them, or type their IDs with spaces or commas between.",
+  button1 = ADD or "Add", button2 = CANCEL, hasEditBox = true, editBoxWidth = 320, maxLetters = 0,
+  timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
+  OnShow = function(self) core.PopupEditBox(self):SetText(""); core.PopupEditBox(self):SetFocus() end,
+  OnAccept = AcceptItems,
+  EditBoxOnEnterPressed = function(self)
+    local dialog = self:GetParent()
+    AcceptItems(dialog, dialog.data)
+    dialog:Hide()
+  end,
+  EditBoxOnEscapePressed = function(self) self:GetParent():Hide() end,
+}
+
 -- list: the open one if it's left out.
 local function Source(list)
   return (version.credit or "WowSims"):match("from (.-) by ") or "WowSims", (list or set).url or core.SimPage(core.selected.spec)
 end
 
 local function OnLinkInserted(link)
+  local _, many = StaticPopup_Visible("TOMZOPOTOOLS_ADD_ITEMS")
+  if many and type(link) == "string" and link:find("item:") then -- after those there already
+    local box = core.PopupEditBox(many)
+    local text = (box:GetText() or ""):gsub("[%s,]+$", "")
+    return box:SetText((text ~= "" and text .. ", " or "") .. link:match("item:(%d+)") .. ", ")
+  end
   local _, dialog = StaticPopup_Visible("TOMZOPOTOOLS_SET_ITEM")
   if dialog and type(link) == "string" and link:find("item:") then
     core.PopupEditBox(dialog):SetText(link:match("item:(%d+)") or "")
@@ -188,7 +232,7 @@ if HandleModifiedItemClick then hooksecurefunc("HandleModifiedItemClick", OnLink
 
 local function OptionsFor(e)
   if e.cosmetic then return ns.GetCosmeticOptions(e.slot, e.id) end
-  return ns.GetAlternatives(set, e.slot, e.id, key)
+  return ns.GetOptions(key, set, e.slot, Preset())
 end
 
 -- Whether the slot's items can be changed: in edit mode, and always for the shirt and tabard, which no list has.
@@ -468,7 +512,7 @@ end
 ---------------------------------------------------------------- the picker: a slot's options
 -- With the item list in view it takes the list's place, with an arrow back. On the sheet with the dressing room
 -- in view there's no list, so it's a menu beside it. It has a heading for the gear and one for the enchant (row.enchanted). Under Gear are
--- three sections, each with a divider: BiS, Situational and Alternatives. The item in use (row.entry) is lit in its own, the others are
+-- three sections, each with a divider: Equipped ("bis"), Situational and Alternatives. The item in use (row.entry) is lit in the first, the others are
 -- row.alt. Each ends in a button to add an item to it. What the player added has a grip, and can be dragged to another place or section.
 -- The enchant has a panel of its own (flyout.panel) under the gear so it's in view however far that scrolls.
 -- The enchant's row swaps it, and without one there's a button to add it. Both open a list of all there are (flyout.choosing), with an arrow back to the slot.
@@ -619,7 +663,7 @@ local function OptionEnter(self)
   if not self.alt then return ItemTooltip(self, e.id, e.status, "In use. " .. (self.movable and "Drag to move it. " or "") .. "Right-click for options.", e.suffix, e.enchant) end
   local hint
   if e.cosmetic or f.flyout.swapping then hint = "Click to use this instead."
-  else hint = f.flyout.editing and "Drag it to BiS to use it instead, or to another section." or ns.CanChange(set) and "Click Edit to use it or move it." or "" end
+  else hint = f.flyout.editing and "Drag it to Equipped to use it instead, or to another section." or ns.CanChange(set) and "Click Edit to use it or move it." or "" end
   ItemTooltip(self, self.alt, ns.GetStatus(self.alt), hint .. (self.removable and " Right-click to remove it." or ""))
   if f.left:IsShown() and ns.HasLook(self.alt) then Dress(true, e.slot, self.alt); self.previewing = true end
 end
@@ -658,7 +702,7 @@ local function AddItem(self)
   if not ReceiveCursor(self) then AskForItem(self.entry.slot, self.section) end
 end
 
-local ADD_TEXT = { bis = "Add BiS item", situational = "Add situational item", alternatives = "Add alternative" }
+local ADD_TEXT = { bis = "Add equipped item", situational = "Add situational item", alternatives = "Add alternative" }
 -- line: { heading }, { divider }, { enchanted = entry, id = its enchant or another, swap = says a click swaps it }, { entry, alt, mine = added by the player,
 -- movable = can be dragged, removable }, or { add = "item" or "enchant", to = entry }. section: the one of the three it's in, if any,
 -- and a divider's count = { have, total }.
@@ -713,17 +757,21 @@ local function FillOption(r, line)
   r:Show()
 end
 
+local DrawPreset -- below
 local function ToggleEditing()
   if not ns.CanChange(set) then return core.AskForCopy(ns.book) end
+  local preset = Preset()
   f.flyout.editing = not f.flyout.editing
   PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
   EndDrag()
+  DrawPreset()
   core.Refresh()
+  if preset or Preset() then Dress(true) end -- to the BiS for editing, or back
 end
 
 -- While editing, a band across the top of the item list, and of a slot's page, says so: the header's button alone is easy
 -- to miss. Place it with bar:Place(parent's left, top, right).
-local EDIT_BAR_H = 30
+local EDIT_BAR_H = 34
 local function EditBar(parent, hint)
   local bar = CreateFrame("Frame", nil, parent)
   bar:SetHeight(EDIT_BAR_H - 4)
@@ -753,7 +801,7 @@ local function EditBar(parent, hint)
   return bar
 end
 
-local PAGE_HINT = "Drag items between sections, or onto BiS to use one."
+local PAGE_HINT = "Drag items between sections, or onto Equipped to use one."
 local function CreateFlyout()
   local p = CreateFrame("Frame", nil, f)
   p:Hide()
@@ -821,7 +869,7 @@ local function PlaceFlyout(pane, height)
   else p:SetPoint("BOTTOMLEFT", f.left, "BOTTOMRIGHT", x, 4) end
 end
 
-local SECTION_NAMES = { bis = "BiS", situational = "Situational", alternatives = "Alternatives" }
+local SECTION_NAMES = { bis = "Equipped", situational = "Situational", alternatives = "Alternatives" }
 local SHOWN_SECTIONS = { "bis", "situational", "alternatives" }
 -- The sections the progress can count as well as the BiS, each with its setting.
 local TRACKED = {
@@ -847,14 +895,14 @@ local function SlotLines(e)
   for _, at in ipairs(SHOWN_SECTIONS) do
     local top = #lines + 1
     lines[top] = { divider = SECTION_NAMES[at], slim = true, section = at, count = { ns.SectionCount(sections, all, at) } }
-    for _, id in ipairs(all) do -- BiS is the one in use, lit
+    for _, id in ipairs(all) do -- Equipped is the one in use, lit
       if sections[id] == at then
         local other = id ~= e.id
         lines[#lines + 1] = { entry = e, alt = other and id or nil, mine = mine[id], section = at, movable = editing and other, removable = editing and other,
           swap = swapping and other }
       end
     end
-    if editing and (at ~= "bis" or not e.id) then lines[#lines + 1] = { add = "item", to = e, section = at } -- BiS holds one
+    if editing and (at ~= "bis" or not e.id) then lines[#lines + 1] = { add = "item", to = e, section = at } -- Equipped holds one
     elseif #lines == top then lines[top] = nil end -- an empty section only shows while editing
   end
   if #lines == 1 then lines[2] = { divider = ns.CanChange(set) and "Nothing here yet. Click Edit to add items." or "Nothing here yet.", slim = true } end
@@ -1026,7 +1074,7 @@ end
 
 ---------------------------------------------------------------- the lists: which one, and which version of it
 -- Magtheridon for raid gear, standing in for Umbrinoth of the Barrow Deeps, who has no icon; General
--- Drakkisath for gear from before the raids; and a coin for the cheap versions.
+-- Drakkisath for gear from before the raids.
 local RAIDS = { "Hyjal Summit", "Barrow Deeps", "Onyxia's Lair" }
 local function HasRaidGear(list)
   for _, id in pairs(list.items) do
@@ -1046,43 +1094,43 @@ local function RepName(darkspear)
   return core.Faction() == "Alliance" and "Theramore" or "Darkspear"
 end
 
--- Tier, budget and reputation go after the version in the full window. On the sheet the dropdown that picks version and list gives up
--- room for tier or reputation; budget goes beside the spec. They show only on lists that have such versions, and reputation not on cheap ones.
+-- What the preset dropdown says.
+function DrawPreset()
+  if not set then return end
+  local preset = Preset()
+  core.SetDropdownText(f.preset, preset and preset.name or "BiS")
+  f.preset:SetEnabled(set.presets ~= nil and #set.presets > 0) -- grey without any to pick
+end
+
+-- Full window: the preset under the list, then tier and reputation. On the sheet the dropdown that picks version and list gives up room
+-- for tier or reputation, and there are no presets: it always has the BiS. Tier and reputation show only on lists that have such versions.
 function module.Header(docked, shown)
   if not (listed and shown) then
-    for _, dropdown in ipairs({ f.tier, f.budget, f.rep }) do dropdown:Hide() end
+    for _, dropdown in ipairs({ f.preset, f.tier, f.rep }) do dropdown:Hide() end
     return
   end
   local tier = listed.tier ~= nil
-  local cheap, cheapName = ns.CheapList(version, listed)
-  local isCheap = cheap ~= nil and TomzopoToolsGearCharDB.cheap == true
-  local rep = not isCheap and ns.RepList(version, listed) ~= nil
-  if docked then -- beside the view button
-    f.specDropdown:SetWidth(core.BESIDE_W - 190 - (cheap and BUDGET_W or 0))
-  end
-  f.tier:SetShown(tier) -- before placing them, since each looks at whether the one before is shown
-  f.budget:SetShown(cheap ~= nil)
-  core.SetDropdownText(f.budget, isCheap and cheapName or "Max")
+  local rep = ns.RepList(version, listed) ~= nil
+  if docked then f.specDropdown:SetWidth(core.BESIDE_W - 190) end -- beside the view button
+  f.preset:SetShown(not docked)
+  DrawPreset()
+  f.tier:SetShown(tier)
   f.rep:SetShown(rep)
   local repW = docked and REP_BESIDE_W or REP_W
   f.rep:SetWidth(repW)
   core.SetDropdownText(f.rep, docked and not TomzopoToolsGearCharDB.darkspear and "Alterac" or RepName(TomzopoToolsGearCharDB.darkspear))
-  local after = f.dropdown -- each goes right of the one before
+  local after = docked and f.dropdown or f.preset -- each goes right of the one before
   local function Place(dropdown)
     dropdown:ClearAllPoints()
-    if after:IsShown() then dropdown:SetPoint("LEFT", after, "RIGHT", 6, 0) else dropdown:SetPoint("TOPLEFT", 246, -58) end
+    dropdown:SetPoint("LEFT", after, "RIGHT", 6, 0)
     after = dropdown
   end
   if tier then Place(f.tier) end
-  if docked then
-    f.budget:ClearAllPoints()
-    f.budget:SetPoint("LEFT", f.specDropdown, "RIGHT", 4, 0)
-  elseif cheap then Place(f.budget) end
   if rep then Place(f.rep) end
-  if after:IsShown() then f.headerEnd = after end
+  f.headerEnd = after
   core.SetDropdownText(f.tier, TomzopoToolsGearCharDB.tier and "Tier set" or "No tier")
   if docked then
-    f.dropdown:SetWidth(core.BESIDE_W - 170 - (tier and TIER_W + 6 or 0) - (rep and repW + 6 or 0)) -- room for the Edit button and the settings icon
+    f.dropdown:SetWidth(core.BESIDE_W - 194 - (tier and TIER_W + 6 or 0) - (rep and repW + 6 or 0)) -- room for the Edit button and the icons
   end
 end
 
@@ -1097,8 +1145,7 @@ local function SaveList(list) TomzopoToolsGearCharDB.list[core.PlaceKey()] = lis
 -- keep: another version of the same list, so leave the model and an open picker as they are.
 local function UseList(list, keep)
   listed = list
-  set = TomzopoToolsGearCharDB.tier and listed.tier or TomzopoToolsGearCharDB.cheap and ns.CheapList(version, listed)
-    or TomzopoToolsGearCharDB.darkspear and ns.RepList(version, listed) or listed
+  set = TomzopoToolsGearCharDB.tier and listed.tier or TomzopoToolsGearCharDB.darkspear and ns.RepList(version, listed) or listed
   key = ns.SetKey(class, spec, version, set)
   SaveList(listed)
   if not ns.CanChange(set) then f.flyout.editing = false end
@@ -1106,7 +1153,7 @@ local function UseList(list, keep)
     LoadHidden()
     CloseFlyout()
   end
-  entries = ns.BuildEntries(key, set)
+  entries = ns.BuildEntries(key, set, Preset())
   Dress(keep)
 end
 local function PickList(list, keep)
@@ -1154,6 +1201,23 @@ function module.Credit() return not listed.id and version.credit or nil end
 module.Source = Source
 
 local function CreateSelectors()
+  f.preset = core.CreateDropdown(f, core.COLUMN2_W)
+  f.preset:SetPoint("TOPLEFT", core.COLUMN2_X, -58) -- always under the lists, even with no version left of it
+  f.preset:SetupMenu(function(_, root)
+    if not set then return end
+    local function Add(name, preset)
+      root:CreateRadio(name, function() return Preset() == preset end, function()
+        ns.PickPreset(key, preset)
+        if preset and f.flyout.editing then ToggleEditing() end
+        DrawPreset()
+        core.Refresh()
+        entries = ns.BuildEntries(key, set, Preset()) -- on another tab Refresh draws that one
+        Dress(true)
+      end)
+    end
+    Add("BiS")
+    for _, preset in ipairs(set.presets or {}) do Add(preset.name, preset) end
+  end)
   -- A choice between versions of a list, kept for the character under a key: off (nil) or on.
   local function VariantDropdown(key, width, names)
     local dropdown = core.CreateDropdown(f, width)
@@ -1169,9 +1233,6 @@ local function CreateSelectors()
     return dropdown
   end
   f.tier = VariantDropdown("tier", TIER_W, function() return "No tier", "Tier set" end)
-  f.budget = VariantDropdown("cheap", BUDGET_W, function()
-    return "Max", listed and select(2, ns.CheapList(version, listed)) or "Cheap"
-  end)
   f.rep = VariantDropdown("darkspear", REP_W, function() return RepName(false), RepName(true) end)
 end
 
@@ -1188,7 +1249,7 @@ local function EditTooltip(self)
     GameTooltip:AddLine("It can't be changed. Click to make your own copy, which can.", 1, 1, 1, true)
   else
     GameTooltip:SetText("Edit lists")
-    GameTooltip:AddLine("Add, move and remove items, and change the BiS and enchants, on each slot's page.", 1, 1, 1, true)
+    GameTooltip:AddLine("Add, move and remove items, and change what's equipped and its enchants, on each slot's page.", 1, 1, 1, true)
   end
   GameTooltip:Show()
 end
@@ -1244,8 +1305,22 @@ function module.Create(window)
   f.rows = core.CreateRowList(f.rowsPane, CreateRow, FillRow, function() return TomzopoToolsGearDB.compactGear end)
   f.rows:SetPoint("TOPLEFT", 10, -9)
   f.rows:SetPoint("BOTTOMRIGHT", -22, 8)
-  f.editBar = EditBar(f.rowsPane, "Open a slot to change its items and enchant.")
-  f.editBar:Place(10, 9, 10)
+  f.editBar = EditBar(f.rowsPane, "Open a slot to change it.")
+  local add = core.AddButton(f.editBar, true)
+  f.editBar.add = add
+  add:SetPoint("RIGHT", -4, 0)
+  local function Drop() -- an item held by the mouse, as on a slot page's buttons
+    local kind, id = GetCursorInfo()
+    if kind ~= "item" then return false end
+    ClearCursor()
+    AddItems(tostring(id), key)
+    return true
+  end
+  add:Setup("Add items", "Drop an item here, or click to enter links or IDs. Each goes to the slot it fits.", function()
+    if not Drop() then StaticPopup_Show("TOMZOPOTOOLS_ADD_ITEMS", nil, nil, key) end
+  end)
+  add:SetScript("OnReceiveDrag", Drop)
+  f.editBar.hint:SetPoint("RIGHT", f.editBar.add, "LEFT", -8, 0)
 end
 
 -- Full window: dressing room and list side by side. On the sheet: one at a time.
@@ -1262,7 +1337,7 @@ function module.Layout(shown, docked, w, h)
   f.viewButton:SetShown(docked and shown)
   f.editButton:SetShown(shown)
   f.editButton:ClearAllPoints()
-  if docked then f.editButton:SetPoint("RIGHT", f.settings, "LEFT", -4, 0) -- the settings icon is on the second row there
+  if docked then f.editButton:SetPoint("RIGHT", f.browse, "LEFT", -4, 0) -- the icons are on the second row there
   else f.editButton:SetPoint("TOPRIGHT", -10, -60) end -- under the settings icon, level with the second row
   f.editButton:Draw()
   f.viewButton:SetText(listOnly and "Dressing room" or "Item list")
@@ -1308,8 +1383,7 @@ end
 
 ---------------------------------------------------------------- drawing
 function module.Refresh()
-  local have, total
-  entries, have, total = ns.BuildEntries(key, set)
+  entries = ns.BuildEntries(key, set, Preset())
   if redress or CosmeticKey() ~= f.cosmeticKey then redress = false; Dress(true) end
 
   local lines = {}
@@ -1341,14 +1415,17 @@ function module.Refresh()
   local editing = f.flyout.editing
   f.editBar:SetShown(editing)
   f.rows:SetPoint("TOPLEFT", 10, editing and -9 - EDIT_BAR_H or -9) -- under the band that says so
-  f.rows:SetPoint("BOTTOMRIGHT", #lines * f.rows:RowHeight() > f.rows:GetHeight() and -22 or -10, 8)
+  local right = #lines * f.rows:RowHeight() > f.rows:GetHeight() and 22 or 10
+  f.rows:SetPoint("BOTTOMRIGHT", -right, 8)
+  f.editBar:Place(10, 9, right) -- as wide as the rows
   f.rows:SetLines(lines)
   if f.flyout.slot then DrawFlyout() end
 
-  -- By the settings the situational items and the alternatives count too. Then the bar has them all, and under it a bar each for
-  -- the BiS in use and those tracked.
+  -- The progress is the list's, so a preset doesn't change it. By the settings the situational items and the alternatives count too. Then the
+  -- bar has them all, and under it a bar each for the BiS and those tracked.
+  local own, have, total = ns.BuildEntries(key, set)
   local inUse = {}
-  for _, e in ipairs(entries) do if e.id and not e.cosmetic then inUse[e.id] = true end end
+  for _, e in ipairs(own) do if e.id and not e.cosmetic then inUse[e.id] = true end end
   local sections, parts = ns.SectionTotals(key, set, inUse), {}
   for _, track in ipairs(TRACKED) do
     if TomzopoToolsGearDB[track.setting] then
@@ -1368,6 +1445,7 @@ function module.Show() Dress() end
 function module.Hide()
   CloseFlyout()
   f.flyout.editing = false
+  DrawPreset()
 end
 
 function module.Settings(Header, Check)
