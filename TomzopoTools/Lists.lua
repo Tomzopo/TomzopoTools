@@ -190,6 +190,15 @@ function ns.NewBook(db, forget)
     return lists
   end
 
+  -- The first of the player's lists, in the order they're shown, or nil. It's what a spec opens on until another is picked.
+  function book.FirstList(class, specName)
+    if not book.MyLists(class, specName)[1] then return end
+    for _, name in ipairs(book.Headings(class, specName)) do
+      local first = book.ListsUnder(class, specName, name)[1]
+      if first then return first end
+    end
+  end
+
   return book
 end
 

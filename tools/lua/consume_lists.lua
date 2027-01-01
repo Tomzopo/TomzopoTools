@@ -110,6 +110,11 @@ lists().Raid(); options("Raid"); menu.Delete(); accept(); assert(f.lists.__text:
 tab(conTab); local a=line("My Lists").add; a.__s.OnClick(a); accept("Empty"); assert(row("flask").entry.id==nil and only("Empty").source.__text=="Blank" and f.progress.text.__text:find("^Blank"))
 click(row("flask")); click(row("flask",other)); assert(row("flask").entry.id==other and f.progress.text.__text=="0 / 1 ready")
 
+-- a spec opens on the first of the player's own, unless they've picked one there, and changing just the version doesn't
+do local H,S="HUNTER","Survival"; core.Select("DRUID","Balance"); tab(conTab); local function open() return words(f.lists.__text) end; local mine=con.NewList(H,S,"Mine"); con.NewList(H,S,"Second")
+ core.Select(H,S,"Melee"); assert(open()=="Mine",open()); core.Select(H,S,"Ranged"); assert(open()=="Default",open()); core.Select(H,S,"Melee"); assert(open()=="Mine"); lists().Default()
+ core.Select("DRUID","Balance"); core.Select(H,S,"Melee"); assert(open()=="Default","the one picked was forgotten"); core.Select("DRUID","Balance"); core.Select(H,S,"Ranged"); assert(open()=="Mine")
+ con.DeleteList(H,S,mine); core.Select("DRUID","Balance"); core.Select(H,S,"Ranged"); assert(open()=="Second","one that's gone") end
 -- beside the sheet, in the one dropdown for lists and versions
 f:Hide(); CharacterFrame=new("f"); CharacterFrame.__shown=true; CharacterFrame.__w=540; for _,x in ipairs(frames) do if x.__ev and x.__ev.PLAYER_ENTERING_WORLD then x.__s.OnEvent(x,"PLAYER_ENTERING_WORLD") end end; flush()
 core.Select("DRUID","Feral Bear"); local function sheet() return build(f.dropdown.__gen) end; assert(words(f.dropdown.__text)=="Bear: Default" and not f.lists:IsShown() and table.concat(sheet().order,",")=="= Recommended,*Default,Manage lists..." and table.concat(sheet().Default.order,",")=="*Bear,Hybrid",f.dropdown.__text)

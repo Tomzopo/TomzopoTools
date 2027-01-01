@@ -19,7 +19,7 @@ assert(#said==1 and said[1]:find("lists of your own") and next(db.custom)==nil a
 TomzopoTools_Toggle(); local f=TomzopoToolsFrame
 local function lists() return build(f.lists.__gen) end
 local function first() for _,r in ipairs(f.rows.rows) do if r.entry and r.entry.slot==1 then return r.entry.id end end end
-assert(table.concat(lists().order,",")=="= My Lists,My Tier 1,= Recommended,*Tier 1,Pre-Raid,-,Manage lists...",table.concat(lists().order,",")); assert(first()==278457)
+assert(table.concat(lists().order,",")=="= My Lists,*My Tier 1,= Recommended,Tier 1,Pre-Raid,-,Manage lists...",table.concat(lists().order,",")); assert(first()==901); lists()["Tier 1"](); assert(first()==278457)
 lists()["My Tier 1"](); assert(first()==901 and f.lists.__text:find("My Tier 1") and char.list.last=="#1" and lists().order[2]=="*My Tier 1")
 -- a provided list can't be changed, only copied: Edit offers that, and the copy opens in edit mode
 lists()["Tier 1"](); said={}; cursor=902; f.rows.rows[1].__s.OnReceiveDrag(f.rows.rows[1]); assert(cursor==902 and first()==278457 and said[1]:find("make your own copy")); cursor=nil
@@ -198,9 +198,15 @@ do core.OpenBrowser(); core.Select("HUNTER","Survival","Melee weave"); local _,s
  drag("Two","Shots"); assert(rows():find("^= My Lists,Two,%*Ranged,Melee,Standard 2,Shots,Ranged,Melee,Standard 2,")); drag("Two","Shots",true); assert(rows():find("^= My Lists,Shots,Ranged,Melee,Standard 2,Two,%*Ranged,Melee,Standard 2,"),rows())
  dd().Melee(); assert(first()==902); for _,r in ipairs(b.rows.rows) do if r:IsShown() and r.selected then menuOf(r) break end end; menu.Delete(); assert(dialog.title=="Two: Melee"); accept(); assert(char.list.last=="#"..row("Two").list.id and words(f.dropdown.__text)=="Ranged")
  menuOf(row("Two")); menu.Delete(); assert(dialog.title=="Two and its builds"); accept(); assert(#ns.MyLists("HUNTER","Survival")==3 and words(f.dropdown.__text)=="Melee"); menuOf(row("Shots")); menu.Delete(); accept(); assert(#ns.MyLists("HUNTER","Survival")==0 and next(db.custom)==nil); b:Hide() end
+-- a spec opens on the first of the player's own lists, in the order they're shown, and on a recommended one only without any
+do local P,S="PRIEST","Shadow"; local function open() return words(f.lists.__text) end; local function back() core.Select("ROGUE","Combat"); assert(open()=="Pre-Raid" or open()=="Tier 1",open()); core.Select(P,S); return open() end
+ local one,two=ns.NewList(P,S,"One"),ns.NewList(P,S,"Two"); ns.MakeBuild(P,S,one,ns.NewList(P,S,"Other"),"Other"); assert(back()=="One",open())
+ ns.PlaceList(P,S,two,"My Lists",one); assert(back()=="Two","not in the player's order"); ns.AddHeading(P,S,"Later"); ns.PlaceList(P,S,two,"Later"); ns.PlaceList(P,S,one,"My Lists"); assert(back()=="One","not by section")
+ lists()["Pre-Raid"](); core.Select(P,S); assert(open()=="Pre-Raid"); f:Hide(); TomzopoTools_Toggle(); assert(open()=="Pre-Raid","the one picked didn't stay open"); assert(back()=="One")
+ lists().Two(); f:Hide(); TomzopoTools_Toggle(); assert(open()=="Two"); ns.DeleteList(P,S,one); ns.DeleteList(P,S,two); assert(back()~="One" and not open():find("Two")) end
 -- on the sheet, where one dropdown picks version and list, the player's lists come once, before the first version's
 core.Select("DRUID","Feral Bear"); ns.MakeBuild("DRUID","Feral Bear",ns.NewList("DRUID","Feral Bear","Tank"),ns.NewList("DRUID","Feral Bear","Threat"),"Threat"); local docked=core.Docked; f:Hide()
 CharacterFrame=new("f"); CharacterFrame.__shown=true; CharacterFrame.__w=540; for _,x in ipairs(frames) do if x.__ev and x.__ev.PLAYER_ENTERING_WORLD then x.__s.OnEvent(x,"PLAYER_ENTERING_WORLD") end end; flush()
-core.Select("DRUID","Feral Bear"); local order=table.concat(build(f.dropdown.__gen).order,","); assert(order=="= My Lists,Tank,= Recommended,*Default,-,Manage lists...",order)
+core.Select("DRUID","Feral Bear"); local order=table.concat(build(f.dropdown.__gen).order,","); assert(order=="= My Lists,*Tank,= Recommended,Default,-,Manage lists...",order); build(f.dropdown.__gen).Default.Bear()
 do local d=build(f.dropdown.__gen); assert(table.concat(d.Tank.order,",")=="Standard,Threat" and table.concat(d.Default.order,",")=="*Bear,Hybrid"); d.Default.Hybrid(); assert(words(f.dropdown.__text)=="Hybrid: Default" and f.dropdown.__text:find("CatForm")) end; build(f.dropdown.__gen).Tank.Threat(); assert(words(f.dropdown.__text)=="Tank: Threat"); build(f.dropdown.__gen).Tank.Standard(); assert(words(f.dropdown.__text)=="Tank" and char.list.sheet:find("^#"),f.dropdown.__text)
 print=oldPrint; print("list browser checked")
