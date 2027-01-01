@@ -6,7 +6,7 @@ local sp=con.Classes.DRUID[1]; local other=con.GetConsumeOptions("DRUID",sp,sp.v
 local function build(gen) local out={order={}}
   local function root(into) return {CreateTitle=function(_,t) into.order[#into.order+1]="= "..t end,CreateDivider=function() end,
     CreateRadio=function(_,t,isSel,fn) t=t:gsub("^|T.-|t ",""); into[t]=fn; into.order[#into.order+1]=(isSel() and "*" or "")..t end,
-    CreateButton=function(_,t,fn) into.order[#into.order+1]=t; if fn then into[t]=fn else into[t]={order={}}; return root(into[t]) end end} end
+    CreateButton=function(_,t,fn) t=t:gsub("^|%a.-|[ta] ",""); into.order[#into.order+1]=t; if fn then into[t]=fn else into[t]={order={}}; return root(into[t]) end end} end
   gen(nil,root(out)); return out end
 local menu; MenuUtil.CreateContextMenu=function(_,gen) menu=build(gen) end
 local dialog; StaticPopup_Show=function(which,a,b,data) local box={GetText=function(s) return s.t end,SetText=function(s,t) s.t=t end,HighlightText=function() end,SetFocus=function() end,SetCursorPosition=function() end}

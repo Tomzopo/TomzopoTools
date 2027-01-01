@@ -196,6 +196,22 @@ local function CanEdit(slot)
   return f.flyout.editing or ns.COSMETIC[slot] ~= nil
 end
 
+-- Opens a slot's page. swapping: to choose the item to use, by clicking one.
+local function OpenPage(e, swapping)
+  local p = f.flyout
+  p.slot, p.choosing, p.swapping = e.slot, nil, swapping
+  p.list:SetVerticalScroll(0)
+  PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
+  core.Refresh()
+end
+
+-- A new item goes with the alternatives, on the slot's page where it can be seen. An empty slot, a shirt or a tabard takes it right away.
+local function AddNewItem(e)
+  if not e.id or e.cosmetic then return AskForItem(e.slot) end
+  OpenPage(e)
+  AskForItem(e.slot, "alternatives")
+end
+
 local function OpenMenu(owner, e)
   MenuUtil.CreateContextMenu(owner, function(_, root)
     root:CreateTitle(ns.SLOT_INFO[e.slot][2])
@@ -205,13 +221,19 @@ local function OpenMenu(owner, e)
           function() ToggleOnModel(e.slot) end)
       end
     end
-    if CanEdit(e.slot) then root:CreateButton("Choose another item...", function() AskForItem(e.slot) end) end
-    if e.id and CanEdit(e.slot) then root:CreateButton("Clear slot", function() ClearSlot(e.slot) end) end
+    if CanEdit(e.slot) then
+      if #OptionsFor(e) > 0 then
+        root:CreateButton(core.MenuText("swap", e.id and "Choose another item..." or "Choose an item..."),
+          function() OpenPage(e, not e.cosmetic or nil) end) -- a click always picks a shirt or tabard
+      end
+      root:CreateButton(core.MenuText("add", "Add new item..."), function() AddNewItem(e) end)
+    end
+    if e.id and CanEdit(e.slot) then root:CreateButton(core.MenuText("remove", "Clear slot"), function() ClearSlot(e.slot) end) end
     if not CanEdit(e.slot) then
     elseif e.cosmetic and e.custom then
-      root:CreateButton("Use what I'm wearing", function() SetSlot(e.slot, nil) end)
+      root:CreateButton(core.MenuText("restore", "Use what I'm wearing"), function() SetSlot(e.slot, nil) end)
     elseif e.custom and set.items[e.slot] then
-      root:CreateButton("Restore original item", function() UseItem(e.slot, nil) end)
+      root:CreateButton(core.MenuText("restore", "Restore original item"), function() UseItem(e.slot, nil) end)
     end
   end)
 end
@@ -450,22 +472,21 @@ end
 -- row.alt. Each ends in a button to add an item to it. What the player added has a grip, and can be dragged to another place or section.
 -- The enchant has a panel of its own (flyout.panel) under the gear so it's in view however far that scrolls.
 -- The enchant's row swaps it, and without one there's a button to add it. Both open a list of all there are (flyout.choosing), with an arrow back to the slot.
+-- "Choose another item" in a slot's menu opens its page to swap the item (flyout.swapping): only then does a click put one in use.
 function CloseFlyout()
-  f.flyout.slot, f.flyout.choosing = nil, nil
+  f.flyout.slot, f.flyout.choosing, f.flyout.swapping = nil, nil, nil
   f.flyout:Hide()
   f.rowsPane:Show()
 end
 
 -- The same slot again closes it.
 function OpenFlyout(e)
-  local p = f.flyout
-  if p.slot == e.slot then
+  if f.flyout.slot == e.slot then
     CloseFlyout()
   elseif CanEdit(e.slot) and not e.id and #OptionsFor(e) == 0 then
     return AskForItem(e.slot)
   else
-    p.slot, p.choosing = e.slot, nil
-    p.list:SetVerticalScroll(0)
+    return OpenPage(e)
   end
   PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
   core.Refresh()
@@ -475,12 +496,12 @@ local function OpenAddedMenu(self)
   local slot, id = self.entry.slot, self.alt
   MenuUtil.CreateContextMenu(self, function(_, root)
     root:CreateTitle((ns.ItemText(id)))
-    root:CreateButton("Remove item", function() ns.TakeOver(key, set, slot); ns.RemoveItem(key, slot, id); core.Refresh() end)
+    root:CreateButton(core.MenuText("remove", "Remove item"), function() ns.TakeOver(key, set, slot); ns.RemoveItem(key, slot, id); core.Refresh() end)
   end)
 end
 
 local function ShowEnchants(choosing) -- all there are for the slot, or back to the slot
-  f.flyout.choosing = choosing
+  f.flyout.choosing, f.flyout.swapping = choosing, nil
   f.flyout.list:SetVerticalScroll(0)
   PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
   core.Refresh()
@@ -497,8 +518,8 @@ local function OpenEnchantMenu(self)
   if not self.selected or not f.flyout.editing then return end
   MenuUtil.CreateContextMenu(self, function(_, root)
     root:CreateTitle(e.enchant[2])
-    root:CreateButton("Remove enchant", function() SetEnchant(e.slot, 0) end)
-    if e.pickedEnchant then root:CreateButton("Restore original enchant", function() SetEnchant(e.slot, nil) end) end
+    root:CreateButton(core.MenuText("remove", "Remove enchant"), function() SetEnchant(e.slot, 0) end)
+    if e.pickedEnchant then root:CreateButton(core.MenuText("restore", "Restore original enchant"), function() SetEnchant(e.slot, nil) end) end
   end)
 end
 
@@ -517,7 +538,11 @@ local function OptionClick(self, button)
   if not e or ReceiveCursor(self) or core.LinkClicked(self.alt or e.id) then return end
   if button == "RightButton" then
     if not self.alt then OpenMenu(self, e) elseif self.removable then OpenAddedMenu(self) end
-  elseif self.alt and e.cosmetic then -- a shirt or tabard; gear goes in by being dragged to BiS
+  elseif self.alt and (e.cosmetic or f.flyout.swapping) then -- otherwise gear goes in by being dragged to BiS
+    if f.flyout.swapping then
+      f.flyout.swapping = nil
+      f.flyout.list:SetVerticalScroll(0)
+    end
     UseItem(e.slot, self.alt)
   end
 end
@@ -593,7 +618,7 @@ local function OptionEnter(self)
   if not e then return end
   if not self.alt then return ItemTooltip(self, e.id, e.status, "In use. " .. (self.movable and "Drag to move it. " or "") .. "Right-click for options.", e.suffix, e.enchant) end
   local hint
-  if e.cosmetic then hint = "Click to use this instead."
+  if e.cosmetic or f.flyout.swapping then hint = "Click to use this instead."
   else hint = f.flyout.editing and "Drag it to BiS to use it instead, or to another section." or ns.CanChange(set) and "Click Edit to use it or move it." or "" end
   ItemTooltip(self, self.alt, ns.GetStatus(self.alt), hint .. (self.removable and " Right-click to remove it." or ""))
   if f.left:IsShown() and ns.HasLook(self.alt) then Dress(true, e.slot, self.alt); self.previewing = true end
@@ -696,7 +721,7 @@ local function ToggleEditing()
   core.Refresh()
 end
 
--- While editing, a band across the top of the item list, and of a slot's page, says so, with a button to stop: the header's button alone is easy
+-- While editing, a band across the top of the item list, and of a slot's page, says so: the header's button alone is easy
 -- to miss. Place it with bar:Place(parent's left, top, right).
 local EDIT_BAR_H = 30
 local function EditBar(parent, hint)
@@ -713,12 +738,9 @@ local function EditBar(parent, hint)
   bar.title = bar:CreateFontString(nil, "OVERLAY", core.Font("GameFontNormal"))
   bar.title:SetPoint("LEFT", 8, 0)
   bar.title:SetText("Edit Mode")
-  bar.done = core.TextButton(bar, 64, ToggleEditing)
-  bar.done:SetPoint("RIGHT", -4, 0)
-  bar.done:SetText("Done")
   bar.hint = bar:CreateFontString(nil, "OVERLAY", core.Font("GameFontDisableSmall"))
   bar.hint:SetPoint("LEFT", bar.title, "RIGHT", 8, 0)
-  bar.hint:SetPoint("RIGHT", bar.done, "LEFT", -8, 0)
+  bar.hint:SetPoint("RIGHT", -8, 0)
   bar.hint:SetJustifyH("LEFT")
   bar.hint:SetWordWrap(false)
   bar.hint:SetText(hint)
@@ -731,6 +753,7 @@ local function EditBar(parent, hint)
   return bar
 end
 
+local PAGE_HINT = "Drag items between sections, or onto BiS to use one."
 local function CreateFlyout()
   local p = CreateFrame("Frame", nil, f)
   p:Hide()
@@ -749,7 +772,7 @@ local function CreateFlyout()
   p.title = p.head:CreateFontString(nil, "OVERLAY", core.Font("GameFontNormalLarge"))
   p.title:SetPoint("LEFT", p.icon, "RIGHT", 9, 0)
   p.back = core.BackButton(p.head, function()
-    if p.choosing then return ShowEnchants(nil) end
+    if p.choosing or p.swapping then return ShowEnchants(nil) end
     CloseFlyout()
     core.Refresh()
   end)
@@ -771,7 +794,7 @@ local function CreateFlyout()
     function() if p.slot then ToggleOnModel(p.slot) end end)
   -- Off until Edit in the header is clicked: nothing on the page can change by accident, not even which item or enchant is in use.
   p.editing = false
-  p.editBar = EditBar(p, "Drag items between sections, or onto BiS to use one.")
+  p.editBar = EditBar(p, PAGE_HINT)
   p.reset = core.MenuLine(p, "", function() if p.slot and CanEdit(p.slot) then UseItem(p.slot, nil) end end)
   f.flyout = p
 end
@@ -780,7 +803,7 @@ end
 local function PlaceFlyout(pane, height)
   local p = f.flyout
   for _, part in ipairs(p.background) do part:SetShown(not pane) end
-  local back = pane or p.choosing ~= nil
+  local back = pane or p.choosing ~= nil or p.swapping ~= nil
   p.back:SetShown(back)
   p.close:SetShown(not pane)
   local right = pane and -14 or -30
@@ -809,7 +832,8 @@ local TRACKED = {
 local function SlotLines(e)
   local lines = {}
   local options, mine, sections, all = OptionsFor(e)
-  local editing = f.flyout.editing
+  local swapping = f.flyout.swapping
+  local editing = f.flyout.editing and not swapping
   lines[1] = { heading = "Gear" }
   if e.cosmetic then
     if e.id then
@@ -826,7 +850,8 @@ local function SlotLines(e)
     for _, id in ipairs(all) do -- BiS is the one in use, lit
       if sections[id] == at then
         local other = id ~= e.id
-        lines[#lines + 1] = { entry = e, alt = other and id or nil, mine = mine[id], section = at, movable = editing and other, removable = editing and other }
+        lines[#lines + 1] = { entry = e, alt = other and id or nil, mine = mine[id], section = at, movable = editing and other, removable = editing and other,
+          swap = swapping and other }
       end
     end
     if editing and (at ~= "bis" or not e.id) then lines[#lines + 1] = { add = "item", to = e, section = at } -- BiS holds one
@@ -862,20 +887,22 @@ local function DrawFlyout()
   local pane = f.list:IsShown()
   local common, rest = ns.AllEnchants(class, spec, e)
   if #common + #rest == 0 or not p.editing then p.choosing = nil end -- the slot was emptied, or another list has something else in it
+  if not p.editing or e.cosmetic or #OptionsFor(e) == 0 then p.swapping = nil end
   local lines = p.choosing and EnchantLines(e, common, rest) or SlotLines(e)
-  local pinned = p.choosing and {} or PinnedLines(e, common, rest)
+  local pinned = (p.choosing or p.swapping) and {} or PinnedLines(e, common, rest)
   p.icon:SetTexture(SlotArt(e.slot))
-  p.title:SetText(ns.SLOT_INFO[e.slot][2] .. (p.choosing and ": enchants" or ""))
+  p.title:SetText(ns.SLOT_INFO[e.slot][2] .. (p.choosing and ": enchants" or p.swapping and ": choose an item" or ""))
   p.show.box:SetChecked(not hidden[e.slot])
   p.reset.text:SetText(e.cosmetic and "Use what I'm wearing" or "Restore original item")
-  p.show:SetShown(not p.choosing and e.id ~= nil and ns.HasLook(e.id) and f.left:IsShown())
+  p.show:SetShown(not p.choosing and not p.swapping and e.id ~= nil and ns.HasLook(e.id) and f.left:IsShown())
   p.back:SetPoint("RIGHT", (pane and -14 or -30) - (p.show:IsShown() and 52 or 0), 0) -- clear of the button or the cross
-  p.reset:SetShown(CanEdit(e.slot) and not p.choosing and e.custom and (e.cosmetic or set.items[e.slot] ~= nil) and true or false)
+  p.reset:SetShown(CanEdit(e.slot) and not p.choosing and not p.swapping and e.custom and (e.cosmetic or set.items[e.slot] ~= nil) and true or false)
 
   -- from the bottom: the enchant's panel, the line that restores the item, and the list in what's left
   local side = pane and 12 or 8
   local editBar = p.editing and not e.cosmetic -- at the very top; shirts and tabards need no edit mode
   p.editBar:SetShown(editBar)
+  p.editBar.hint:SetText(p.swapping and "Click an item to use it." or PAGE_HINT)
   p.editBar:Place(side, 6, side)
   local headTop = editBar and EDIT_BAR_H + 4 or 0
   p.head:ClearAllPoints()

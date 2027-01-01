@@ -33,6 +33,7 @@ Click a slot to see its items and enchant. A slot has three sections: **BiS** is
 To change one of your lists, click **Edit** at the top right of the window, and **Done** when you've finished; closing the window does that too.
 On a list that can't be changed, **Edit** makes you a copy. Then drop an item on a section's button to add it there. What you add has a grip at its right end: drag it to change
 the order or move it to another section, and right-click it to remove it. The two ring slots share their choices, and so do the two trinket slots.
+To swap what a slot uses, right-click it while editing and pick **Choose another item**, then click one from its list; **Add new item** takes an item link or ID.
 **Swap** on the enchant lists every one that fits.
 
 The **Consumables** tab on the right lists what WowSims uses for the spec, one pick per slot. To change it, pick something else or type another amount, and name your own copy of the list. Type how many
