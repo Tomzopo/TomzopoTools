@@ -4,11 +4,11 @@
 
 Best-in-slot gear for World of Warcraft: Forever, previewed on your own character, with what you've collected ticked off.
 
-- **Gear:** Tier 1 and Pre-Raid lists, with budget versions where there are any, and your own alternatives for any slot
+- **Gear:** Tier 1 and Pre-Raid lists, with budget versions where there are any, and lists of your own to change and share
 - **Consumables:** what to bring for your spec, and whether you have enough in your bags or bank
 - **Export:** a link that opens a list, or your own gear and talents, in WowSims
 
-Gear data comes from WowSims. Healer lists start blank for you to fill in.
+Gear data comes from WowSims. Healer lists are blank for now: copy one to fill it in.
 
 ## Using it
 
@@ -21,10 +21,15 @@ it anywhere; it then opens where you left it.
 
 Where a Pre-Raid list has a cheaper version, there's a dropdown for budget: **Max**, or **Cheap** or **Budget**.
 
-Click a slot to swap its item or enchant. A slot has three sections: **BiS** is the best in normal situations,
+The Tier 1 and Pre-Raid lists can't be changed, but you can copy them. **Browse lists**, at the end of the list dropdown, opens a window with
+every list for the spec. Your lists are in sections of your own: click the plus on one to make a list there, blank or as a copy, and click the small gear on
+one to share or delete it, or to set its name, icon and tags (tank, healer, damage, PvE and PvP). Drag a list or section to move it. **Share** gives you text to send to another player, who pastes it under **Import**.
+The window can be dragged anywhere, or **Attach** puts it beside the main one.
+
+Click a slot to see its items and enchant. A slot has three sections: **BiS** is the best in normal situations,
 **Situational** is for items that are best against some monsters or in some places, and **Alternatives** for ones worth considering while you gear up.
-To change them, tick **Edit list** (the pencil at the top of the slot's page); it turns off again when you close the window. Then
-drop an item on a section's button to add it there. What you add has a grip at its right end: drag it to change
+To change one of your lists, click the lock at the top right; it locks again when you close the window. On a list that can't be changed,
+the lock makes you a copy. Then drop an item on a section's button to add it there. What you add has a grip at its right end: drag it to change
 the order or move it to another section, and right-click it to remove it. The two ring slots share their choices, and so do the two trinket slots.
 **Swap** on the enchant lists every one that fits.
 

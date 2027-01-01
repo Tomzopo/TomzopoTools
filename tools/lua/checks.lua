@@ -3,6 +3,7 @@ for _,m in ipairs({ns.Classes,con.Classes}) do local n=0; for c in pairs(m) do n
   for c,list in pairs(core.Classes) do assert(#m[c]==#list); for i,sp in ipairs(list) do assert(m[c][i].name==sp.name and #m[c][i].versions==#sp.versions)
     for j,v in ipairs(sp.versions) do assert(m[c][i].versions[j].name==v.name) end end end end
 login(); ev.__s.OnEvent(ev,"BAG_UPDATE_DELAYED"); flush()
+gear.CanChange=function() return true end -- these change the provided lists, which players can't; browser.lua checks that they can't
 TomzopoTools_Toggle()
 local f=TomzopoToolsFrame
 assert(f:IsShown() and f.specDropdown.__text:find("Balance") and f.classDropdown:IsShown() and not f.dropdown:IsShown(), f.specDropdown.__text)
@@ -43,12 +44,12 @@ do local db=TomzopoToolsGearDB; TomzopoToolsGearDB={bis={k={[1]={5,6}}},added={k
 noop2=function() end
 -- walk every class, spec, version and list through the real controls
 local n,specs=0,0
-local function radios(dd,fn) dd.__gen(nil,{CreateTitle=noop2,CreateRadio=function(_,name,isSel,pick) fn(name,isSel,pick) end}) end
+local function radios(dd,fn) dd.__gen(nil,{CreateTitle=noop2,CreateDivider=noop2,CreateButton=noop2,CreateRadio=function(_,name,isSel,pick) fn(name,isSel,pick) end}) end
 -- the lists only change in edit mode, which ends when the window closes
 function edit(on) if f.flyout.editing~=on then f.lock.__s.OnClick(f.lock) end end
 local function pickClass(c) local hit; radios(f.classDropdown,function(name,isSel,pick) if name:lower():find("classicon_"..c:lower()) then hit=true; pick(); assert(isSel()) end end); assert(hit,c) end
 local function pickSpec(i) local k=0; radios(f.specDropdown,function(name,isSel,pick) k=k+1; if k==i then pick(); assert(isSel()) end end); assert(k>=i) end
-local function versions(fn) f.dropdown.__gen(nil,{CreateTitle=noop2,CreateRadio=function(_,name,isSel,pick) fn(name,isSel,pick) end}) end
+local function versions(fn) f.dropdown.__gen(nil,{CreateTitle=noop2,CreateDivider=noop2,CreateButton=noop2,CreateRadio=function(_,name,isSel,pick) fn(name,isSel,pick) end}) end
 local function madeUp(class,i) pickClass(class); pickSpec(i); local hit; versions(function(name,_,pick) if name=="Made up" then hit=true; pick() end end); assert(hit); local v=ns.Classes[class][i].versions; return v[#v].sets end
 for c,list in pairs(ns.Classes) do pickClass(c)
   assert(f.classDropdown.__text:lower():find("classicon_"..c:lower()))
@@ -288,7 +289,7 @@ do local p=f.flyout; local db=TomzopoToolsGearDB; if p.slot~=1 or not p:IsShown(
  p.reset.__s.OnClick(); assert(h.entry.id==777); edit(true); p.reset.__s.OnClick(); assert(h.entry.id==first and p:IsShown()); edit(false)
  db.situational={}; ns.Refresh(); assert(not names():find("Situational"),"an empty section")
  -- an empty slot opens its page, which says how to fill it
- TomzopoToolsGearDB.custom,db.added,db.bis,db.situational,db.owned={},{},{},{},{}; local alts=mut[1].alts; local own=mut[1].items[1]; mut[1].alts,mut[1].items[1]=nil,nil; ns.Refresh(); assert(p:IsShown() and #opts()==0 and names():find("Click Edit to add")); popup=nil; h.__s.OnClick(h,"LeftButton"); h.__s.OnClick(h,"LeftButton"); assert(p:IsShown() and popup==nil)
+ TomzopoToolsGearDB.custom,db.added,db.bis,db.situational,db.owned={},{},{},{},{}; local alts=mut[1].alts; local own=mut[1].items[1]; mut[1].alts,mut[1].items[1]=nil,nil; ns.Refresh(); assert(p:IsShown() and #opts()==0 and names():find("Click the lock to add")); popup=nil; h.__s.OnClick(h,"LeftButton"); h.__s.OnClick(h,"LeftButton"); assert(p:IsShown() and popup==nil)
  mut[1].alts,mut[1].items[1]=alts,own; ns.Refresh(); assert(h.entry.id==first)
  -- the enchants in the dressing room can be turned off
  assert(h.enchant:IsShown() and h.enchant.__pt[1]=="BOTTOMLEFT" and h.enchant.__pt[3]=="BOTTOMRIGHT"); setOption("showEnchants",false); assert(not h.enchant:IsShown() and h.entry.enchant); setOption("showEnchants",true); assert(h.enchant:IsShown())

@@ -15,12 +15,19 @@ local NAME_W, SOURCE_X, SOURCE_END, EFFECT_X, EFFECT_END = 185, 235, 166, 122, 3
 local HEAD_H = 42 -- the band with the slot's name on its page
 local SLOT_INSET = 2 -- like ROW_INSET, for the bigger slots
 
-local module = { id = "gear", name = "Gear", icon = "Interface\\Icons\\INV_Chest_Plate16", order = 1, Init = ns.InitDB, Scan = ns.ScanAll }
+local module = { id = "gear", name = "Gear", icon = "Interface\\Icons\\INV_Chest_Plate16", order = 1, Scan = ns.ScanAll }
+function module.Init()
+  ns.InitDB()
+  if ns.MoveChanges() > 0 then
+    core.Print("The Tier 1 and Pre-Raid lists can no longer be changed. Your changes to them are now lists of your own, in the list dropdown and under Browse lists.")
+  end
+end
 module.saved = {
   ["TomzopoToolsGearDB.custom"] = "lists", ["TomzopoToolsGearCharDB.cosmetic"] = "lists",
   ["TomzopoToolsGearDB.added"] = "lists", ["TomzopoToolsGearCharDB.added"] = "lists",
   ["TomzopoToolsGearDB.situational"] = "lists",
   ["TomzopoToolsGearDB.enchants"] = "lists", ["TomzopoToolsGearDB.owned"] = "lists",
+  ["TomzopoToolsGearDB.lists"] = "lists", ["TomzopoToolsGearDB.lastList"] = "lists", ["TomzopoToolsGearDB.headings"] = "lists",
   ["TomzopoToolsGearCharDB.seen"] = "collected", ["TomzopoToolsGearCharDB.enchanted"] = "collected",
 }
 local TRANSMOG_ICON = "Interface\\Minimap\\Tracking\\Transmogrifier"
@@ -165,9 +172,11 @@ local function AskForItem(slot, section)
   StaticPopup_Show("TOMZOPOTOOLS_SET_ITEM", ns.SLOT_INFO[slot][2], nil, slot)
 end
 
-local function Source()
-  return (version.credit or "WowSims"):match("from (.-) by ") or "WowSims", set.url or core.SimPage(core.selected.spec)
+-- list: the open one if it's left out.
+local function Source(list)
+  return (version.credit or "WowSims"):match("from (.-) by ") or "WowSims", (list or set).url or core.SimPage(core.selected.spec)
 end
+ns.Source = Source
 
 local function OnLinkInserted(link)
   local _, dialog = StaticPopup_Visible("TOMZOPOTOOLS_SET_ITEM")
@@ -235,7 +244,7 @@ local function ReceiveCursor(self)
   local kind, id = GetCursorInfo()
   if kind ~= "item" or not self.entry then return false end
   if not CanEdit(self.entry.slot) then
-    core.Print("Click Edit on a slot's page to add items.")
+    core.Print(ns.CanChange(set) and "Click the lock to edit the list first." or "This list can't be changed. Click the lock to make your own copy.")
     return true
   end
   ClearCursor()
@@ -509,7 +518,7 @@ local function OptionClick(self, button)
 end
 
 ---- dragging an item the player added to another place, or another section (row.section). It only moves: what's in use stays in use.
-local drag -- its icon under the mouse, with drag.id while there is one. drag.line shows where it would go
+local drag -- its icon under the mouse, with drag.what, the item, while there is one
 
 -- The section under the mouse, what the item goes in front of (nil: last), and the row to draw the line over.
 local function DragTarget()
@@ -525,7 +534,7 @@ local function DragTarget()
   for i = at, #list.rows do
     local r = list.rows[i]
     if not r:IsShown() or r.section ~= over.section then break end
-    if r.movable and (r.alt or r.entry.id) ~= drag.id then return over.section, r.alt or r.entry.id, r end -- the list's own come first
+    if r.movable and (r.alt or r.entry.id) ~= drag.what then return over.section, r.alt or r.entry.id, r end -- the list's own come first
     if r.add:IsShown() then return over.section, nil, r end
   end
   return over.section, nil, over
@@ -538,64 +547,27 @@ local function LightSection(section)
 end
 
 local function EndDrag()
-  if not (drag and drag.id) then return end
-  drag.id = nil
-  drag:Hide()
-  drag.line:Hide()
+  if not (drag and drag.what) then return end
+  drag:End()
   LightSection(nil)
-  for _, r in ipairs(f.flyout.list.rows) do r:SetAlpha(1) end
-end
-
-local function DragUpdate(self, elapsed)
-  local list = f.flyout.list
-  local x, y = GetCursorPosition()
-  local scale = UIParent:GetEffectiveScale()
-  self:ClearAllPoints()
-  self:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x / scale, y / scale)
-  local section, _, row = DragTarget()
-  LightSection(section)
-  self.line:SetShown(row ~= nil)
-  if row then
-    self.line:SetFrameLevel(row:GetFrameLevel() + 5)
-    self.line:ClearAllPoints()
-    self.line:SetPoint("LEFT", row, "TOPLEFT")
-    self.line:SetPoint("RIGHT", row, "TOPRIGHT")
-  end
-  local top, bottom = list:GetTop(), list:GetBottom()
-  if not (top and bottom) then return end
-  y = y / list:GetEffectiveScale()
-  if y > top - 14 then list:ScrollBy(-200 * elapsed) elseif y < bottom + 14 then list:ScrollBy(200 * elapsed) end
 end
 
 local function OptionDragStart(self)
   if not self.movable then return end
-  if not drag then
-    drag = CreateFrame("Frame", nil, UIParent)
-    drag:SetSize(30, 30)
-    drag:SetFrameStrata("TOOLTIP")
-    drag.icon = drag:CreateTexture(nil, "ARTWORK")
-    drag.icon:SetAllPoints()
-    drag.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-    drag.line = CreateFrame("Frame", nil, f.flyout.list.child)
-    drag.line:SetHeight(3)
-    drag.line.color = drag.line:CreateTexture(nil, "OVERLAY")
-    drag.line.color:SetAllPoints()
-    drag.line.color:SetColorTexture(1, 0.82, 0, 0.9)
-    drag:SetScript("OnUpdate", DragUpdate)
-  end
-  drag.id, drag.slot = self.alt or self.entry.id, self.entry.slot
-  drag.icon:SetTexture(C_Item.GetItemIconByID(drag.id))
-  GameTooltip:Hide()
+  drag = drag or core.RowDrag(f.flyout.list, function()
+    local section, _, row = DragTarget()
+    LightSection(section)
+    return row
+  end)
+  local id = self.alt or self.entry.id
+  drag.slot = self.entry.slot
   if self.previewing then self.previewing = nil; Dress(true) end
-  self:Press(false)
-  self:SetAlpha(0.4)
-  DragUpdate(drag, 0)
-  drag:Show()
+  drag:Begin(self, C_Item.GetItemIconByID(id), id)
 end
 
 local function OptionDragStop()
-  if not (drag and drag.id) then return end
-  local id, slot, section, before = drag.id, drag.slot, DragTarget()
+  if not (drag and drag.what) then return end
+  local id, slot, section, before = drag.what, drag.slot, DragTarget()
   EndDrag()
   if not section or slot ~= f.flyout.slot then return end
   if section == "bis" then return UseItem(slot, id) end -- the one there takes its place
@@ -605,19 +577,19 @@ local function OptionDragStop()
 end
 
 local function OptionEnter(self)
-  if drag and drag.id then return end
+  if drag and drag.what then return end
   if self.enchanted then
     local slot = self.enchanted.slot
     if HANDS[slot] and not self.selected and f.left:IsShown() then Dress(true, slot, self.enchanted.id, self.enchantID); self.previewing = true end
     return EnchantTooltip(self, self.enchanted.id, ns.Enchants[self.enchanted.slot][self.enchantID], self.has,
-      not f.flyout.editing and "Click Edit to swap it." or not f.flyout.choosing and "Click to swap it. Right-click for options." or self.selected and "In use. Right-click for options." or "Click to use this instead.")
+      not f.flyout.editing and (ns.CanChange(set) and "Click the lock to swap it." or "") or not f.flyout.choosing and "Click to swap it. Right-click for options." or self.selected and "In use. Right-click for options." or "Click to use this instead.")
   end
   local e = self.entry
   if not e then return end
   if not self.alt then return ItemTooltip(self, e.id, e.status, "In use. " .. (self.movable and "Drag to move it. " or "") .. "Right-click for options.", e.suffix, e.enchant) end
   local hint
   if e.cosmetic then hint = "Click to use this instead."
-  else hint = f.flyout.editing and "Drag it to BiS to use it instead, or to another section." or "Click Edit to use it or move it." end
+  else hint = f.flyout.editing and "Drag it to BiS to use it instead, or to another section." or ns.CanChange(set) and "Click the lock to use it or move it." or "" end
   ItemTooltip(self, self.alt, ns.GetStatus(self.alt), hint .. (self.removable and " Right-click to remove it." or ""))
   if f.left:IsShown() and ns.HasLook(self.alt) then Dress(true, e.slot, self.alt); self.previewing = true end
 end
@@ -712,6 +684,7 @@ local function FillOption(r, line)
 end
 
 local function ToggleEditing()
+  if not ns.CanChange(set) then return ns.AskForCopy() end
   f.flyout.editing = not f.flyout.editing
   PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
   EndDrag()
@@ -854,7 +827,7 @@ local function SlotLines(e)
     if editing and (at ~= "bis" or not e.id) then lines[#lines + 1] = { add = "item", to = e, section = at } -- BiS holds one
     elseif #lines == top then lines[top] = nil end -- an empty section only shows while editing
   end
-  if #lines == 1 then lines[2] = { divider = "Nothing here yet. Click Edit to add items.", slim = true } end
+  if #lines == 1 then lines[2] = { divider = ns.CanChange(set) and "Nothing here yet. Click the lock to add items." or "Nothing here yet.", slim = true } end
   return lines
 end
 
@@ -984,7 +957,7 @@ local function SlotEnter(self)
   end
   GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
   GameTooltip:SetText(ns.SLOT_INFO[e.slot][2])
-  GameTooltip:AddLine("Empty. Click to choose an item.", 0.6, 0.6, 0.6)
+  GameTooltip:AddLine(CanEdit(e.slot) and "Empty. Click to choose an item." or "Empty.", 0.6, 0.6, 0.6)
   GameTooltip:Show()
 end
 
@@ -1029,11 +1002,13 @@ local function HasRaidGear(list)
   end
   return next(list.items) == nil -- a blank list is the player's to fill
 end
-local function ListLabel(list)
+function ns.ListIcon(list)
+  if list.id then return list.icon or "Interface\\Icons\\INV_Misc_Book_09" end -- the player's own
   local icon = "Interface\\Icons\\Achievement_Boss_GeneralDrakkisath"
   if list.name == "BiS" and HasRaidGear(list) then icon = "Interface\\Icons\\Achievement_Boss_Magtheridon" end
-  return "|T" .. icon .. ":18:18:0:0:64:64:5:59:5:59|t " .. ns.ListName(list)
+  return icon
 end
+local function ListLabel(list) return "|T" .. ns.ListIcon(list) .. ":18:18:0:0:64:64:5:59:5:59|t " .. ns.ListName(list) end
 
 local function RepName(darkspear)
   if not darkspear then return "Alterac Valley" end
@@ -1079,18 +1054,26 @@ function module.Header(docked)
   core.SetDropdownText(f.lists, ListLabel(listed))
   if docked then
     f.dropdown:SetWidth(core.BESIDE_W - 164 - (tier and TIER_W + 6 or 0) - (rep and repW + 6 or 0)) -- 26 for the lock
-    core.SetDropdownText(f.dropdown, version.name == "Standard" and ns.ListName(listed) or version.name .. ": " .. ns.ListName(listed))
+    core.SetDropdownText(f.dropdown, (listed.id or version.name == "Standard") and ns.ListName(listed) or version.name .. ": " .. ns.ListName(listed))
   end
 end
 
--- i: its place in ns.BaseLists. keep: another version of the same list, so leave the model and an open picker as they are.
-local function UseList(i, keep)
-  local lists = ns.BaseLists(version)
-  listed = lists[i] or lists[1]
+-- The list saved for the sheet or the full window: a provided one's name, or # and the id of one of the player's. Without it, the first.
+local function SavedList()
+  local saved = TomzopoToolsGearCharDB.list[core.PlaceKey()] or ""
+  for _, list in ipairs(ns.MyLists(class, spec.name)) do if saved == "#" .. list.id then return list end end
+  return (core.Named(ns.BaseLists(version), saved))
+end
+local function SaveList(list) TomzopoToolsGearCharDB.list[core.PlaceKey()] = list.id and "#" .. list.id or list.name end
+
+-- keep: another version of the same list, so leave the model and an open picker as they are.
+local function UseList(list, keep)
+  listed = list
   set = TomzopoToolsGearCharDB.tier and listed.tier or TomzopoToolsGearCharDB.cheap and ns.CheapList(version, listed)
     or TomzopoToolsGearCharDB.darkspear and ns.RepList(version, listed) or listed
   key = ns.SetKey(class, spec, version, set)
-  TomzopoToolsGearCharDB.list[core.PlaceKey()] = listed.name
+  SaveList(listed)
+  if not ns.CanChange(set) then f.flyout.editing = false end
   if not keep then
     LoadHidden()
     CloseFlyout()
@@ -1098,10 +1081,18 @@ local function UseList(i, keep)
   entries = ns.BuildEntries(key, set)
   Dress(keep)
 end
-local function PickList(i, keep)
-  UseList(i, keep)
+local function PickList(list, keep)
+  UseList(list, keep)
   core.PlaceHeader()
   core.Refresh()
+end
+
+-- For the list browser: what's open, and opening another list, maybe of another spec. Lists with the same id or name can be new tables.
+function ns.Shown() return class, spec, version, listed, set end
+function ns.OpenList(list, newClass, newSpec, editing)
+  SaveList(list)
+  core.Select(newClass or class, newSpec or spec.name, version.name)
+  if editing and not f.flyout.editing then ToggleEditing() end
 end
 
 -- The list stays the same across classes, specs and versions, where they have it.
@@ -1111,26 +1102,48 @@ function module.Select()
   version = core.Named(spec.versions, core.selected.version.name)
   local atlas = "dressingroom-background-" .. class:lower()
   if core.HasAtlas(atlas) then f.modelBG:SetAtlas(atlas) else f.modelBG:SetColorTexture(0.05, 0.05, 0.07, 1) end
-  UseList(select(2, core.Named(ns.BaseLists(version), TomzopoToolsGearCharDB.list[core.PlaceKey()])))
+  UseList(SavedList())
 end
 
--- There's no list dropdown on the sheet: the version's menu picks the list too.
+-- What the provided lists are under, in the list browser and the menus.
+function ns.ProvidedHeading(v) return v.name == "Standard" and "Recommended" or "Recommended: " .. v.name end
+
+-- The player's lists in a menu, by heading. The menus have the lists in the list browser's order: these, then the provided ones.
+local function MyListsMenu(root)
+  for _, heading in ipairs(ns.Headings(class, spec.name)) do
+    local lists = ns.ListsUnder(class, spec.name, heading)
+    if lists[1] then root:CreateTitle(heading) end
+    for _, list in ipairs(lists) do
+      root:CreateRadio(ListLabel(list), function() return listed == list end, function() PickList(list) end)
+    end
+  end
+end
+local function BrowseButton(root)
+  root:CreateDivider()
+  root:CreateButton("Browse lists...", ns.OpenBrowser)
+end
+
+-- There's no list dropdown on the sheet: the version's menu picks the list too. The player's own, for any version, go before the first.
 function module.VersionMenu(root, v)
-  for _, s in ipairs(ns.BaseLists(core.Named(spec.versions, v.name))) do
+  local mine = core.Named(spec.versions, v.name)
+  if mine == spec.versions[1] then MyListsMenu(root) end
+  root:CreateTitle(ns.ProvidedHeading(mine))
+  for _, s in ipairs(ns.BaseLists(mine)) do
     root:CreateRadio(ListLabel(s), function() return listed == s end, function()
-      TomzopoToolsGearCharDB.list[core.PlaceKey()] = s.name
+      SaveList(s)
       core.Select(class, spec.name, v.name)
     end)
   end
+  if mine == spec.versions[#spec.versions] then BrowseButton(root) end
 end
 
 function module.Expand() TomzopoToolsGearCharDB.list.last = TomzopoToolsGearCharDB.list.sheet end
-function module.Credit() return version.credit end
+function module.Credit() return not listed.id and version.credit or nil end
 module.Source = Source
 
 -- For the export module.
 function module.GearSet()
-  local name = spec.name .. ", " .. (version.name == "Standard" and "" or version.name .. ", ") .. ns.ListName(set)
+  local name = spec.name .. ", " .. ((listed.id or version.name == "Standard") and "" or version.name .. ", ") .. ns.ListName(set)
   return name, ns.ListGear(key, set), ns.SimSettings[set.settings]
 end
 
@@ -1138,9 +1151,13 @@ local function CreateSelectors()
   f.lists = core.CreateDropdown(f, 170)
   f.lists:SetPoint("TOPLEFT", 68, -58)
   f.lists:SetupMenu(function(_, root)
-    for i, s in ipairs(version and ns.BaseLists(version) or {}) do
-      root:CreateRadio(ListLabel(s), function() return listed == s end, function() PickList(i) end)
+    if not version then return end
+    MyListsMenu(root)
+    root:CreateTitle(ns.ProvidedHeading(version))
+    for _, s in ipairs(ns.BaseLists(version)) do
+      root:CreateRadio(ListLabel(s), function() return listed == s end, function() PickList(s) end)
     end
+    BrowseButton(root)
   end)
   -- A choice between versions of a list, kept for the character under a key: off (nil) or on.
   local function VariantDropdown(key, width, names)
@@ -1150,8 +1167,7 @@ local function CreateSelectors()
       for _, choice in ipairs({ { off }, { on, true } }) do
         root:CreateRadio(choice[1], function() return TomzopoToolsGearCharDB[key] == choice[2] end, function()
           TomzopoToolsGearCharDB[key] = choice[2]
-          local _, index = core.Named(ns.BaseLists(version), listed.name)
-          PickList(index, true)
+          PickList(listed, true)
         end)
       end
     end)
@@ -1180,6 +1196,9 @@ local function LockTooltip(self)
   if f.flyout.editing then
     GameTooltip:SetText("Editing lists")
     GameTooltip:AddLine("Click to lock them again, as closing the window does.", 1, 1, 1, true)
+  elseif not ns.CanChange(set) then
+    GameTooltip:SetText("Recommended list")
+    GameTooltip:AddLine("It can't be changed. Click to make your own copy, which can.", 1, 1, 1, true)
   else
     GameTooltip:SetText("Lists locked")
     GameTooltip:AddLine("Click to edit them: add, move and remove items, and change the BiS and enchants, on each slot's page.", 1, 1, 1, true)
@@ -1276,6 +1295,7 @@ function module.Layout(shown, docked, w, h)
   f.edges.bottom:SetShown(docked) -- above the progress bar; the full window ends there
   f.edges:Fit(w - 2 * EDGE)
   f.viewButton:SetShown(docked and shown)
+  ns.PlaceBrowser(shown)
   f.lock:SetShown(shown)
   f.lock:ClearAllPoints()
   if docked then f.lock:SetPoint("RIGHT", f.export or f.settings, "LEFT", -4, 0) -- the icons are on the second row there
@@ -1376,11 +1396,15 @@ function module.Refresh()
     table.insert(parts, 1, { have, total, "BiS " .. have .. " / " .. total, "BiS " .. have .. "/" .. total })
     for i = 2, #parts do have, total = have + parts[i][1], total + parts[i][2] end
   end
-  core.SetProgress(have, total, total > 0 and (have .. " / " .. total .. " collected") or "Blank: click a slot to add items", parts[1] and parts)
+  core.SetProgress(have, total, total > 0 and (have .. " / " .. total .. " collected") or ns.CanChange(set) and "Blank: click the lock to add items" or "Blank: click the lock to make your own", parts[1] and parts)
   f.lock:Draw()
+  ns.DrawBrowser()
 end
 
-function module.Show() Dress() end
+function module.Show()
+  Dress()
+  ns.PlaceBrowser(true) -- which side it attaches to depends on where the window went
+end
 function module.Hide()
   CloseFlyout()
   f.flyout.editing = false
