@@ -7,7 +7,6 @@ local COMPLETE = { 0.1, 0.8, 0.2 } -- a row whose item and enchant are both tick
 local UNENCHANTED = { 1, 0.82, 0 } -- the item, but not its enchant: the yellow of Consumables' rows with some in the bank
 local PICK_W, PICK_H, PICK_ROWS = 300, core.TALL_ROW_H, 9 -- the picker: its width beside the model, a row, and how many before it scrolls
 local TIER_W = 88 -- the tier dropdown
-local EDIT_W = 62 -- the Edit button
 local REP_W, REP_BESIDE_W = 138, 102 -- the reputation dropdown, and on the sheet, where its label is shorter
 local EDGE = core.EDGE
 -- the item list's columns in the full window: the width of the names, where the sources start, and from the right,
@@ -20,7 +19,7 @@ local module = { id = "gear", name = "Gear", icon = "Interface\\Icons\\INV_Chest
 function module.Init()
   ns.InitDB()
   if ns.MoveChanges() > 0 then
-    core.Print("The Tier 1 and Pre-Raid lists can no longer be changed. Your changes to them are now lists of your own, in the list dropdown and under Browse lists.")
+    core.Print("The Tier 1 and Pre-Raid lists can no longer be changed. Your changes to them are now lists of your own, in the list dropdown and under Manage lists.")
   end
 end
 module.saved = {
@@ -1177,6 +1176,7 @@ lists.title, lists.prefix = "Gear Lists", "TZT"
 function lists.Shown() return class, spec, version, listed, set end
 lists.Provided, lists.Name, lists.Icon, lists.Source = ns.BaseLists, ns.ListName, ns.ListIcon, Source
 function lists.CopyName(list) return "My " .. ns.ListName(list) end
+function lists.Options(root, list, class, spec, version) ns.TrackOption(root, class, spec, version, list) end -- in Tooltip.lua
 function lists.Status(list)
   local _, have, total = ns.BuildEntries(ns.SetKey(class, spec, version, list), list)
   return total > 0 and have .. " / " .. total .. " collected" or "Blank"
@@ -1263,7 +1263,7 @@ local function EditTooltip(self)
 end
 
 local function CreateEditButton()
-  local b = core.TextButton(f, EDIT_W, function(self)
+  local b = core.TextButton(f, core.ButtonWidth(), function(self)
     ToggleEditing()
     if GameTooltip:IsOwned(self) then EditTooltip(self) end
   end)
@@ -1345,7 +1345,8 @@ function module.Layout(shown, docked, w, h)
   f.viewButton:SetShown(docked and shown)
   if docked then f.flyout.editing = false end -- straight from the full window, without closing it
   f.editButton:SetShown(shown and not docked)
-  f.editButton:SetPoint("TOPRIGHT", -10, -60) -- under the settings icon, level with the second row
+  f.editButton:SetPoint("TOPRIGHT", -10, -60) -- under Manage lists, level with the second row
+  f.editButton:SetWidth(core.ButtonWidth())
   f.editButton:Draw()
   f.viewButton:SetText(listOnly and "Dressing room" or "Item list")
   f.left:SetShown(shown and not listOnly)
@@ -1455,7 +1456,7 @@ function module.Hide()
   DrawPreset()
 end
 
-function module.Settings(Header, Check)
+function module.Settings(Header, Check, Choose)
   Header("Item list")
   Check(TomzopoToolsGearDB, "compactGear", "Compact gear list",
     "One line for each item, so the whole list fits without scrolling. Turn this off for taller rows, "
@@ -1476,6 +1477,7 @@ function module.Settings(Header, Check)
   Check(TomzopoToolsGearCharDB, "showCosmetic", "Shirt and tabard slots",
     "Adds your shirt and tabard to the dressing room. To hide just one of them for now, right-click its slot. "
     .. "Saved for this character only.", function() core.ApplyLayout(); core.Refresh() end)
+  ns.TooltipSettings(Header, Choose) -- in Tooltip.lua
 end
 
 core.RegisterModule(module)

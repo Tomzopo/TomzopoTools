@@ -36,7 +36,8 @@ Three addons in one repo and one download. The modules need the core and never e
     each module's `saved`: anything not named there counts as a setting, so add new saved lists to it. `DevInfo.lua`, git-ignored, is
     what it shows about the checkout; `cargo addon dev` writes it, so it's as of the last switch.
 - `TomzopoTools_Gear/` ("TZT: Gear"): `Gear.lua` (slots, collected status, alternatives; no UI), `Lists.lua` (what's in the
-  player's own lists, and sharing it; no UI) and `UI.lua` (model, picker, item list, the preset, tier and reputation dropdowns).
+  player's own lists, and sharing it; no UI), `UI.lua` (model, picker, item list, the preset, tier and reputation dropdowns)
+  and `Tooltip.lua` (tracked lists in item tooltips, a module of its own without a tab).
 - `TomzopoTools_Consumables/` ("TZT: Consumables"): `Consumables.lua` (picks, their options and what overlaps; no UI),
   `Lists.lua` (the player's own lists; no UI) and `UI.lua`.
 - `TomzopoTools/Specs.lua`, and each module's `Data.lua`: **generated**. Change `tools/src/build_data.rs` and run `cargo addon data` instead.
@@ -105,6 +106,16 @@ Three addons in one repo and one download. The modules need the core and never e
   Rings and trinkets are taken over together.
 - The two ring slots share their alternatives, and so do the two trinket slots (`ns.PAIRED`): the lists' own and those added, which
   are saved under the slot they were added to, or last moved in, and removed from both. What's in use in the other slot isn't offered.
+- Tracked lists: the tooltip of an item on one has a line for each, with the
+  spec's icon (or the list's own `icon`), the list's name in its class colour, its spec (and class, if it isn't the character's own), and a mark for the part it's in, BiS, Situational or Alternatives, with the word.
+  They're at the end, after an empty line, each on a band of the part's colour. Without the bands they were too easy to miss there;
+  right under the item's name, and a heading over them, were tried and dropped.
+  Saved by `ns.SetKey` in `TomzopoToolsGearDB.tooltipLists`, for the account, so the player's own lists stay tracked when renamed; `trackSituational` and `trackAlternatives` are about the progress instead.
+  `ListByKey` in Tooltip.lua finds a list by its key, provided or the player's, and one that's gone is ignored. Lines come from an index by item: whatever changes
+  a list, other than the functions hooked there, has to call `ns.ListsChanged`. It's picked in each list's menu in the
+  list browser (`lists.Options`): a button of its own in the header was disliked. The marks' style is a setting (`tooltipMarks`): in those menus it was out of place.
+- Item tooltips are added to with `TooltipDataProcessor.AddTooltipPostCall`, which covers them all: bags, loot, links in chat and the comparisons. `AddLinePostCall` is for a place
+  among the game's own lines.
 - Enchants have no alternatives: picking one replaces it (`TomzopoToolsGearDB.enchants`, 0 for none). A pick that
   doesn't go on the item in use (`EnchantFits`) is left out but not forgotten.
 - `ns.Enchants` has every enchant for a slot up to WowSims' `CURRENT_PHASE`, as its own picker shows. Above that is its "Unknown" phase:
@@ -210,8 +221,8 @@ made-up lists. Leave that code in.
 - Tier or no tier is a second dropdown. A checkbox and a hand-drawn left/right toggle were tried
   and disliked; the toggle looked out of place, so use the game's own controls.
 - Reputation is a dropdown of its own too, not an entry among the lists.
-- The list browser is a window of its own, popped out by default, with a button to attach it to the main window's side
-  (`TomzopoToolsDB.browserAttached`). The small grey book left of the settings icon (`f.browse`) opens and closes it, and "Browse lists" at the end of the list dropdown opens it. Its class
+- The list browser is a window of its own that folds out of the main window's side by default, if there's room, with a button to pop it out or attach it
+  (`TomzopoToolsDB.browserAttached`, nil until the player picks). It used to start popped out. The Manage lists button at the header's top right (`f.browse`; just Lists on the sheet) opens and closes it, with a small arrow for the way it folds (`ns.DrawBrowseButton`). It's a red button like Edit: the square arrow that folds out the character sheet's right side, with words beside it, was tried and liked less. "Manage lists" at the end of the list dropdown opens it too. Its class
   and spec are the same dropdown as the main window's (`ns.CreateSpecDropdown`), and picking one there picks it in both. It's a child of the main window, so it closes with it.
   Attached, the tabs move to its outer edge (`core.SetSide`): with the tabs between the two it looked bad. It stays open from tab to tab, with the open one's lists.
   Every list is under a heading. "My Lists" is only the default one, which can be renamed or deleted too: a fixed section was disliked, and so were
@@ -242,7 +253,7 @@ made-up lists. Leave that code in.
 - Slot icons in the item list were tried and disliked; so was the enchant as text in
   a box of its own beside the row. Each row has its enchant's icon, ticked when the item has it, and in the full window a short text (`ShortEffect`). In the full window a row is one box with
   columns: item, source, enchant, arrow (`FillSource` in Gear's UI.lua). The source has an icon for its kind in place of "Vendor:" and such.
-- Settings is a small grey icon at the top right of the header. A gear in the title bar,
+- Settings is a small grey icon under the portrait, in the same place on every tab. At the top right, beside a small grey book for the lists, it took the room and the lists weren't obvious. A gear in the title bar,
   brown and then red like the close cross, was tried and disliked.
 - There's no export to WowSims: a module for it, TZT: Export, made links to the site, and was dropped since WowSimsExporter does it better.
 - The full window has no footer, and the window doesn't say where its lists are from: the list browser does, with each list's
@@ -271,8 +282,8 @@ made-up lists. Leave that code in.
   It counts again after each heading, divider or add button.
   An opened slot has its icon (the game's empty slot) and its name large on a dark band over the metal divider (`PageBand`), then two headings, Gear and Enchant. Gear has three
   sections: Equipped (`bis` in the code, and called BiS before presets), which is only ever the one item in use, then (`ns.SECTIONS`) Situational (best against some monsters or in some places) and
-  Alternatives (worth considering while gearing). Edit mode (`flyout.editing`) is a button in the header (`f.editButton`), for every slot's page: under the
-  settings icon, and only in the full window: the sheet had it too, but is just for looking at lists now (`EditHint` leaves Edit out of the hints there, and a slot's menu only has
+  Alternatives (worth considering while gearing). Edit mode (`flyout.editing`) is a button in the header (`f.editButton`), for every slot's page: under
+  Manage lists and as wide, and only in the full window: the sheet had it too, but is just for looking at lists now (`EditHint` leaves Edit out of the hints there, and a slot's menu only has
   Show on model). The shirt and tabard can still be changed there. It says Edit with a pencil, or Done with a tick while editing, in the same style as Item list / Dressing room. It was a lock
   icon before, grey or gold: that wasn't intuitive, and a word beside the icon looked out of place. While editing, a gold band, Edit Mode, across the
   top of the item list and of a slot's page, above its name (`flyout.head` moves down under it), says so, with a hint (`EditBar`: `f.editBar`, `flyout.editBar`). Its own Done button was dropped, as the header has one.

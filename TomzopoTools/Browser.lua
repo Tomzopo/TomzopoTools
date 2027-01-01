@@ -1,5 +1,5 @@
--- The list browser: a window of its own with the player's lists under their own headings, and the provided ones to copy. It floats
--- where it's dragged, or attaches to the side of the main window (TomzopoToolsDB.browserAttached). It belongs to the main window, so it closes
+-- The list browser: a window of its own with the player's lists under their own headings, and the provided ones to copy. It folds out of
+-- the side of the main window, or floats where it's dragged once it's popped out (TomzopoToolsDB.browserAttached is false). It belongs to the main window, so it closes
 -- with it, and shows the open tab's lists for the spec that's open there. The top of Core.lua has what a module gives for its lists.
 local _, ns = ...
 
@@ -108,7 +108,7 @@ function ns.ListsMenu(root, lists, versions)
     for _, list in ipairs(lists.Provided(v)) do Add(list, v.name) end
   end
   root:CreateDivider()
-  root:CreateButton("Browse lists...", ns.OpenBrowser)
+  root:CreateButton("Manage lists...", ns.OpenBrowser)
 end
 
 ---------------------------------------------------------------- what the menus do
@@ -192,12 +192,29 @@ end
 
 local function ListMenu(owner, list)
   local lists = Lists()
-  local class, spec = lists.Shown()
+  local class, spec, version = lists.Shown()
   MenuUtil.CreateContextMenu(owner, function(_, root)
     root:CreateTitle(lists.Name(list))
+    -- in groups: what the module adds, the list itself, copies of it, and deleting it
+    if lists.Options then
+      lists.Options(root, Current(lists, list), class, spec, version)
+      root:CreateDivider()
+    end
+    if list.id then
+      root:CreateButton("Name, icon and tags...", function() ns.EditList(b, lists, class, spec.name, list) end)
+      LinkMenu(root, lists, list)
+      local move = root:CreateButton("Move to")
+      local function To(text, heading)
+        move:CreateRadio(text, function() return list.heading == heading end, function() list.heading = heading; ns.Refresh() end)
+      end
+      for _, heading in ipairs(lists.Headings(class, spec.name)) do To(heading, heading) end
+      move:CreateButton("New section...", function() AskForHeading(lists, list) end)
+      root:CreateDivider()
+    end
     root:CreateButton("Duplicate", function() AskForList(lists, Current(lists, list), list.heading) end)
     root:CreateButton("Share", function() Share(lists, Current(lists, list)) end)
     if not list.id then
+      root:CreateDivider()
       root:CreateButton("Source", function()
         local who, url = lists.Source(Current(lists, list))
         ns.ShowLink(lists.Name(list) .. ", from " .. who, url)
@@ -208,14 +225,6 @@ local function ListMenu(owner, list)
     if linked then
       root:CreateButton("Share with its " .. ns.Linkable(lists).name:lower(), function() Share(lists, list, linked) end)
     end
-    root:CreateButton("Name, icon and tags...", function() ns.EditList(b, lists, class, spec.name, list) end)
-    LinkMenu(root, lists, list)
-    local move = root:CreateButton("Move to")
-    local function To(text, heading)
-      move:CreateRadio(text, function() return list.heading == heading end, function() list.heading = heading; ns.Refresh() end)
-    end
-    for _, heading in ipairs(lists.Headings(class, spec.name)) do To(heading, heading) end
-    move:CreateButton("New section...", function() AskForHeading(lists, list) end)
     root:CreateDivider()
     root:CreateButton("Delete", function()
       StaticPopup_Show("TOMZOPOTOOLS_LIST_DELETE", list.name, nil, function()
@@ -440,9 +449,27 @@ local function Lines()
 end
 
 ---------------------------------------------------------------- the window
+-- Whether it's attached, and whether that's on the left. Until the player picks, it is if there's room: on the sheet not on the left,
+-- where it would cover the sheet.
+local function Where()
+  local left = f:GetLeft() or 0
+  local right = (UIParent:GetRight() or 0) * UIParent:GetEffectiveScale() / f:GetEffectiveScale() - (f:GetRight() or 0) - ns.TabsWidth()
+  local onLeft = right < WIDTH + MIN_ROOM and left >= WIDTH + MIN_ROOM
+  local attached = TomzopoToolsDB.browserAttached
+  if attached == nil then attached = right >= WIDTH + MIN_ROOM or onLeft and not ns.Docked() end
+  return attached, attached and onLeft
+end
+
+local function DrawButton()
+  f = f or TomzopoToolsFrame
+  if f then ns.DrawBrowseButton(b and b.open and b:IsShown(), select(2, Where())) end
+end
+
+local attached
 -- Attached, it's as tall as the main window and between it and its tabs, or left of it if only that side has the room.
 local function Anchor()
-  local attached = TomzopoToolsDB.browserAttached == true
+  local onLeft
+  attached, onLeft = Where()
   b.attach:SetText(attached and "Pop out" or "Attach")
   b:ClearAllPoints()
   -- floating, it's clear of the main window's border; attached, it's level with it
@@ -455,10 +482,7 @@ local function Anchor()
     return
   end
   b:SetSize(WIDTH, f:GetHeight())
-  local tabs = ns.TabsWidth()
-  local left = f:GetLeft() or 0
-  local right = (UIParent:GetRight() or 0) * UIParent:GetEffectiveScale() / f:GetEffectiveScale() - (f:GetRight() or 0) - tabs
-  if right < WIDTH + MIN_ROOM and left >= WIDTH + MIN_ROOM then
+  if onLeft then
     ns.SetSide(nil)
     b:SetPoint("TOPRIGHT", f, "TOPLEFT", -4, 0)
   else
@@ -476,10 +500,10 @@ local function CreateBrowser()
   b:SetMovable(true)
   b:SetClampedToScreen(true)
   b:RegisterForDrag("LeftButton")
-  b:SetScript("OnDragStart", function() if not TomzopoToolsDB.browserAttached then b:StartMoving() end end)
+  b:SetScript("OnDragStart", function() if not attached then b:StartMoving() end end)
   b:SetScript("OnDragStop", function()
     b:StopMovingOrSizing()
-    if TomzopoToolsDB.browserAttached then return end
+    if attached then return end
     local point, _, relPoint, x, y = b:GetPoint(1)
     TomzopoToolsDB.browserPos = { point, relPoint, x, y }
   end)
@@ -488,6 +512,7 @@ local function CreateBrowser()
     EndDrag()
     ns.SetSide(nil)
     if not b:IsShown() then b.open = false end
+    DrawButton()
   end)
   tinsert(UISpecialFrames, "TomzopoToolsListsFrame")
   b.spec = ns.CreateSpecDropdown(b, 190) -- picks for the main window too
@@ -509,21 +534,23 @@ local function CreateBrowser()
   b.section.plus:SetPoint("LEFT", 10, 0)
   DrawPlus(b.section.plus)
   b.attach = ns.TextButton(b, 100, function()
-    TomzopoToolsDB.browserAttached = not TomzopoToolsDB.browserAttached
+    TomzopoToolsDB.browserAttached = not attached
     Anchor()
+    DrawButton()
   end)
   b.attach:SetPoint("BOTTOMRIGHT", -10, 8)
 end
 
 -- It stays open from tab to tab, but for one without lists, and is sized with the main window.
 function ns.PlaceBrowser()
-  if not b then return end
+  if not b then return DrawButton() end
   EndDrag() -- the tab may have changed
   local open = b.open
   local shown = open and ns.Page().lists ~= nil
   if shown then Anchor() end
   b:SetShown(shown or false)
   b.open = open
+  DrawButton()
 end
 
 function ns.DrawBrowser()
@@ -539,10 +566,11 @@ function ns.OpenBrowser()
   b.open = true
   Anchor()
   b:Show()
+  DrawButton()
   ns.DrawBrowser()
 end
 
--- The button by the settings icon.
+-- The Manage lists button.
 function ns.ToggleBrowser()
   PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
   if b and b:IsShown() then b:Hide() else ns.OpenBrowser() end

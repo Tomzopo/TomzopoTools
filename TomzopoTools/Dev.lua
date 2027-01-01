@@ -149,7 +149,7 @@ local function CreateAdvanced(dev)
     check.db, check.key = db, key
     Tooltip(check, name, tooltip)
     table.insert(advanced.checks, check)
-  end)
+  end, Skip) -- nor room for dropdowns
 
   local function AddReset(text, tooltip, question, onAccept)
     local b = Button(advanced, text, function() Ask(question, onAccept) end)
