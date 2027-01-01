@@ -36,7 +36,8 @@ Three addons in one repo and one download. The modules need the core and never e
     each module's `saved`: anything not named there counts as a setting, so add new saved lists to it. `DevInfo.lua`, git-ignored, is
     what it shows about the checkout; `cargo addon dev` writes it, so it's as of the last switch.
 - `TomzopoTools_Gear/` ("TZT: Gear"): `Gear.lua` (slots, collected status, alternatives; no UI), `Lists.lua` (what's in the
-  player's own lists, and sharing it; no UI) and `UI.lua` (model, picker, item list, the preset, tier and reputation dropdowns).
+  player's own lists, and sharing it; no UI), `UI.lua` (model, picker, item list, the preset, tier and reputation dropdowns)
+  and `Tooltip.lua` (tracked lists in item tooltips, a module of its own without a tab).
 - `TomzopoTools_Consumables/` ("TZT: Consumables"): `Consumables.lua` (picks, their options and what overlaps; no UI),
   `Lists.lua` (the player's own lists; no UI) and `UI.lua`.
 - `TomzopoTools/Specs.lua`, and each module's `Data.lua`: **generated**. Change `tools/src/build_data.rs` and run `cargo addon data` instead.
@@ -105,6 +106,16 @@ Three addons in one repo and one download. The modules need the core and never e
   Rings and trinkets are taken over together.
 - The two ring slots share their alternatives, and so do the two trinket slots (`ns.PAIRED`): the lists' own and those added, which
   are saved under the slot they were added to, or last moved in, and removed from both. What's in use in the other slot isn't offered.
+- Tracked lists: the tooltip of an item on one has a line for each, with the
+  spec's icon (or the list's own `icon`), the list's name in its class colour, its spec (and class, if it isn't the character's own), and a mark for the part it's in, BiS, Situational or Alternatives, with the word.
+  They're at the end, after an empty line, each on a band of the part's colour. Without the bands they were too easy to miss there;
+  right under the item's name, and a heading over them, were tried and dropped.
+  Saved by `ns.SetKey` in `TomzopoToolsGearDB.tooltipLists`, for the account, so the player's own lists stay tracked when renamed; `trackSituational` and `trackAlternatives` are about the progress instead.
+  `ListByKey` in Tooltip.lua finds a list by its key, provided or the player's, and one that's gone is ignored. Lines come from an index by item: whatever changes
+  a list, other than the functions hooked there, has to call `ns.ListsChanged`. It's picked in each list's menu in the
+  list browser (`lists.Options`): a button of its own in the header was disliked. The marks' style is a setting (`tooltipMarks`): in those menus it was out of place.
+- Item tooltips are added to with `TooltipDataProcessor.AddTooltipPostCall`, which covers them all: bags, loot, links in chat and the comparisons. `AddLinePostCall` is for a place
+  among the game's own lines.
 - Enchants have no alternatives: picking one replaces it (`TomzopoToolsGearDB.enchants`, 0 for none). A pick that
   doesn't go on the item in use (`EnchantFits`) is left out but not forgotten.
 - `ns.Enchants` has every enchant for a slot up to WowSims' `CURRENT_PHASE`, as its own picker shows. Above that is its "Unknown" phase:

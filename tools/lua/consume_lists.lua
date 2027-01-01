@@ -4,7 +4,7 @@ equip=setmetatable({},{__index=function() return "INVTYPE_HEAD" end})
 local KEY="DRUID/Balance/Standard"; local rec=con.ConsumeSets[con.Classes.DRUID[1].versions[1].consumes]
 local sp=con.Classes.DRUID[1]; local other=con.GetConsumeOptions("DRUID",sp,sp.versions[1],"flask",rec.flask)[1]; assert(other)
 local function build(gen) local out={order={}}
-  local function root(into) return {CreateTitle=function(_,t) into.order[#into.order+1]="= "..t end,CreateDivider=function() end,
+  local function root(into) return {CreateTitle=function(_,t) into.order[#into.order+1]="= "..t end,CreateDivider=function() end,CreateCheckbox=function(_,t,_,fn) out[t]=fn end,
     CreateRadio=function(_,t,isSel,fn) t=t:gsub("^|T.-|t ",""); into[t]=fn; into.order[#into.order+1]=(isSel() and "*" or "")..t end,
     CreateButton=function(_,t,fn) t=t:gsub("^|%a.-|[ta] ",""); into.order[#into.order+1]=t; if fn then into[t]=fn else into[t]={order={}}; return root(into[t]) end end} end
   gen(nil,root(out)); return out end

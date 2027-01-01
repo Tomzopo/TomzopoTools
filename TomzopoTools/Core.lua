@@ -17,7 +17,7 @@ ns.selected = {} -- class, spec and version, the last two from ns.Classes. Only 
 --                    for the player's changes to lists, or "collected"
 -- and any of these functions, called when there's something to do:
 --   Init()                          saved data has loaded
---   Settings(Header, Check)         fills its own page of settings, under the core's. Keep them in its own saved data
+--   Settings(Header, Check, Choose) fills its own page of settings, under the core's. Keep them in its own saved data
 --   Scan()                          bags, bank or worn gear changed, even with the window closed
 --   Create(f)                       builds its part of the window, once
 --   Select()                        ns.selected changed
@@ -43,6 +43,7 @@ ns.selected = {} -- class, spec and version, the last two from ns.Classes. Only 
 --     Open(list, class, specName, versionName, editing)   opens it. Without a version, the open one
 --     Export(list, class, spec, version), Read(text), Import(read)   sharing: see Lists.lua
 --     Choose(class, specName, versionName, link)   makes the linked list the open one, from the next ns.Select
+--     Options(root, list, class, spec, version)   optional: adds the module's own entries to a list's menu in the browser
 ns.modules = {}
 ns.pages = {} -- the ones with a tab
 function ns.RegisterModule(module)
