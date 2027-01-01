@@ -112,7 +112,7 @@ function ns.ListsMenu(root, lists, versions)
 end
 
 ---------------------------------------------------------------- what the menus do
--- The open list can be its tier, budget or reputation version: that's the one to copy or share.
+-- The open list can be its tier or reputation version: that's the one to copy or share.
 local function Current(lists, list)
   local _, _, _, listed, set = lists.Shown()
   return list == listed and set or list
@@ -490,19 +490,16 @@ local function CreateBrowser()
     if not b:IsShown() then b.open = false end
   end)
   tinsert(UISpecialFrames, "TomzopoToolsListsFrame")
-  b.spec = b:CreateFontString(nil, "OVERLAY", ns.Font("GameFontNormalLarge"))
-  b.spec:SetPoint("TOPLEFT", 68, -34)
+  b.spec = ns.CreateSpecDropdown(b, 190) -- picks for the main window too
+  b.spec:SetPoint("TOPLEFT", 66, -30)
   local pane = ns.SidePane(b)
   pane:SetPoint("TOPLEFT", ns.EDGE, -HEAD)
   pane:SetPoint("BOTTOMRIGHT", -ns.EDGE, FOOT)
   b.rows = ns.CreateRowList(pane, CreateRow, FillRow)
   b.rows:SetPoint("TOPLEFT", 10, -10)
   b.rows:SetPoint("BOTTOMRIGHT", -24, 10) -- room for the scroll bar
-  b.import = ns.TextButton(b, 80, function() StaticPopup_Show("TOMZOPOTOOLS_LIST_IMPORT") end)
-  b.import:SetPoint("TOPRIGHT", -10, -32) -- level with the spec's name
-  b.spec:SetPoint("RIGHT", b.import, "LEFT", -8, 0)
-  b.spec:SetJustifyH("LEFT")
-  b.spec:SetWordWrap(false)
+  b.import = ns.TextButton(b, 66, function() StaticPopup_Show("TOMZOPOTOOLS_LIST_IMPORT") end)
+  b.import:SetPoint("TOPRIGHT", -10, -32) -- level with the spec
   b.import:SetText("Import")
   b.section = ns.TextButton(b, 130, function() AskForHeading(Lists()) end)
   b.section:SetPoint("BOTTOMLEFT", 10, 8)
@@ -531,9 +528,8 @@ end
 
 function ns.DrawBrowser()
   if not (b and b.open and b:IsShown()) then return end
-  local class, spec = Lists().Shown()
   b:SetTitle(Lists().title)
-  b.spec:SetText(spec.name .. " " .. ns.ClassName(class))
+  ns.SetDropdownText(b.spec, ns.SpecText())
   b.rows:SetLines(Lines())
 end
 
@@ -544,4 +540,10 @@ function ns.OpenBrowser()
   Anchor()
   b:Show()
   ns.DrawBrowser()
+end
+
+-- The button by the settings icon.
+function ns.ToggleBrowser()
+  PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
+  if b and b:IsShown() then b:Hide() else ns.OpenBrowser() end
 end

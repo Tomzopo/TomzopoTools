@@ -4,7 +4,7 @@
 
 Best-in-slot gear for World of Warcraft: Forever, previewed on your own character, with what you've collected ticked off.
 
-- **Gear:** Tier 1 and Pre-Raid lists, with budget versions where there are any, and lists of your own to change and share
+- **Gear:** Tier 1 and Pre-Raid lists, with cheaper alternatives where there are any, and lists of your own to change and share
 - **Consumables:** what to bring for your spec, and whether you have enough in your bags or bank
 
 Gear data comes from WowSims. Healer lists are blank for now: copy one to fill it in.
@@ -18,9 +18,10 @@ The wardrobe opens at the left, where the game's own windows do. With one of tho
 it sits to its right, and moves as they open and close. Turn off **Snap to game windows** in the settings to drag
 it anywhere; it then opens where you left it.
 
-Where a Pre-Raid list has a cheaper version, there's a dropdown for budget: **Max**, or **Cheap** or **Budget**.
+The dropdown under the list is for presets: combinations of the list's own items, such as what to wear for a boss. It's on **BiS**, and grey for
+lists that have no presets yet. Where WowSims has a cheaper Pre-Raid list, its items are among the alternatives.
 
-The Tier 1 and Pre-Raid lists can't be changed, but you can copy them. **Browse lists**, at the end of the list dropdown, opens a window with
+The Tier 1 and Pre-Raid lists can't be changed, but you can copy them. The book beside the settings icon, or **Browse lists** at the end of the list dropdown, opens a window with
 every list for the spec. Your lists are in sections of your own: click the plus on one to make a list there, blank or as a copy, and click the small gear on
 one to share or delete it, or to set its name, icon and tags (tank, healer, damage, PvE and PvP). Drag a list or section to move it. **Share** gives you text to send to another player, who pastes it under **Import**.
 The window can be dragged anywhere, or **Attach** puts it beside the main one.
@@ -28,12 +29,13 @@ The window can be dragged anywhere, or **Attach** puts it beside the main one.
 Consumables have lists of their own on their tab, made and shared the same way, with how many you want of each in them. A gear list can be linked to one under
 **Linked consumables** in its menu: opening the gear list then opens those consumables too, and you can share the two together.
 
-Click a slot to see its items and enchant. A slot has three sections: **BiS** is the best in normal situations,
+Click a slot to see its items and enchant. A slot has three sections: **Equipped** is the one in use, the best in normal situations unless you pick a preset,
 **Situational** is for items that are best against some monsters or in some places, and **Alternatives** for ones worth considering while you gear up.
 To change one of your lists, click **Edit** at the top right of the window, and **Done** when you've finished; closing the window does that too.
 On a list that can't be changed, **Edit** makes you a copy. Then drop an item on a section's button to add it there. What you add has a grip at its right end: drag it to change
 the order or move it to another section, and right-click it to remove it. The two ring slots share their choices, and so do the two trinket slots.
 To swap what a slot uses, right-click it while editing and pick **Choose another item**, then click one from its list; **Add new item** takes an item link or ID.
+**Add items** at the top of the item list, while editing, takes any number of items for any slots: shift-click them, or type their IDs. Each goes with its slot's alternatives, or in the slot if that's empty. A one-handed weapon goes with both hands' if your class can dual wield.
 **Swap** on the enchant lists every one that fits.
 
 The **Consumables** tab on the right lists what WowSims uses for the spec, one pick per slot. To change it, pick something else or type another amount, and name your own copy of the list. Type how many

@@ -6,17 +6,19 @@ local _, ns = ...
 local core = TomzopoTools
 
 local SLOT_MAX = 40 -- items in one section of a slot
+local PRESET_MAX = 30 -- presets in a shared list
 local STORES = { "custom", "added", "situational", "enchants", "owned" } -- where changes to lists are saved
 
 ns.book = core.NewBook(function() return TomzopoToolsGearDB end, function(class, specName, list)
   for _, store in ipairs(STORES) do TomzopoToolsGearDB[store][class .. "/" .. specName .. "/#" .. list.id] = nil end
+  TomzopoToolsGearCharDB.presets[class .. "/" .. specName .. "/#" .. list.id] = nil
 end)
 for name, fn in pairs(ns.book) do ns[name] = fn end -- ns.MyLists and so on
 
 -- What's in a list as the player sees it, with their changes saved under key, as a list of its own. Two rings or trinkets share
 -- their sections, so those are kept under the first of the two slots.
 local function Flatten(set, key)
-  local flat = { items = {}, enchant = {}, suffix = {}, situational = {}, alts = {} }
+  local flat = { items = {}, enchant = {}, suffix = {}, situational = {}, alts = {}, presets = set.presets and CopyTable(set.presets) }
   for _, slot in ipairs(ns.SLOT_ORDER) do
     if not ns.COSMETIC[slot] then
       local id, custom = ns.GetSlotItem(key, set, slot)
@@ -51,6 +53,7 @@ end
 -- As the core's ns.PackList has it, with a part for each slot or section:
 --   1:278457:2543:of%20Magic   a slot's item, its enchant or 0, and its suffix if it has one
 --   s1:2,3   a1:4,5            a slot's situational items, and its alternatives
+--   p:Umbrinoth:3:12640,16:0   a preset's name, and its slots with the item in each, or 0 for none. Versions without presets skip it
 local FORMAT = "TZT1"
 local SECTION_LETTERS = { s = "situational", a = "alts" }
 
@@ -63,6 +66,11 @@ local function Body(list)
       local ids = list[SECTION_LETTERS[letter]][slot]
       if ids and ids[1] then parts[#parts + 1] = letter .. slot .. ":" .. table.concat(ids, ",") end
     end
+  end
+  for _, preset in ipairs(list.presets or {}) do
+    local slots = {}
+    for _, slot in ipairs(ns.SLOT_ORDER) do if preset.items[slot] then slots[#slots + 1] = slot .. ":" .. preset.items[slot] end end
+    parts[#parts + 1] = "p:" .. core.Encode(preset.name) .. ":" .. table.concat(slots, ",")
   end
   return table.concat(parts, "!")
 end
@@ -78,12 +86,28 @@ local function Suffix(text)
   return #text <= 40 and text:match("^of [%a ']+$") or nil
 end
 
+-- Adds a preset from a shared list, unless its name is missing or taken. Items the list doesn't have are never used (ns.PresetItem).
+local function ReadPreset(list, name, values)
+  name = core.CleanName(core.Decode(name))
+  list.presets = list.presets or {}
+  for _, other in ipairs(list.presets) do if other.name == name then return end end
+  if not name or #list.presets >= PRESET_MAX then return end
+  local preset = { name = name, items = {} }
+  for slot, id in values:gmatch("(%d+):(%d+)") do
+    slot = tonumber(slot)
+    if ns.SLOT_INFO[slot] and not ns.COSMETIC[slot] then preset.items[slot] = id == "0" and 0 or core.ReadID(id) end
+  end
+  table.insert(list.presets, preset)
+end
+
 -- Reads a list from text, without saving it. Returns { class, spec, name, list }, or nil and what's wrong, for the player.
 function ns.ReadList(text)
   local read, rest = core.UnpackList(FORMAT, text)
   if not read then return nil, rest end
   local list = { items = {}, enchant = {}, suffix = {}, situational = {}, alts = {}, icon = read.icon, tags = read.tags }
   for part in rest:gmatch("[^!]+") do
+    local preset, items = part:match("^p:([^:]+):(.*)$")
+    if preset then ReadPreset(list, preset, items) end
     local letter, slot, values = part:match("^([sa]?)(%d+):(.+)$")
     slot = tonumber(slot)
     if slot and ns.SLOT_INFO[slot] and not ns.COSMETIC[slot] then

@@ -89,6 +89,8 @@ enum Source {
     Blank,
     /// one of WowSims' files, in ui/specs
     File(String),
+    /// one of them, with the items of a cheaper one as its alternatives
+    Cheaper(String, String),
     /// Another site's. No list uses these now: see "Data sources" in CLAUDE.md. The addon can show them, so this stays.
     #[cfg_attr(not(test), allow(dead_code))]
     Guide(Box<Guide>),
@@ -98,6 +100,28 @@ struct Guide {
     alts: BTreeMap<i64, Vec<i64>>,
     url: Option<String>,
     tier: Option<Source>,
+}
+
+/// A combination of a list's items to put on together, such as for a boss. Slots that aren't in it keep the list's own item.
+#[cfg_attr(not(test), allow(dead_code))]
+struct Preset {
+    /// the class, spec, version and list it's for
+    list: [&'static str; 4],
+    name: &'static str,
+    /// (slot, item), with item 0 for an empty slot. What the list doesn't have yet is added to its situational items.
+    items: &'static [(i64, i64)],
+}
+/// The ready-made presets, picked by hand, since WowSims has none. Only the slots that differ from the list, and names short enough for the dropdown.
+/// There are none yet: the one in the working copy is an example in Gear.lua, cut from releases.
+const PRESETS: &[Preset] = &[];
+
+/// The other slot for a ring or trinket, or the same slot.
+fn pair(slot: i64) -> i64 {
+    match slot {
+        11 | 13 => slot + 1,
+        12 | 14 => slot - 1,
+        _ => slot,
+    }
 }
 
 struct Version {
@@ -134,9 +158,16 @@ fn healer() -> Vec<Version> {
 }
 fn hunter(kind: &str) -> Vec<(&'static str, Source)> {
     let folder = "hunter/dps/gear_sets";
-    let mut lists = two(folder, &format!("bis_{kind}.gear.siml"), &format!("prebis_{kind}.gear.siml"));
-    lists.push(("PreBiS (Cheap)", file(folder, &format!("prebis_{kind}_cheap.gear.siml"))));
-    lists
+    vec![
+        ("BiS", file(folder, &format!("bis_{kind}.gear.siml"))),
+        ("PreBiS", Source::Cheaper(format!("{folder}/prebis_{kind}.gear.siml"), format!("{folder}/prebis_{kind}_cheap.gear.siml"))),
+    ]
+}
+
+/// What a cheaper list has in place of the main one's items. A ring or trinket the main one has in the other slot isn't another.
+fn cheaper(gear: &Gear, cheap: &Gear) -> BTreeMap<i64, Vec<i64>> {
+    let listed = |slot: i64, id: i64| [slot, pair(slot)].iter().any(|s| gear.get(s).is_some_and(|i| i.id == id));
+    cheap.iter().filter(|(slot, item)| !listed(**slot, item.id)).map(|(slot, item)| (*slot, vec![item.id])).collect()
 }
 
 #[rustfmt::skip]
@@ -145,8 +176,10 @@ fn classes() -> Vec<(&'static str, Vec<Spec>)> {
     let (mage, rogue, lock) = ("mage/dps/gear_sets", "rogue/dps/gear_sets", "warlock/dps/gear_sets");
     let (ret, prot) = ("paladin/retribution/gear_sets", "paladin/protection/gear_sets");
     let (warrior, tank) = ("warrior/dps/gear_sets", "warrior/protection/gear_sets");
-    let mut elemental = two("shaman/elemental", "defaults.siml", "gear_sets/pre_raid.gear.siml");
-    elemental.push(("PreBiS (Budget)", file("shaman/elemental", "gear_sets/pre_raid_budget.gear.siml")));
+    let elemental = vec![
+        ("BiS", file("shaman/elemental", "defaults.siml")),
+        ("PreBiS", Source::Cheaper("shaman/elemental/gear_sets/pre_raid.gear.siml".into(), "shaman/elemental/gear_sets/pre_raid_budget.gear.siml".into())),
+    ];
     vec![
         ("DRUID", vec![
             spec("Balance", "Spell_Nature_StarFall", one(two("druid/balance", "defaults.siml", "gear_sets/pre_raid.gear.siml"))),
@@ -354,8 +387,9 @@ impl Builder {
         pages.into_iter().find(|p| self.specs.join(p).join("spec.ts").exists()).with_context(|| format!("no sim page for {class} {spec}"))
     }
 
-    fn list(&mut self, label: &str, source: &Source) -> Result<String> {
+    fn list(&mut self, label: &str, source: &Source, presets: &[&Preset]) -> Result<String> {
         self.lists += 1;
+        let mut alts = BTreeMap::new();
         let (gear, guide) = match source {
             Source::Blank => {
                 self.blank += 1;
@@ -365,7 +399,16 @@ impl Builder {
                 self.files.insert(path.clone());
                 (self.load(path)?, None)
             }
-            Source::Guide(guide) => (guide.gear.clone(), Some(guide)),
+            Source::Cheaper(path, cheap) => {
+                self.files.extend([path.clone(), cheap.clone()]);
+                let gear = self.load(path)?;
+                alts = cheaper(&gear, &self.load(cheap)?);
+                (gear, None)
+            }
+            Source::Guide(guide) => {
+                alts = guide.alts.clone();
+                (guide.gear.clone(), Some(guide))
+            }
         };
         ensure!(matches!(source, Source::Blank) || gear.len() >= 15, "only {} items in {label}: {:?}", gear.len(), self.files.last());
         self.used.extend(gear.values().map(|i| i.id));
@@ -390,15 +433,33 @@ impl Builder {
             let name = |i| self.suffixes.get(i).map_or("random suffix", String::as_str);
             lua += &format!(", suffix = {{ {} }}", join(suffixes.iter().map(|(s, i)| format!("[{s}] = {}", q(name(i)))), ", "));
         }
-        if let Some(guide) = guide {
-            self.used.extend(guide.alts.values().flatten());
-            if !guide.alts.is_empty() {
-                let alts = guide.alts.iter().filter(|(_, ids)| !ids.is_empty()).map(|(s, ids)| format!("[{s}] = {{ {} }}", join(ids, ", ")));
-                lua += &format!(", alts = {{ {} }}", join(alts, ", "));
+        self.used.extend(alts.values().flatten());
+        if !alts.is_empty() {
+            let alts = alts.iter().filter(|(_, ids)| !ids.is_empty()).map(|(s, ids)| format!("[{s}] = {{ {} }}", join(ids, ", ")));
+            lua += &format!(", alts = {{ {} }}", join(alts, ", "));
+        }
+        let mut situational: BTreeMap<i64, Vec<i64>> = BTreeMap::new();
+        for preset in presets {
+            for &(slot, id) in preset.items {
+                ensure!(SLOTS.iter().any(|s| s.1 == slot), "no slot {slot} in the preset {}", preset.name);
+                let has = |ids: &BTreeMap<i64, Vec<i64>>| [slot, pair(slot)].iter().any(|s| ids.get(s).is_some_and(|ids| ids.contains(&id)));
+                let listed = [slot, pair(slot)].iter().any(|s| gear.get(s).is_some_and(|i| i.id == id));
+                if id != 0 && !listed && !has(&alts) && !has(&situational) {
+                    situational.entry(slot).or_default().push(id);
+                }
             }
-            if let Some(tier) = &guide.tier {
-                lua += &format!(",\n        tier = {}", self.list(&format!("{label} (tier)"), tier)?);
-            }
+        }
+        self.used.extend(situational.values().flatten());
+        if !situational.is_empty() {
+            lua += &format!(", situational = {{ {} }}", join(situational.iter().map(|(s, ids)| format!("[{s}] = {{ {} }}", join(ids, ", "))), ", "));
+        }
+        if !presets.is_empty() {
+            let items = |p: &Preset| join(p.items.iter().map(|(s, id)| format!("[{s}] = {id}")), ", ");
+            let each = presets.iter().map(|p| format!("{{ name = {}, items = {{ {} }} }}", q(p.name), items(p)));
+            lua += &format!(", presets = {{ {} }}", join(each, ", "));
+        }
+        if let Some(tier) = guide.and_then(|g| g.tier.as_ref()) {
+            lua += &format!(",\n        tier = {}", self.list(&format!("{label} (tier)"), tier, &[])?);
         }
         Ok(lua + " }")
     }
@@ -509,6 +570,7 @@ pub fn run(repo: &Path, out: &Path) -> Result<()> {
     let mut core = head(&[&format!("ns.DataVersion = {}", q(&revision(repo)?)), "ns.Classes = {"]);
     let mut gear = head(&["ns.Classes = {"]);
     let mut cons = head(&["ns.Classes = {"]);
+    let mut placed = 0;
     for (class, specs) in &classes {
         for part in [&mut core, &mut gear, &mut cons] {
             part.push(format!("  {class} = {{"));
@@ -523,7 +585,7 @@ pub fn run(repo: &Path, out: &Path) -> Result<()> {
                 // the same consumables for all its lists; no off hand if the lists have none
                 let off_hand = match &v.lists[0].1 {
                     Source::Blank => true,
-                    Source::File(path) => b.load(path)?.contains_key(&OFF_HAND),
+                    Source::File(path) | Source::Cheaper(path, _) => b.load(path)?.contains_key(&OFF_HAND),
                     Source::Guide(guide) => guide.gear.contains_key(&OFF_HAND),
                 };
                 let set = consumes.recommended(&consumables::preset(class, spec.name, v.name)?, off_hand)?;
@@ -531,7 +593,9 @@ pub fn run(repo: &Path, out: &Path) -> Result<()> {
                 let credit = v.credit.as_ref().map_or(String::new(), |c| format!("credit = {}, ", q(c)));
                 gear.push(format!("     {{ name = {}, {credit}sets = {{", q(v.name)));
                 for (label, source) in &v.lists {
-                    gear.push(format!("      {},", b.list(label, source)?));
+                    let presets: Vec<_> = PRESETS.iter().filter(|p| p.list == [*class, spec.name, v.name, *label]).collect();
+                    placed += presets.len();
+                    gear.push(format!("      {},", b.list(label, source, &presets)?));
                 }
                 gear.push("     } },".into());
             }
@@ -543,6 +607,7 @@ pub fn run(repo: &Path, out: &Path) -> Result<()> {
             part.push("  },".into());
         }
     }
+    ensure!(placed == PRESETS.len(), "a preset is for a list that doesn't exist");
     core.push("}".into());
     cons.push("}".into());
     cons.extend(consumes.lua(profession)?);
@@ -660,6 +725,33 @@ mod tests {
         Ok(())
     }
 
+    #[test]
+    fn cheaper_items_are_alternatives() {
+        let gear = |items: &[(i64, i64)]| -> Gear { items.iter().map(|&(s, id)| (s, Item { id, suffix: None, enchant: None })).collect() };
+        let main = gear(&[(1, 10), (2, 20), (11, 30), (12, 31), (16, 40)]);
+        // another head, the same neck, one of the rings in the other slot and a new one, and an off hand the main list has none of
+        let cheap = gear(&[(1, 11), (2, 20), (11, 31), (12, 32), (16, 40), (17, 50)]);
+        assert_eq!(cheaper(&main, &cheap), BTreeMap::from([(1, vec![11]), (12, vec![32]), (17, vec![50])]));
+    }
+
+    #[test]
+    fn presets_use_the_lists_items() -> Result<()> {
+        let mut b = Builder::new(Path::new(""), &serde_json::json!({}), Value::Null)?;
+        let gear: Gear = (1..=15).map(|s| (s, Item { id: 100 + s, suffix: None, enchant: None })).collect();
+        let source = Source::Guide(Box::new(Guide { gear, alts: BTreeMap::from([(1, vec![301])]), url: None, tier: None }));
+        // an alternative, the ring from the other slot, an item the list doesn't have, and an empty slot
+        let boss = Preset { list: [""; 4], name: "Boss", items: &[(1, 301), (11, 112), (13, 400), (15, 0)] };
+        let other = Preset { list: [""; 4], name: "Other", items: &[(14, 400)] }; // the same one, in the other slot
+        let lua = b.list("BiS", &source, &[&boss, &other])?;
+        let want = "alts = { [1] = { 301 } }, situational = { [13] = { 400 } }, presets = { { name = \"Boss\", \
+                    items = { [1] = 301, [11] = 112, [13] = 400, [15] = 0 } }, { name = \"Other\", items = { [14] = 400 } } } }";
+        assert!(lua.ends_with(want), "{lua}");
+        assert!(b.used.contains(&400) && !b.used.contains(&0));
+        let wrong = Preset { list: [""; 4], name: "Wrong", items: &[(4, 1)] };
+        assert!(b.list("BiS", &source, &[&wrong]).is_err());
+        Ok(())
+    }
+
     /// No list in the data is from a guide now, so what they can carry is checked on a made-up one.
     #[test]
     fn guide_lists() -> Result<()> {
@@ -678,7 +770,7 @@ mod tests {
             items(100),
             items(200)
         );
-        assert_eq!(b.list("BiS", &Source::Guide(Box::new(guide)))?, want);
+        assert_eq!(b.list("BiS", &Source::Guide(Box::new(guide)), &[])?, want);
         assert!(b.used.contains(&302) && b.used.contains(&215) && b.enchants[&8].contains(&8737));
         Ok(())
     }

@@ -5,6 +5,9 @@ local FULL_W, FULL_H, BESIDE_W, BESIDE_MIN_H = 980, 588, 410, 464
 local TOP, FOOT = 90, 24 -- heights of the header, and on the sheet the footer, around the tabs' own parts
 local ICON = "Interface\\Icons\\INV_Sword_22" -- Teebu's Blazing Longsword: the window's portrait, and its tab on the character sheet
 ns.TOP, ns.FOOT, ns.BESIDE_W = TOP, FOOT, BESIDE_W
+-- The full window's header has two columns of dropdowns left of the progress: class and spec over the version, then a module's own.
+local COLUMN_X, COLUMN_W = 68, 216
+ns.COLUMN2_X, ns.COLUMN2_W = COLUMN_X + COLUMN_W + 8, 144
 
 local f                 -- main window
 local page              -- the module whose tab is open
@@ -78,31 +81,31 @@ end
 
 ---------------------------------------------------------------- selecting: class > spec > version
 -- Names with their icon in front, for the dropdowns and their menus.
+local function ClassColored(c, text)
+  local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS[c]
+  return color and color:WrapTextInColorCode(text) or text
+end
 local function ClassLabel(c)
   local atlas = "classicon-" .. c:lower()
   local icon = ns.HasAtlas(atlas) and "|A:" .. atlas .. ":18:18|a " or "|TInterface\\Icons\\ClassIcon_" .. c .. ":18:18|t "
-  local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS[c]
-  return icon .. (color and color:WrapTextInColorCode(ns.ClassName(c)) or ns.ClassName(c))
+  return icon .. ClassColored(c, ns.ClassName(c))
 end
-local function SpecLabel(s) return "|TInterface\\Icons\\" .. s.icon .. ":18:18:0:0:64:64:5:59:5:59|t " .. s.name end
+local function SpecLabel(s, text) return "|TInterface\\Icons\\" .. s.icon .. ":18:18:0:0:64:64:5:59:5:59|t " .. (text or s.name) end
 
 -- The module whose tab is open.
 function ns.Page() return page end
 
--- Class and spec, with the open tab's list and the version under them. On the sheet one dropdown picks both of those. Modules can then
--- add dropdowns, and make room for them.
+-- Class and spec over the version, and the open tab's list right of them. On the sheet one dropdown picks version and list. Modules can
+-- then add dropdowns, and make room for them: under the list is free.
 function ns.PlaceHeader()
   if not selected.version then return end
   local docked, lists = Docked(), page.lists
-  f.classDropdown:SetShown(not docked) -- on the sheet it's always your own class
-  f.specDropdown:ClearAllPoints()
-  f.specDropdown:SetPoint("TOPLEFT", docked and 68 or 246, -29)
-  f.specDropdown:SetWidth(docked and BESIDE_W - 138 or 190)
-  local dropdown = #selected.spec.versions > 1 or (docked and lists ~= nil)
-  f.dropdown:SetShown(dropdown)
+  f.specDropdown:SetWidth(docked and BESIDE_W - 138 or COLUMN_W)
+  ns.SetDropdownText(f.specDropdown, ns.SpecText(docked)) -- on the sheet it's always your own class, so that goes without saying
+  f.dropdown:SetEnabled(#selected.spec.versions > 1 or docked and lists ~= nil) -- grey with only one to pick
   f.dropdown:ClearAllPoints()
-  f.dropdown:SetPoint("TOPLEFT", lists and not docked and 246 or 68, -58) -- right of the lists
-  f.dropdown:SetWidth(docked and BESIDE_W - 138 or 190)
+  f.dropdown:SetPoint("TOPLEFT", COLUMN_X, -58)
+  f.dropdown:SetWidth(docked and BESIDE_W - 138 or COLUMN_W)
   ns.SetDropdownText(f.dropdown, selected.version.name)
   f.lists:SetShown(lists ~= nil and not docked)
   if lists then
@@ -113,11 +116,7 @@ function ns.PlaceHeader()
       ns.SetDropdownText(f.dropdown, (listed.id or selected.version.name == "Standard") and name or selected.version.name .. ": " .. name)
     end
   end
-  f.heading:SetShown(not dropdown)
-  f.heading:ClearAllPoints()
-  f.heading:SetPoint("LEFT", f.dropdown, 4, 0) -- in its place, and level with it even when empty, since the smaller bars line up with either
-  f.heading:SetText(selected.version.name == "Standard" and "" or selected.version.name)
-  f.headerEnd = dropdown and f.dropdown or f.heading -- modules that add to the row set the last thing in it
+  f.headerEnd = f.dropdown -- modules that add to the row set the last thing in it
   for _, module in ipairs(ns.modules) do if module.Header then module.Header(docked, module == page) end end
   if f.parts then -- the smaller bars start right of the dropdowns
     local right, left = f.headerEnd:GetRight(), f:GetLeft()
@@ -142,27 +141,38 @@ function ns.Select(class, specName, versionName)
   TomzopoToolsCharDB[ns.PlaceKey()] = { class = class, spec = spec.name, version = version.name }
   if spec.name:find("^Feral") then TomzopoToolsCharDB.feral = spec.name end -- for ns.PlayerSpec
   ns.DrawTitle()
-  ns.SetDropdownText(f.classDropdown, ClassLabel(class))
-  ns.SetDropdownText(f.specDropdown, SpecLabel(spec))
   ns.CallModules("Select")
   ns.PlaceHeader()
   ns.Refresh()
 end
 
+-- Class and spec in one dropdown, here and in the list browser: each class opens its specs, and picking a spec picks both. On the sheet, just
+-- your own class's specs.
+function ns.CreateSpecDropdown(parent, width)
+  local dropdown = ns.CreateDropdown(parent, width)
+  local function AddSpecs(menu, c)
+    for _, s in ipairs(ns.Classes[c]) do
+      menu:CreateRadio(SpecLabel(s), function() return selected.spec == s end, function() ns.Select(c, s.name) end)
+    end
+  end
+  dropdown:SetupMenu(function(_, root)
+    if not selected.class then return end
+    if Docked() then return AddSpecs(root, selected.class) end
+    for _, c in ipairs(CLASS_ORDER) do -- a class does nothing when clicked, as it has no function of its own
+      AddSpecs(root:CreateRadio(ClassLabel(c), function() return selected.class == c end), c)
+    end
+  end)
+  return dropdown
+end
+-- What it says: the spec and class, or just the spec.
+function ns.SpecText(short)
+  return short and SpecLabel(selected.spec)
+    or SpecLabel(selected.spec, ClassColored(selected.class, selected.spec.name .. " " .. ns.ClassName(selected.class)))
+end
+
 local function CreateSelectors()
-  f.classDropdown = ns.CreateDropdown(f, 170)
-  f.classDropdown:SetPoint("TOPLEFT", 68, -29)
-  f.classDropdown:SetupMenu(function(_, root)
-    for _, c in ipairs(CLASS_ORDER) do
-      root:CreateRadio(ClassLabel(c), function() return selected.class == c end, function() if c ~= selected.class then ns.Select(c) end end)
-    end
-  end)
-  f.specDropdown = ns.CreateDropdown(f)
-  f.specDropdown:SetupMenu(function(_, root)
-    for _, s in ipairs(selected.class and ns.Classes[selected.class] or {}) do
-      root:CreateRadio(SpecLabel(s), function() return selected.spec == s end, function() ns.Select(selected.class, s.name) end)
-    end
-  end)
+  f.specDropdown = ns.CreateSpecDropdown(f)
+  f.specDropdown:SetPoint("TOPLEFT", COLUMN_X, -29)
   f.dropdown = ns.CreateDropdown(f)
   f.dropdown:SetupMenu(function(_, root)
     local versions = selected.spec and selected.spec.versions or {}
@@ -171,12 +181,11 @@ local function CreateSelectors()
       root:CreateRadio(v.name, function() return selected.version == v end, function() ns.Select(selected.class, selected.spec.name, v.name) end)
     end
   end)
-  f.lists = ns.CreateDropdown(f, 170)
-  f.lists:SetPoint("TOPLEFT", 68, -58)
+  f.lists = ns.CreateDropdown(f, ns.COLUMN2_W)
+  f.lists:SetPoint("TOPLEFT", ns.COLUMN2_X, -29)
   f.lists:SetupMenu(function(_, root)
     if selected.spec and page.lists then ns.ListsMenu(root, page.lists, { (select(3, page.lists.Shown())) }) end
   end)
-  f.heading = f:CreateFontString(nil, "OVERLAY", ns.Font("GameFontNormal"))
 end
 
 ---------------------------------------------------------------- building the window
@@ -403,6 +412,12 @@ local function CreateWindow()
     t:SetAtlas("QuestLog-icon-setting")
     t:SetDesaturated(true)
   end, function() ns.OpenSettings() end)
+  f.browse = ns.IconButton(f, "Browse lists", function(t)
+    if ns.HasAtlas("questlog-storylineicon") then t:SetAtlas("questlog-storylineicon") else t:SetTexture("Interface\\Icons\\INV_Misc_Book_09") end
+    t:SetDesaturated(true)
+    t:SetVertexColor(0.55, 0.55, 0.55) -- as dark as the settings icon
+  end, ns.ToggleBrowser)
+  f.browse:SetPoint("RIGHT", f.settings, "LEFT", -2, 0)
   ns.CallModules("Create", f)
 
   f:SetScript("OnShow", function()
@@ -432,13 +447,14 @@ function ns.ApplyLayout()
   f.expand:SetShown(docked)
   f.settings:ClearAllPoints()
   f.settings:SetPoint("TOPRIGHT", -10, docked and -60 or -31)
+  f.browse:SetShown(page.lists ~= nil)
 
   f.progress:ClearAllPoints()
   if docked then
     f.progress:SetPoint("BOTTOM", 0, ns.EDGE)
     f.progress:Shape(w - 12, true)
   else
-    f.progress:SetPoint("TOPLEFT", 450, -29) -- between the spec dropdown and the icons
+    f.progress:SetPoint("TOPLEFT", 450, -29) -- between the dropdowns and the icons
     f.progress:Shape(FULL_W - 530, false) -- clear of Gear's Edit button, as the smaller bars under it are
   end
   PlaceParts()
