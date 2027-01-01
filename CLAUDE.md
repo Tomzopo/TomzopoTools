@@ -226,7 +226,7 @@ made-up lists. Leave that code in.
   An opened slot has its icon (the game's empty slot) and its name large on a dark band over the metal divider (`PageBand`), then two headings, Gear and Enchant. Gear has three
   sections: BiS, which is only ever the one item in use, then (`ns.SECTIONS`) Situational (best against some monsters or in some places) and
   Alternatives (worth considering while gearing). Edit mode (`flyout.editing`) is a button in the header (`f.editButton`), for every slot's page: under the
-  settings icon in the full window, and beside it on the sheet. It says Edit, or Done while editing, in the same style as Item list / Dressing room. It was a lock
+  settings icon in the full window, and beside it on the sheet. It says Edit with a pencil, or Done with a tick while editing, in the same style as Item list / Dressing room. It was a lock
   icon before, grey or gold: that wasn't intuitive, and a word beside the icon looked out of place. While editing, a gold band, Edit Mode, across the
   top of the item list and of a slot's page, above its name (`flyout.head` moves down under it), says so, with a hint and a Done button (`EditBar`: `f.editBar`, `flyout.editBar`), and the rows
   move down under it. Not on the shirt's and tabard's pages, which need no edit mode. A pencil and tickbox, then an
