@@ -649,6 +649,25 @@ local function MoveCheapLists()
   end
 end
 
+-- Bear's and Hybrid's only list was called Default before it was Pre-Raid, like Cat's.
+local function MoveBearLists()
+  local db = TomzopoToolsGearDB
+  for _, version in ipairs({ "Bear", "Hybrid" }) do
+    local old, now = "DRUID/Feral/" .. version .. "/Default", "DRUID/Feral/" .. version .. "/PreBiS"
+    for _, name in ipairs({ "custom", "added", "situational", "enchants", "owned", "tooltipLists" }) do
+      local saved = db[name]
+      if saved and saved[old] ~= nil then
+        if saved[now] == nil then saved[now] = saved[old] end
+        saved[old] = nil
+      end
+    end
+  end
+  local favourite = (db.favourites or {})["DRUID/Feral"]
+  if type(favourite) == "table" and favourite.list == "Default" then favourite.list = "PreBiS" end
+  local folded = (TomzopoToolsDB.folded or {}).gear
+  if folded then folded["DRUID/Feral/Default"] = nil end -- it's in a list with Cat's now, which has its own
+end
+
 function ns.InitDB()
   TomzopoToolsGearDB = TomzopoToolsGearDB or {}
   if TomzopoToolsGearDB.compactGear == nil then TomzopoToolsGearDB.compactGear = true end
@@ -680,6 +699,14 @@ function ns.InitDB()
   char.manual = nil -- items marked as collected by hand, before that was removed
   for _, key in ipairs({ "seen", "cosmetic", "enchanted", "list", "listSpec", "added", "hidden", "hiddenWeapons", "presets" }) do char[key] = char[key] or {} end
   if char.showCosmetic == nil then char.showCosmetic = true end
+  -- what was saved for specs that are part of another now
+  ns.MoveSpecs()
+  for _, name in ipairs({ "custom", "added", "situational", "enchants", "owned", "tooltipLists" }) do core.MoveSpecKeys(TomzopoToolsGearDB[name]) end
+  MoveBearLists()
+  core.MoveSpecKeys(char.presets)
+  core.EachOldSpec(function(old, now)
+    for place, spec in pairs(char.listSpec) do if spec == old then char.listSpec[place] = now end end
+  end)
   if new then -- items added before this was saved are only known from being in use
     for key, custom in pairs(TomzopoToolsGearDB.custom) do
       for slot, id in pairs(custom) do if id ~= 0 then ns.AddItem(key, slot, id) end end

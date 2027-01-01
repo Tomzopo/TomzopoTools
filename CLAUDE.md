@@ -75,8 +75,11 @@ Three addons in one repo and one download. The modules need the core and never e
 - A tab can have lists (`module.lists`, described at the top of `Core.lua`). The core shows the open tab's in the list dropdown, always in the same place so
   the header doesn't jump, and in the list browser. Preset, tier and reputation are Gear's, and only on its tab.
 - With one tab there are no tabs on the window's edge. A module without an `id` has none.
-- `core.PlayerSpec` is the talent tree with the most points; `GetSpecialization` is 1 for everybody on this client. Cat or bear goes by the talent Primal Bite, which only bears take in
-  WowSims' builds. Below the 31 points it takes to have it, it's the one last looked at.
+- `core.PlayerSpec` is the talent tree with the most points; `GetSpecialization` is 1 for everybody on this client. Druids have one spec for
+  cat and bear, Feral, with Bear, Cat and Hybrid as its versions, in that order, and it opens like any other. They were two specs, and telling which by the talents was a guess.
+- A spec that's made of several has their names in `was` (Specs.lua, from build_data.rs), for what was saved and shared under them. On login `book.MoveSpecs` moves the lists and
+  sections, and `core.MoveSpecKeys` whatever goes by `class/spec`: **anything new that's saved by spec has to be moved there too**. Old shared text, and the website's lists and links, are read by either name.
+  A version has a `sim` of its own where its page on WowSims isn't the spec's.
 
 ## How it works
 

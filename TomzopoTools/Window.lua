@@ -163,7 +163,6 @@ function ns.Select(class, specName, versionName, opening)
   local version = ns.Named(spec.versions, versionName or FavouriteVersion(class, spec.name))
   selected.class, selected.spec, selected.version = class, spec, version
   TomzopoToolsCharDB[ns.PlaceKey()] = { class = class, spec = spec.name, version = version.name }
-  if spec.name:find("^Feral") then TomzopoToolsCharDB.feral = spec.name end -- for ns.PlayerSpec
   ns.DrawTitle()
   ns.CallModules("Select", opening)
   ns.PlaceHeader()
@@ -203,9 +202,13 @@ local function CreateSelectors()
     if Docked() and selected.spec and page.lists then return ns.ListsMenu(root, page.lists) end
     if selected.spec and page.lists and select(4, page.lists.Shown()).id then return ns.BuildsMenu(root, page.lists) end
     local Add = page.lists and selected.spec and ns.StarRadios(root, page.lists) or function(...) root:CreateRadio(...) end
-    local listed = page.lists and selected.spec and select(4, page.lists.Shown())
+    local function Opens(v) -- the list a version opens on, for its star: the open one, or its first if it doesn't have that
+      if not page.lists then return end
+      local _, spec, _, listed = page.lists.Shown()
+      return (ns.Named(page.lists.Provided(ns.Named(spec.versions, v.name)), listed.name))
+    end
     for _, v in ipairs(versions) do
-      Add(ns.BuildLabel(v.name), function() return selected.version == v end, function() ns.Select(selected.class, selected.spec.name, v.name) end, listed, v)
+      Add(ns.BuildLabel(v.name), function() return selected.version == v end, function() ns.Select(selected.class, selected.spec.name, v.name) end, Opens(v), v)
     end
   end)
   f.lists = ns.CreateDropdown(f, ns.COLUMN2_W)

@@ -4,4 +4,4 @@ local function pick(dd,want) local n=0; dd.__gen(nil,{CreateTitle=function() end
 for c=1,9 do for s=1,#specMenu()[c] do local m=specMenu()[c]; m[s].pick(); assert(m.isSel() and m[s].isSel(),m[s].name) for v=1,pick(f.dropdown,0) do pick(f.dropdown,v); assert(f.progress.text.__text) end end end
 ev.__s.OnEvent(ev,"BAG_UPDATE_DELAYED"); flush(); f:Hide()
 enter(); assert(f:IsShown() and f.__w==410 and f.specDropdown.__text:find("Balance")); for v=1,pick(f.dropdown,0) do pick(f.dropdown,v) end
-pick(f.specDropdown,3); assert(f.dropdown:IsShown())
+pick(f.specDropdown,2); assert(f.dropdown:IsShown())

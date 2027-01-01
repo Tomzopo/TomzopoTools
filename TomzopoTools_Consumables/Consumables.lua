@@ -22,6 +22,9 @@ function ns.InitDB()
   if TomzopoToolsConsumablesDB.compactConsumes == nil then TomzopoToolsConsumablesDB.compactConsumes = true end
   TomzopoToolsConsumablesCharDB = TomzopoToolsConsumablesCharDB or {}
   TomzopoToolsConsumablesCharDB.list = TomzopoToolsConsumablesCharDB.list or {}
+  -- what was saved for specs that are part of another now
+  ns.MoveSpecs()
+  for _, saved in ipairs({ TomzopoToolsConsumablesCharDB.list, TomzopoToolsConsumablesDB.picks or {}, TomzopoToolsConsumablesCharDB.wants or {} }) do core.MoveSpecKeys(saved) end
 end
 
 function ns.ItemText(id) return core.ItemName(id, ns.Consumables[id][1]) end

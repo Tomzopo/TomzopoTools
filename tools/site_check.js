@@ -91,6 +91,17 @@ const mage = Lists.blank("MAGE", "Fire", "Mage"), picks = Lists.share({ ...mage,
 assert.equal(Lists.readAll(Lists.share(list, "gear") + "+" + picks).length, 1);
 assert.equal(Lists.readAll(Lists.share(war, "gear") + "+" + picks).length, 2);
 
+// shared when cat and bear were specs of their own
+for (const was of ["Feral Cat", "Feral Bear"]) {
+  const old = Lists.blank("DRUID", was, "Old " + was);
+  Lists.equip(old, 1, find("DRUID", 1));
+  old.picks.flask = [{ id: Lists.options("DRUID", was, "flask")[0] }];
+  const back = Lists.readAll(Lists.share(old, "both"));
+  assert.deepEqual(back.map(l => [l.spec, l.name]), [["Feral", "Old " + was]]);
+  assert.deepEqual([back[0].items, back[0].picks], [old.items, old.picks]);
+  made.push(Lists.share(back[0], "gear"));
+}
+
 // what isn't a list
 const good = made[0];
 for (const bad of ["", "hello", good.slice(0, -12), good.replace("TZT1", "TZT2"), good.replace("DRUID", "constructor"), good + "+junk", good + "+" + made[2]]) {

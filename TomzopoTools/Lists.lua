@@ -291,6 +291,32 @@ function ns.NewBook(db, forget)
     end
   end
 
+  ---- specs that are part of another now
+  -- Their lists go after the ones it has, and under its sections where they have the same name. The ids stay, and so what's saved by them. Two
+  -- favourites can't both stay: the first is kept.
+  function book.MoveSpecs()
+    local saved = db()
+    local function All(name) return saved[name] or {} end
+    ns.EachOldSpec(function(old, new, class, specName)
+      local lists, headings = All("lists")[old], All("headings")[old]
+      if lists and not headings then headings = { DEFAULT } end
+      if not headings then return end
+      if not All("lists")[new] and not All("headings")[new] then
+        saved.headings = All("headings")
+        saved.headings[new] = headings
+      else
+        for _, name in ipairs(headings) do book.AddHeading(class, specName, name) end
+      end
+      for _, list in ipairs(lists or {}) do
+        saved.lists[new] = saved.lists[new] or {}
+        if not list.of then list.name = FreeName(class, specName, list.name, list) end
+        table.insert(saved.lists[new], list)
+      end
+      All("lists")[old], All("headings")[old] = nil, nil
+    end)
+    ns.MoveSpecKeys(saved.favourites)
+  end
+
   ---- hiding the provided lists
   -- Settings of the module's own, in its saved data: in one place, "Browser" or "Dropdown", or both with the one over them.
   function book.HidesRecommended(where) return db().hideRecommended or db()["hideRecommended" .. where] end
@@ -409,11 +435,10 @@ function ns.UnpackList(format, text)
   if not body or sum ~= Checksum(body) then return nil, "Part of the list is missing or changed. Copy all of it and try again." end
   local class, specName, name, rest = body:match("^%u+%d+!(%u+)!([^!]+)!([^!]+)!(.*)$")
   specName = specName and ns.Decode(specName)
-  local spec
-  for _, s in ipairs(class and ns.Classes[class] or {}) do if s.name == specName then spec = s end end
+  local spec = specName and ns.SpecNamed(class, specName)
   if not spec then return nil, "That list is for a spec this version of Tomzopo Tools doesn't have." end
 
-  local read = { class = class, spec = specName, name = ns.CleanName(ns.Decode(name)) or "Imported list" }
+  local read = { class = class, spec = spec.name, name = ns.CleanName(ns.Decode(name)) or "Imported list" }
   read.icon = ns.ReadID(rest:match("^i:(%d+)") or rest:match("!i:(%d+)"))
   local tags = rest:match("^t:(%u+)") or rest:match("!t:(%u+)") or ""
   for _, tag in ipairs(ns.TAGS) do

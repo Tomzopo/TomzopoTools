@@ -74,7 +74,8 @@ var Lists = (function () {
     });
   }
 
-  const spec = (cls, name) => (DATA.classes[cls] || []).find(s => s.name === name);
+  // By its name, or one it had when it was several specs: cat and bear are both Feral now.
+  const spec = (cls, name) => (DATA.classes[cls] || []).find(s => s.name === name || (s.was || []).includes(name));
 
   ///////////////////////////////////////////////////////////////// making lists
   const blank = (cls, specName, name) => ({ cls, spec: specName, name, tags: "", items: {}, enchant: {}, suffix: {}, situational: {}, alts: {}, presets: [], picks: {} });
@@ -258,7 +259,7 @@ var Lists = (function () {
     if (!whole || whole[2] !== checksum(whole[1])) throw new Error("Part of the list is missing or changed. Copy all of it and try again.");
     const [, cls, specName, name, ...parts] = whole[1].split("!");
     if (!Object.hasOwn(DATA.classes, cls || "") || !spec(cls, decode(specName || ""))) throw new Error("That list is for a spec this page doesn't have.");
-    const gear = found[1] === "TZT", list = blank(cls, decode(specName), cleanName(decode(name || "")) || "Imported list");
+    const gear = found[1] === "TZT", list = blank(cls, spec(cls, decode(specName)).name, cleanName(decode(name || "")) || "Imported list");
     let of = false, link = null;
     for (const part of parts) {
       if (/^i:\d{1,9}$/.test(part) && !list.icon) list.icon = +part.slice(2);

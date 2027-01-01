@@ -72,18 +72,18 @@ for c,list in pairs(ns.Classes) do pickClass(c)
           assert(#p==2 and p[1][1]()); p[2][2](); assert(p[2][1]() and curList()==k); n=n+1; p[1][2](); assert(p[1][1]()) end end end end)
     assert(seen==#sp.versions) end
   assert(#ownSpecs()==#list) end
-assert(specs==28,"specs "..specs)
+assert(specs==27,"specs "..specs)
 -- list dropdown: an icon each, and the raid icon only for lists with raid gear (or blank ones)
 local function icon(i) local hit; radios(f.lists,function(_,_,_,name) i=i-1; if i==0 then hit=name:match("|T([^:]+)") end end); return hit end
 pickClass("HUNTER"); assert(icon(listAt("Tier 1")):find("Magtheridon") and icon(listAt("Pre-Raid")):find("Drakkisath"))
 pickClass("PALADIN"); pickSpec(2); assert(icon(listAt("Tier 1")):find("Magtheridon") and icon(listAt("Pre-Raid")):find("Drakkisath")); pickSpec(3); assert(icon(listAt("Tier 1")):find("Magtheridon")); for _,v in ipairs(ns.Classes.PALADIN[3].versions) do assert(#v.sets==2 and (v.name=="Made up" or v.sets[1].presets[1].name=="Realistic" and not v.sets[1].situational),"Realistic is a preset of Tier 1, with its items in the alternatives") end; pickSpec(1); assert(icon(1):find("Magtheridon"),"blank BiS list")
-pickClass("DRUID"); pickSpec(3); assert(numLists()==1 and icon(1):find("Drakkisath")); do local l=ns.Classes.DRUID[3].versions[1].sets[1]; local was=l.name; l.name="BiS"; assert(icon(1):find("Drakkisath"),"a BiS list without raid gear"); l.name=was end
+pickClass("DRUID"); pickSpec(2); assert(numLists()==2 and curList()==2 and icon(2):find("Drakkisath")); do local l=ns.Classes.DRUID[2].versions[1].sets[1]; local was=l.name; l.name="BiS"; assert(icon(curList()):find("Drakkisath"),"a BiS list without raid gear"); l.name=was end
 -- BiS and PreBiS are shown as Tier 1 and Pre-Raid, while the data and saved choices keep the old names
 local function shown(i) local hit; radios(f.lists,function(_,_,_,name) i=i-1; if i==0 then hit=name:match("|t (.+)$") end end); return hit end
 pickClass("HUNTER"); assert(shown(1)=="Tier 1" and shown(numLists())=="Pre-Raid")
-pickClass("DRUID"); pickSpec(3); assert(shown(1)=="Default")
+pickClass("DRUID"); pickSpec(2); assert(shown(1)=="Tier 1" and shown(2)=="Pre-Raid" and words(f.lists.__text)=="Pre-Raid")
 -- WowSims took a version away: a character last on it gets the first one
-do local sel=TomzopoToolsCharDB.last; f:Hide(); TomzopoToolsCharDB.last={class="DRUID",spec="Feral Cat",version="Hybrid"}; TomzopoTools_Toggle(); assert(f.specDropdown.__text:find("Feral Cat") and curList()); f:Hide(); TomzopoToolsCharDB.last=sel; TomzopoTools_Toggle() end
+do local sel=TomzopoToolsCharDB.last; f:Hide(); TomzopoToolsCharDB.last={class="DRUID",spec="Feral",version="Gone"}; TomzopoTools_Toggle(); assert(f.specDropdown.__text:find("Feral") and core.selected.version.name=="Bear" and curList()); f:Hide(); TomzopoToolsCharDB.last=sel; TomzopoTools_Toggle() end
 for _,specs in pairs(ns.Classes) do for _,s in ipairs(specs) do for _,v in ipairs(s.versions) do for _,l in ipairs(v.sets) do assert(not ns.ListName(l):find("BiS"),l.name) end end end end
 -- the chosen list carries over when switching class
 pickClass("ROGUE"); pickList(listAt("Pre-Raid")); pickClass("MAGE"); assert(curList()==listAt("Pre-Raid"))
@@ -110,7 +110,7 @@ do local function from(id) return (select(3,ns.ItemText(id))) end
  a,b=sides(function() assert(row.source.__text=="PvP reward",row.source.__text); return row.entry.id end); assert(a==HELM and b==ALLY and was~=HELM); TomzopoToolsGearDB.custom,TomzopoToolsGearDB.added,TomzopoToolsGearDB.bis,TomzopoToolsGearDB.situational,TomzopoToolsGearDB.owned={},{},{},{},{}; ns.Refresh(); assert(sl(1).entry.id==was)
  for id,c in pairs(con.Consumables) do if c.alliance then a,b=sides(function() return con.ItemSource(id) end); assert(a==c[2] and b==c.alliance and a~=b); break end end end
 -- Tier 0.5: the boss that drops the dungeon set's piece, and the quest that takes it
-do pickClass("DRUID"); pickSpec(3); local function row(slot) for _,r in ipairs(f.rows.rows) do if r:IsShown() and r.entry and r.entry.slot==slot then return r end end end
+do pickClass("DRUID"); pickSpec(2); local function row(slot) for _,r in ipairs(f.rows.rows) do if r:IsShown() and r.entry and r.entry.slot==slot then return r end end end
  local head,wrist=row(1),row(9); assert(head.entry.id==226801 and head.source.__text=="Tier 0.5: Darkmaster Gandling" and head.sourceIcon.__tex:find("Shoulder_30"),head.source.__text); assert(wrist.source.__text=="Tier 0.5: Scholomance trash +1",wrist.source.__text)
  setOption("compactGear",false); assert(row(1).place.__text=="Quest: Saving the Best for Last"); local docked=core.Docked; core.Docked=function() return true end
  ns.Refresh(); assert(row(1).source.__text=="Quest: Saving the Best for Last; Wildheart Cowl from Darkmaster Gandling, Scholomance",row(1).source.__text)
@@ -502,7 +502,7 @@ pickClass("ROGUE"); pickSpec(3); for i=1,2 do pickList(i); local h=sl(1); local 
 pickClass("MAGE"); assert(credit():find("WowSims"))
 -- with one version the dropdown is grey, and has its name
 pickClass("HUNTER"); pickSpec(1); assert(f.headerEnd==f.preset and f.dropdown.__en==false)
-pickClass("DRUID"); pickSpec(2); assert(f.dropdown.__en==false and words(f.dropdown.__text)=="Cat"); pickClass("MAGE")
+pickClass("WARLOCK"); pickSpec(1); assert(f.dropdown.__en==false and words(f.dropdown.__text)=="Wrack"); pickClass("MAGE")
 local uw,ret=madeUp("PALADIN",3),ns.Classes.PALADIN[3]; assert(ret.name=="Retribution")
 versions(function(name,isSel,pick) if name=="Holy Shock" then pick() end end); assert(credit():find("WowSims") and not f.tier:IsShown(),"tier dropdown on a list without one")
 -- the tier dropdown swaps the list in place, stays on across lists, and saves its own changes
@@ -519,7 +519,7 @@ pickClass("MAGE"); assert(curList()==listAt("Pre-Raid") and not f.tier:IsShown()
 madeUp("PALADIN",3); assert(curList()==listAt("Pre-Raid") and f.tier:IsShown() and f.tier.__text=="Tier set" and sl(5).entry.id==uw[2].tier.items[5])
 tier(false); assert(TomzopoToolsGearCharDB.tier==nil and sl(5).entry.id==uw[2].items[5])
 -- blank healer list: drop an item in, wrong slot refused, clear again
-pickClass("DRUID"); pickSpec(4)
+pickClass("DRUID"); pickSpec(3)
 assert(f.progress.text.__text:find("Blank"))
 local head for _,x in ipairs(frames) do if x.empty and x.entry and x.entry.slot==1 then head=x end end
 cursor=777; head.__s.OnReceiveDrag(head); assert(f.progress.text.__text=="0 / 1 collected",f.progress.text.__text); assert(head.entry.id==777,"a blank list's pick isn't its BiS")
@@ -558,7 +558,7 @@ sheet(true); tab.__up(tab,"LeftButton",true); if not f:IsShown() then tab.__up(t
 assert(f:IsShown() and f.__w==410 and f.__h==464 and f.__pt[4]==44 and tab.__checked==true and f.dropdown:IsShown())
 assert(f.specDropdown:IsShown() and specMenu()[1].pick and not f.specDropdown.__text:find(core.ClassName(core.selected.class),1,true) and not f.lists:IsShown() and not f.preset:IsShown())
 assert(TomzopoToolsCharDB.sheet.class=="DRUID" and TomzopoToolsCharDB.last.class=="MAGE","sheet must use own class")
-pickSpec(2); local n2=0; versions(function(name,isSel,pick) n2=n2+1; pick(); assert(isSel()) end); assert(n2==2)
+pickSpec(2); local n2=0; versions(function(name,isSel,pick) n2=n2+1; pick(); assert(isSel()) end); assert(n2==4)
 f.viewButton.__s.OnClick(); assert(f.list:IsShown() and not f.left:IsShown() and f.edges:IsShown() and not f.edges.divider:IsShown()); 
 do local r=f.rows.rows[1]; assert(not r.columns and not r.sourceIcon:IsShown() and not r.place:IsShown() and not (r.enchant:IsShown() and r.enchant.effect:IsShown()) and r.textEnd==(r.entry.enchant and 68 or 38),"columns on the sheet")
  -- there the name comes first: the source goes without room for it, and a name too long is cut
@@ -678,27 +678,21 @@ local function specWith(...) local points={...}
     GetGroupCurrencyInfo=function(c,ids) assert(#ids==3); return {{traitNodeGroupID=10,currencyInfos={{spent=points[2]}}},{traitNodeGroupID=20,currencyInfos={{spent=points[3]}}},{traitNodeGroupID=30,currencyInfos={{spent=points[1]}}}} end}
   return core.PlayerSpec().sim end
 pickClass("MAGE"); local place=TomzopoToolsCharDB.sheet
-TomzopoToolsCharDB.feral=nil; TomzopoToolsCharDB.sheet={class="DRUID",spec="Feral Bear"}; assert(specWith(40,5,0)=="druid/balance" and specWith(0,40,5)=="druid/feralbear" and specWith(1,2,40)=="druid/restoration")
+TomzopoToolsCharDB.sheet={class="DRUID",spec="Feral"}; assert(specWith(40,5,0)=="druid/balance" and specWith(0,40,5)=="druid/feralbear" and specWith(1,2,40)=="druid/restoration")
 assert(specWith(0,0,0)=="druid/feralbear" and specWith(20,20,0)=="druid/feralbear","no clear spec: the last one looked at")
-TomzopoToolsCharDB.sheet={class="DRUID",spec="Restoration"}; assert(specWith(0,40,5)=="druid/feralcat")
+TomzopoToolsCharDB.sheet={class="DRUID",spec="Restoration"}; assert(specWith(0,40,5)=="druid/feralbear")
 TomzopoToolsCharDB.sheet=nil; assert(specWith(0,0,0)=="druid/balance")
--- cat or bear is by Primal Bite, whatever was last looked at, once there are points enough to have it
-do local function feral(points,ranks,spell) specWith(0,points,5); local T=C_Traits; T.GetTreeNodes=function(t) assert(t==70); return {1,2,3} end; T.GetNodeInfo=function(c,id) assert(c==7); if id==1 then return end; return {entryIDs={id*10},ranksPurchased=id==3 and ranks or 1} end
-  T.GetEntryInfo=function(_,e) return {definitionID=e*10} end; T.GetDefinitionInfo=function(d) return {spellID=d==300 and (spell or 407995) or 1} end; return core.PlayerSpec().name end
- TomzopoToolsCharDB.feral="Feral Cat"; assert(feral(46,1)=="Feral Bear" and feral(46,0)=="Feral Cat" and feral(20,0)=="Feral Cat")
- TomzopoToolsCharDB.feral="Feral Bear"; assert(feral(46,0)=="Feral Cat" and feral(20,0)=="Feral Bear","a bear that's levelling"); assert(feral(46,0,2)=="Feral Bear","the talent isn't there")
- feral(46,1); C_Traits.GetNodeInfo=function() error("not loaded") end; assert(core.PlayerSpec().name=="Feral Bear"); TomzopoToolsCharDB.feral=nil end
 for c,n in pairs({WARRIOR="warrior/protection",PRIEST="priest/dps",PALADIN="paladin/retribution",SHAMAN="shaman/restoration"}) do local was=UnitClass; UnitClass=function() return c,c end; assert(specWith(1,2,40)==n,c); UnitClass=was end
 -- the window and the sheet start on that spec each time they open, and keep its version
 do f:Hide(); CharacterFrame.__shown=false
   local function enter(login,reload) for _,x in ipairs(frames) do if x.__ev and x.__ev.PLAYER_ENTERING_WORLD and x~=ev then x.__s.OnEvent(x,"PLAYER_ENTERING_WORLD",login,reload) end end; flush(); f:Hide() end
   local function open() TomzopoTools_Toggle(); local l=TomzopoToolsCharDB.last; f:Hide(); return l.class.."/"..l.spec.."/"..l.version end
-  specWith(0,40,5); TomzopoToolsCharDB.feral="Feral Bear"; TomzopoToolsCharDB.last={class="MAGE",spec="Fire",version="Standard"}
-  enter(false,true); assert(open()=="DRUID/Feral Bear/Bear",open())
-  TomzopoTools_Toggle(); versions(function(n,_,pick) if n=="Hybrid" then pick() end end); f:Hide(); assert(open()=="DRUID/Feral Bear/Hybrid","version forgotten")
-  TomzopoTools_Toggle(); pickClass("MAGE"); f:Hide(); assert(open():find("^DRUID/Feral Bear"),"still on another class")
+  specWith(0,40,5); TomzopoToolsCharDB.last={class="MAGE",spec="Fire",version="Standard"}
+  enter(false,true); assert(open()=="DRUID/Feral/Bear",open())
+  TomzopoTools_Toggle(); versions(function(n,_,pick) if n=="Hybrid" then pick() end end); f:Hide(); assert(open()=="DRUID/Feral/Hybrid","version forgotten")
+  TomzopoTools_Toggle(); pickClass("MAGE"); f:Hide(); assert(open():find("^DRUID/Feral"),"still on another class")
   TomzopoToolsCharDB.sheet={class="DRUID",spec="Balance",version="Standard"}; enter(true,false); sheet(true); if not f:IsShown() then tab.__up(tab,"LeftButton",true) end
-  assert(f.__w==410 and TomzopoToolsCharDB.sheet.spec=="Feral Bear",TomzopoToolsCharDB.sheet.spec); sheet(false); TomzopoToolsCharDB.sheet=nil; TomzopoTools_Toggle(); pickClass("DRUID"); pickSpec(1) end
+  assert(f.__w==410 and TomzopoToolsCharDB.sheet.spec=="Feral",TomzopoToolsCharDB.sheet.spec); sheet(false); TomzopoToolsCharDB.sheet=nil; TomzopoTools_Toggle(); pickClass("DRUID"); pickSpec(1) end
 C_Traits.GetConfigInfo=function() error("not loaded") end; assert(core.PlayerSpec().sim=="druid/balance","talents not loaded")
 C_ClassTalents,C_Traits=nil,nil; TomzopoToolsCharDB.sheet=place; pickClass("DRUID"); pickSpec(1)
 for c,list in pairs(ns.Classes) do for i,sp in ipairs(list) do for _,v in ipairs(sp.versions) do for _,base in ipairs(v.sets) do for _,s in ipairs({base,base.tier}) do
