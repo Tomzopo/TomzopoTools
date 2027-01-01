@@ -50,12 +50,12 @@ for _,on in ipairs({false,true}) do mini:SetChecked(on); mini.__s.OnClick(mini);
 local function press(i) popup=nil; local b=adv.resets[i]; b.__s.OnClick(b); assert(popup and popupTitle:find("reload"),"didn't ask") end
 local function accept() local was=reloads; StaticPopupDialogs.TOMZOPOTOOLS_DEV.OnAccept(nil,popup); assert(reloads==was+1) end
 local gear,char,cons,mine=TomzopoToolsGearDB,TomzopoToolsGearCharDB,TomzopoToolsConsumablesDB,TomzopoToolsCharDB
-gear.custom={k={[1]=5}}; char.manual={[5]=true}; char.tier=true; cons.picks={k={food=7}}; TomzopoToolsDB.minimapAngle=12; TomzopoToolsDB.devReopen=true
-local function whole() return gear.custom.k[1]==5 and char.manual[5] and char.tier and cons.picks.k.food==7 and TomzopoToolsDB.minimapAngle==12 end
+gear.custom={k={[1]=5}}; char.seen={[5]=true}; char.tier=true; cons.picks={k={food=7}}; TomzopoToolsDB.minimapAngle=12; TomzopoToolsDB.devReopen=true
+local function whole() return gear.custom.k[1]==5 and char.seen[5] and char.tier and cons.picks.k.food==7 and TomzopoToolsDB.minimapAngle==12 end
 adv:Update(); assert(adv.undo.__en==false); press(1); assert(whole() and mine.devBackup==nil,"reset without asking")
 local function undo() adv:Update(); assert(adv.undo.__en); press(4); accept(); assert(whole() and mine.devBackup==nil and TomzopoToolsDB.devReopen) end
-accept(); assert(gear.custom.k[1]==5 and char.manual[5] and cons.picks.k.food==7 and char.tier==nil and TomzopoToolsDB.minimapAngle==nil and mine.last==nil and TomzopoToolsDB.devReopen); undo()
-press(2); accept(); assert(gear.custom==nil and cons.picks==nil and char.manual[5] and char.tier and TomzopoToolsDB.minimapAngle==12); undo()
+accept(); assert(gear.custom.k[1]==5 and char.seen[5] and cons.picks.k.food==7 and char.tier==nil and TomzopoToolsDB.minimapAngle==nil and mine.last==nil and TomzopoToolsDB.devReopen); undo()
+press(2); accept(); assert(gear.custom==nil and cons.picks==nil and char.seen[5] and char.tier and TomzopoToolsDB.minimapAngle==12); undo()
 press(3); accept(); assert(next(gear)==nil and next(char)==nil and next(cons)==nil and TomzopoToolsDB.minimap==nil and TomzopoToolsDB.devReopen)
 -- a module that's turned off keeps its part of the backup
 TomzopoToolsGearDB=nil; press(4); accept(); assert(mine.devBackup.TomzopoToolsGearDB.custom.k[1]==5 and cons.picks.k.food==7); TomzopoToolsGearDB=gear; undo()
