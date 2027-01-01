@@ -678,30 +678,29 @@ function ns.HeadingArt(texture)
   if ns.HasAtlas("UI-Character-Info-Title") then texture:SetAtlas("UI-Character-Info-Title") else texture:SetColorTexture(0.45, 0.3, 0.1, 0.4) end
 end
 
--- A button like New Set in the sheet's equipment manager: a green plus and green text.
+-- A button that adds something: a green plus and green text, as on New Set in the sheet's equipment manager, in the box of the rows.
 -- button:Setup(text, tooltip, onClick) says what it adds; without onClick it's greyed out.
-function ns.AddButton(parent)
+-- small: for a band, with everything in it smaller.
+function ns.AddButton(parent, small)
   local b = CreateFrame("Button", nil, parent)
-  b:SetSize(200, 32)
+  b:SetSize(small and 112 or 200, small and 22 or 32)
   b:SetMotionScriptsWhileDisabled(true) -- for the tooltip
   b.art = b:CreateTexture(nil, "BACKGROUND")
   b.art:SetAllPoints()
   local function Draw(state)
-    if not b.onClick then state = "disabled" end
-    if ns.HasAtlas("common-button-tertiary-" .. state) then
-      b.art:SetAtlas("common-button-tertiary-" .. state)
-      if b.art.SetTextureSliceMargins then b.art:SetTextureSliceMargins(12, 12, 12, 12) end -- so wide ones aren't stretched
-    else b.art:SetColorTexture(1, 1, 1, state == "hover" and 0.15 or 0.08) end
+    b.art:SetAlpha(state == "pressed" and 0.6 or 1)
+    ListButtonArt(b.art, state == "hover" and b.onClick and "-hover" or "")
   end
   local plus = b:CreateTexture(nil, "ARTWORK")
-  plus:SetPoint("LEFT", 13, 0)
+  plus:SetPoint("LEFT", small and 10 or 13, 0)
   if ns.HasAtlas("UI-Character-Info-Icon-Add") then plus:SetAtlas("UI-Character-Info-Icon-Add", true)
   else
     plus:SetTexture("Interface\\PaperDollInfoFrame\\Character-Plus")
     plus:SetSize(16, 16)
   end
+  if small then plus:SetSize(13, 13) end
   b.text = b:CreateFontString(nil, "OVERLAY", ns.Font("GameFontGreen"))
-  b.text:SetPoint("LEFT", 35, 0)
+  b.text:SetPoint("LEFT", small and 28 or 35, 0)
   function b:Setup(text, tooltip, onClick)
     self.label, self.tooltip, self.onClick = text, tooltip, onClick
     self.text:SetText(text)

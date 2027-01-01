@@ -26,7 +26,11 @@ f.editButton.__s.OnClick(f.editButton); assert(not f.flyout.editing and dialog.w
 assert(f.flyout.editing and f.lists.__text:find("Raid") and first()==278457); cursor=902; f.rows.rows[1].__s.OnReceiveDrag(f.rows.rows[1]); assert(first()==902)
 lists()["Tier 1"](); assert(not f.flyout.editing and first()==278457,"the copy's change got into the provided list"); lists()["Raid"](); assert(first()==902 and not f.flyout.editing)
 -- the browser: open, with every list in its place
-lists()["Browse lists..."](); local b=TomzopoToolsListsFrame; assert(b:IsShown() and b.spec.__text:find("^Balance") and b.attach.__text=="Attach" and b.__pt[1]=="CENTER","it should start popped out")
+lists()["Browse lists..."](); local b=TomzopoToolsListsFrame; assert(b:IsShown() and b.spec.__text:find("Balance "..core.ClassName("DRUID"),1,true) and b.attach.__text=="Attach" and b.__pt[1]=="CENTER","it should start popped out")
+-- the button by the settings icon closes and opens it, and its class and spec are the main window's
+f.browse.__s.OnClick(f.browse); assert(not b:IsShown()); f.browse.__s.OnClick(f.browse); assert(b:IsShown())
+do local m=specMenu(b.spec); assert(#m==9); for _,c in ipairs(m) do if c.name:lower():find("classicon_mage") then c[2].pick(); assert(c.isSel() and c[2].isSel()) end end
+ assert(core.selected.class=="MAGE" and b.spec.__text:find("Fire "..core.ClassName("MAGE"),1,true) and f.specDropdown.__text==b.spec.__text); core.Select("DRUID","Balance"); lists()["Raid"](); assert(b.spec.__text:find("Balance",1,true)) end
 local function rows() local t={}; for _,r in ipairs(b.rows.rows) do if r:IsShown() then t[#t+1]=r.list and (r.selected and "*" or "")..r.name.__text or "= "..r.title.__text end end; return table.concat(t,",") end
 local function is(want) assert(rows()==want,rows().." instead of "..want) end
 local function row(name) for _,r in ipairs(b.rows.rows) do if r:IsShown() and (r.list and r.name.__text==name or r.heading==name) then return r end end; error("no row "..name) end
@@ -85,7 +89,7 @@ rename("Raid","BiS"); assert(first()==902 and f.lists.__text:find("|t BiS$"),f.l
 -- sharing has the changes, and importing opens it; beside that, a broken one only says so
 options("BiS"); menu.Share(); assert(dialog.which=="TOMZOPOTOOLS_LINK"); local text=dialog.data; assert(text:find("1:902:",1,true))
 b.import.__s.OnClick(b.import); accept(text); assert(row("BiS 2").selected and first()==902); b.import.__s.OnClick(b.import); said={}; accept("nonsense"); assert(#said==1 and said[1]:find("isn't a list"))
-b.import.__s.OnClick(b.import); accept((ns.ExportList("MAGE","Fire",{name="Burn",items={[1]=5}}))); assert(b.spec.__text:find("^Fire") and row("Burn").selected and char.list.last:find("^#")); assert(rows():find("^= My Lists,%*Burn,"))
+b.import.__s.OnClick(b.import); accept((ns.ExportList("MAGE","Fire",{name="Burn",items={[1]=5}}))); assert(b.spec.__text:find("Fire "..core.ClassName("MAGE"),1,true) and row("Burn").selected and char.list.last:find("^#")); assert(rows():find("^= My Lists,%*Burn,"))
 core.Select("DRUID","Balance"); assert(rows():find("BiS 2") and not rows():find("Burn"))
 -- a copy of a copy, and deleting the open one goes back to the first list and takes its changes along
 row("BiS").__s.OnClick(row("BiS"),"LeftButton"); options("BiS"); menu.Duplicate(); assert(dialog.editBox.t=="BiS copy"); accept(); assert(first()==902 and row("BiS copy").selected and ns.MyLists("DRUID","Balance")[5].heading=="PvP")

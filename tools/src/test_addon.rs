@@ -9,7 +9,7 @@ use std::{
 };
 
 pub const CORE: &str = "TomzopoTools";
-const GEAR: &str = "TomzopoTools_Gear";
+pub const GEAR: &str = "TomzopoTools_Gear";
 const CONS: &str = "TomzopoTools_Consumables";
 /// The core, then its modules. Each is an addon to the game.
 pub const ALL: [&str; 3] = [CORE, GEAR, CONS];
