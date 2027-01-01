@@ -24,40 +24,54 @@ local STYLES = {
 local function Marks() return STYLES[TomzopoToolsGearDB.tooltipMarks] end
 
 ---------------------------------------------------------------- lists
--- A tracked list: what's drawn for it, and its place among the others. The spec's icon, unless the
--- player gave the list one, since ns.ListIcon's is the same for every spec.
-local function Tracked(key, class, spec, set, name, ...)
-  local icon = set.icon or "Interface\\Icons\\" .. core.Named(core.Classes[class], spec.name).icon
+-- A tracked list: what's drawn for it, and its place among the others: its spec's, and its section's, list's and build's there.
+-- The icons are the class's, the spec's and the list's. A build without one of its own has its list's.
+local function Icon(icon) return "|T" .. icon .. ":18:18:0:0:64:64:5:59:5:59|t " end
+local function Tracked(key, class, spec, set, name, specPlace, section, place, build)
+  local icons = Icon("Interface\\Icons\\ClassIcon_" .. class) .. Icon("Interface\\Icons\\" .. core.Named(core.Classes[class], spec.name).icon)
+    .. Icon(ns.ListIcon(set.icon and set or ns.MainList(class, spec.name, set)))
   local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
   local own = class == core.PlayerClass()
-  local who = own and spec.name or spec.name .. " " .. core.ClassName(class) -- the class only if it isn't the character's
+  local who = spec.name .. " " .. core.ClassName(class)
   return {
     key = key, set = set,
-    label = "|T" .. icon .. ":18:18:0:0:64:64:5:59:5:59|t " .. (color and color:WrapTextInColorCode(name) or name) .. "  |cffc0c0c0" .. who .. "|r",
-    order = ("%d %s %02d %02d %03d %s"):format(own and 0 or 1, class, ...),
+    label = icons .. (color and color:WrapTextInColorCode(name) or name) .. "  |cffc0c0c0" .. who .. "|r",
+    order = ("%d %s %02d %04d %04d %04d %s"):format(own and 0 or 1, class, specPlace, section, place, build, key),
   }
 end
 
--- The list saved under a key, or nil if there's no such list any more. The only place here that knows where lists are kept.
+-- The list saved under a key, or nil if there's no such list any more. The only place here that knows where lists are kept. Their places are
+-- the list browser's: the player's own by section, list and build, then the recommended ones by list and version.
 local function ListByKey(key)
   local class = key:match("^(%u+)/")
   for i, spec in ipairs(ns.Classes[class] or {}) do
+    local headings = ns.Headings(class, spec.name)
+    for h, heading in ipairs(headings) do
+      for j, main in ipairs(ns.ListsUnder(class, spec.name, heading)) do
+        local builds = ns.Builds(class, spec.name, main)
+        table.insert(builds, 1, main)
+        for k, set in ipairs(builds) do
+          if ns.SetKey(class, spec, nil, set) == key then return Tracked(key, class, spec, set, ns.FullName(class, spec.name, set), i, h, j, k) end
+        end
+      end
+    end
+    local places = {}
+    for place, one in ipairs(core.ProvidedLists({ Provided = ns.BaseLists }, spec)) do places[one.list.name] = place end
     for j, version in ipairs(spec.versions) do
-      for k, listed in ipairs(version.sets) do
+      for _, listed in ipairs(version.sets) do
         for _, set in ipairs({ listed, listed.tier }) do
           if ns.SetKey(class, spec, version, set) == key then
-            return Tracked(key, class, spec, set, (#spec.versions > 1 and version.name .. ": " or "") .. ns.ListName(set), i, j, k, set.name)
+            local base = listed.name:gsub(" %(.*$", "") -- a reputation's variant goes with its list
+            local name = (#spec.versions > 1 and version.name .. ": " or "") .. ns.ListName(set)
+            return Tracked(key, class, spec, set, name, i, #headings + 1, places[base] or 0, j)
           end
         end
       end
     end
-    for k, set in ipairs(ns.MyLists(class, spec.name)) do -- the player's own, after the provided ones
-      if ns.SetKey(class, spec, nil, set) == key then return Tracked(key, class, spec, set, ns.FullName(class, spec.name, set), i, 99, k, set.name) end
-    end
   end
 end
 
--- The tracked lists that exist, the player's own class first.
+-- The tracked lists that exist, the player's own class first, and each spec's in the list browser's order.
 local function TrackedLists()
   local lists = {}
   for key in pairs(TomzopoToolsGearCharDB.tooltipLists) do lists[#lists + 1] = ListByKey(key) end
@@ -73,7 +87,7 @@ local index
 function ns.ListsChanged() index = nil end
 -- The list editor sets the icon right after renaming, so that is covered too. ns has copies of the book's functions, and both are called.
 for _, name in ipairs({ "SetSlotItem", "MoveItem", "RemoveItem", "TakeOver" }) do hooksecurefunc(ns, name, ns.ListsChanged) end
-for _, name in ipairs({ "SaveList", "RenameList", "DeleteList", "PlaceBuild" }) do
+for _, name in ipairs({ "SaveList", "RenameList", "DeleteList", "PlaceBuild", "PlaceList", "PlaceHeading", "RenameHeading" }) do
   hooksecurefunc(ns, name, ns.ListsChanged)
   hooksecurefunc(ns.book, name, ns.ListsChanged)
 end
