@@ -1,8 +1,5 @@
 {
-  "added": {
-    "PALADIN/Retribution/Holy Shock/Tier 1 Realistic": "paladin/retribution/gear_sets/p1_realistic_holy_shock.gear.siml",
-    "PALADIN/Retribution/Unsealed Wrath/Tier 1 Realistic": "paladin/retribution/gear_sets/p1_realistic_unsealed_wrath.gear.siml"
-  },
+  "added": {},
   "names": {
     "druid/balance/defaults.siml": "Phase 1 BiS",
     "druid/balance/gear_sets/pre_raid.gear.siml": "Pre-Raid BiS",
