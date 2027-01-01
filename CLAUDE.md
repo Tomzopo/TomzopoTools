@@ -210,8 +210,8 @@ made-up lists. Leave that code in.
 - Tier or no tier is a second dropdown. A checkbox and a hand-drawn left/right toggle were tried
   and disliked; the toggle looked out of place, so use the game's own controls.
 - Reputation is a dropdown of its own too, not an entry among the lists.
-- The list browser is a window of its own, popped out by default, with a button to attach it to the main window's side
-  (`TomzopoToolsDB.browserAttached`). The small grey book left of the settings icon (`f.browse`) opens and closes it, and "Browse lists" at the end of the list dropdown opens it. Its class
+- The list browser is a window of its own that folds out of the main window's side by default, if there's room, with a button to pop it out or attach it
+  (`TomzopoToolsDB.browserAttached`, nil until the player picks). It used to start popped out. The Manage lists button at the header's top right (`f.browse`; just Lists on the sheet) opens and closes it, with a small arrow for the way it folds (`ns.DrawBrowseButton`). It's a red button like Edit: the square arrow that folds out the character sheet's right side, with words beside it, was tried and liked less. "Manage lists" at the end of the list dropdown opens it too. Its class
   and spec are the same dropdown as the main window's (`ns.CreateSpecDropdown`), and picking one there picks it in both. It's a child of the main window, so it closes with it.
   Attached, the tabs move to its outer edge (`core.SetSide`): with the tabs between the two it looked bad. It stays open from tab to tab, with the open one's lists.
   Every list is under a heading. "My Lists" is only the default one, which can be renamed or deleted too: a fixed section was disliked, and so were
@@ -242,7 +242,7 @@ made-up lists. Leave that code in.
 - Slot icons in the item list were tried and disliked; so was the enchant as text in
   a box of its own beside the row. Each row has its enchant's icon, ticked when the item has it, and in the full window a short text (`ShortEffect`). In the full window a row is one box with
   columns: item, source, enchant, arrow (`FillSource` in Gear's UI.lua). The source has an icon for its kind in place of "Vendor:" and such.
-- Settings is a small grey icon at the top right of the header. A gear in the title bar,
+- Settings is a small grey icon under the portrait, in the same place on every tab. At the top right, beside a small grey book for the lists, it took the room and the lists weren't obvious. A gear in the title bar,
   brown and then red like the close cross, was tried and disliked.
 - There's no export to WowSims: a module for it, TZT: Export, made links to the site, and was dropped since WowSimsExporter does it better.
 - The full window has no footer, and the window doesn't say where its lists are from: the list browser does, with each list's
@@ -271,8 +271,8 @@ made-up lists. Leave that code in.
   It counts again after each heading, divider or add button.
   An opened slot has its icon (the game's empty slot) and its name large on a dark band over the metal divider (`PageBand`), then two headings, Gear and Enchant. Gear has three
   sections: Equipped (`bis` in the code, and called BiS before presets), which is only ever the one item in use, then (`ns.SECTIONS`) Situational (best against some monsters or in some places) and
-  Alternatives (worth considering while gearing). Edit mode (`flyout.editing`) is a button in the header (`f.editButton`), for every slot's page: under the
-  settings icon in the full window, and beside it on the sheet. It says Edit with a pencil, or Done with a tick while editing, in the same style as Item list / Dressing room. It was a lock
+  Alternatives (worth considering while gearing). Edit mode (`flyout.editing`) is a button in the header (`f.editButton`), for every slot's page: under
+  Manage lists in the full window and as wide, and left of Lists on the sheet. It says Edit with a pencil, or Done with a tick while editing, in the same style as Item list / Dressing room. It was a lock
   icon before, grey or gold: that wasn't intuitive, and a word beside the icon looked out of place. While editing, a gold band, Edit Mode, across the
   top of the item list and of a slot's page, above its name (`flyout.head` moves down under it), says so, with a hint (`EditBar`: `f.editBar`, `flyout.editBar`). Its own Done button was dropped, as the header has one.
   The item list's has Add items instead, a small one of the add buttons (`AddButton`), for any slots and any number at once (`ns.ItemIDs`, `ns.AddAnywhere`).

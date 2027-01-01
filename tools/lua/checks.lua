@@ -6,11 +6,11 @@ login(); ev.__s.OnEvent(ev,"BAG_UPDATE_DELAYED"); flush()
 gear.CanChange=function() return true end -- these change the provided lists, which players can't; browser.lua checks that they can't
 TomzopoTools_Toggle()
 local f=TomzopoToolsFrame
-assert(f:IsShown() and f.specDropdown.__text:find("Balance "..core.ClassName("DRUID"),1,true) and f.specDropdown.__w==216 and f.progress.__pt[2]==450 and f.lists.__pt[2]==292 and f.lists.__pt[3]==-29 and f.lists.__w==144 and f.preset:IsShown() and f.preset.__text=="BiS" and f.preset.__w==144 and f.preset.__pt[2]==292 and f.preset.__pt[3]==-58 and f.progress.__pt[2]+f.progress.__w==900 and f.dropdown:IsShown() and f.dropdown.__en==false and f.dropdown.__text=="Standard", f.specDropdown.__text)
+assert(f:IsShown() and f.specDropdown.__text:find("Balance "..core.ClassName("DRUID"),1,true) and f.specDropdown.__w==216 and f.progress.__pt[2]==450 and f.lists.__pt[2]==292 and f.lists.__pt[3]==-29 and f.lists.__w==144 and f.preset:IsShown() and f.preset.__text=="BiS" and f.preset.__w==144 and f.preset.__pt[2]==292 and f.preset.__pt[3]==-58 and f.progress.__pt[2]+f.progress.__w==830 and f.dropdown:IsShown() and f.dropdown.__en==false and f.dropdown.__text=="Standard", f.specDropdown.__text)
 assert(f.progress.text.__text=="0 / 16 collected", f.progress.text.__text)
 -- the bar's colour goes by how much is there, and is green only when it's all of it
 do local seen={}; for i=0,16 do core.SetProgress(i,16,""); assert(f.progress.fill:IsShown()==(i>0) and f.progress.flare:IsShown()==(i>0 and i<16))
-    if i>0 then local fill=f.progress.fill; assert(math.abs(fill.__w-438*i/16)<0.01 and fill.__h==16 and 6+fill.__w<=f.progress.__w-6 and fill.__coords[2]==i/32 and f.progress.flare.__w<=fill.__w,"the fill doesn't fit the bar") end; seen[i]=f.progress.fill.__color end
+    if i>0 then local fill=f.progress.fill; assert(math.abs(fill.__w-368*i/16)<0.01 and fill.__h==16 and 6+fill.__w<=f.progress.__w-6 and fill.__coords[2]==i/32 and f.progress.flare.__w<=fill.__w,"the fill doesn't fit the bar") end; seen[i]=f.progress.fill.__color end
   local steps=1; for i=1,16 do if seen[i]~=seen[i-1] then steps=steps+1 end end; assert(steps==7 and seen[0]==seen[2] and seen[2]~=seen[3] and seen[14]==seen[15] and seen[15]~=seen[16],"seven colours, green only when complete")
   core.SetProgress(0,0,""); assert(not f.progress.fill:IsShown() and f.progress.fill.__color==seen[0]); ns.Refresh() end
 -- in the frame the fill and flare are masked to its rounded inside, as the game's own bar is; a strip has square ends
@@ -180,9 +180,9 @@ do local db=TomzopoToolsGearDB; assert(option("trackSituational") and option("tr
  for var,s in pairs(options) do if var~="registered" then assert(s.default==(s.key~="trackSituational" and s.key~="trackAlternatives"),"the game's Defaults button: "..s.key) end end
  local function nums() local a,b=f.progress.text.__text:match("^(%d+) / (%d+) collected"); return tonumber(a),tonumber(b) end
  local h0,t0=nums(); setOption("trackSituational",true); assert(f.partsShown==2 and f.parts[2]:IsShown() and select(2,nums())==t0 and f.parts[1].texts[1]=="BiS "..h0.." / "..t0 and f.parts[2].texts[1]=="Situational 0 / 0",f.parts[2].texts[1])
- local a,b=f.parts[1],f.parts[2]; assert(a.__pt[1]=="TOPLEFT" and a.__pt[2]>=450 and a.__pt[3]==-58 and b.__pt[2]==a.__pt[2]+a.__w+4 and b.__pt[2]+b.__w==900,"not under the progress, right of the dropdowns")
+ local a,b=f.parts[1],f.parts[2]; assert(a.__pt[1]=="TOPLEFT" and a.__pt[2]>=450 and a.__pt[3]==-58 and b.__pt[2]==a.__pt[2]+a.__w+4 and b.__pt[2]+b.__w==830,"not under the progress, right of the dropdowns")
  cursor=778; add("Add situational item").__s.OnReceiveDrag(add("Add situational item")); assert(h.entry.id==first and select(2,nums())==t0+1 and b.texts[1]=="Situational 0 / 1","adding a situational item changed the BiS")
- setOption("trackAlternatives",true); assert(f.partsShown==3 and f.parts[3].texts[1]:find("^Alternatives 0 / %d+$") and select(2,nums())>t0+1 and f.parts[3].__pt[2]+f.parts[3].__w==900)
+ setOption("trackAlternatives",true); assert(f.partsShown==3 and f.parts[3].texts[1]:find("^Alternatives 0 / %d+$") and select(2,nums())>t0+1 and f.parts[3].__pt[2]+f.parts[3].__w==830)
  setOption("trackSituational",false); assert(f.partsShown==2 and f.parts[2].texts[1]:find("^Alternatives") and not f.parts[3]:IsShown())
  setOption("trackAlternatives",false); assert(f.partsShown==0 and not f.parts[1]:IsShown() and select(2,nums())==t0)
  for _,n in ipairs({"custom","added","situational","owned"}) do db[n]={} end; ns.Refresh(); assert(h.entry.id==first) end
@@ -555,9 +555,10 @@ tab.__up(tab,"LeftButton",true); sheet(false); sheet(true); assert(not f:IsShown
 local druid=UnitClass; UnitClass=function() return "Hunter","HUNTER" end; local kept=TomzopoToolsCharDB.sheet; TomzopoToolsCharDB.sheet={class="HUNTER",spec="Survival",version="Made up"}; TomzopoToolsGearCharDB.list.sheet="PreBiS"
 tab.__up(tab,"LeftButton",true); tab.__up(tab,"LeftButton",true); assert(f:IsShown() and f.__w==410 and f.rep:IsShown())
 assert(68+f.specDropdown.__w<=410-10-104,"spec under the view button")
-assert(f.rep.__pt[2]==f.dropdown and 68+f.dropdown.__w+6+f.rep.__w<=410-10-22-2-22-4-f.editButton.__w,"reputation under the Edit button"); assert(980-10-f.editButton.__w>900,"the Edit button is over the smaller bars"); assert(f.rep.__text=="Alterac")
+assert(f.rep.__pt[2]==f.dropdown and 68+f.dropdown.__w+6+f.rep.__w<=410-10-f.browse.__w-4-f.editButton.__w,"reputation under the Edit button"); assert(f.rep.__text=="Alterac")
 UnitClass=druid; TomzopoToolsCharDB.sheet=kept; tab.__up(tab,"LeftButton",true); tab.__up(tab,"LeftButton",true)
 TomzopoTools_Toggle(); assert(f:IsShown() and f.__w==980 and f.list:IsShown() and f.left:IsShown() and #specMenu()==9 and f.specDropdown.__text:find(core.ClassName("MAGE"),1,true)); sheet(false); assert(f:IsShown(),"floating window closed with sheet")
+assert(f.browse.__text:find("Manage lists |T.-NextPage%-Up:16:16|t$") and f.browse.__w==f.editButton.__w and 450+f.progress.__w<980-10-f.browse.__w,"the progress is under the buttons")
 TomzopoTools_Toggle(); assert(not f:IsShown())
 assert(f.settings)
 ---- with the game's art, which the rest of these checks do without: the model's buttons, and the pieces of the panes
@@ -810,7 +811,7 @@ do local bar=f.progress; assert(bar.__w==398 and bar.__h==21,"not a strip on the
  for _,x in ipairs(f.parts) do assert(not x:IsShown()) end; ns.Refresh() end; assert(f.__w==410 and f.consumes:IsShown() and not f.viewButton:IsShown() and row("mh_imbue"))
 assert(f.consumeEdges.bottom:IsShown() and not f.consumeEdges.divider:IsShown() and not f.shopping:IsShown() and headed("Weapons")); do local r=row("flask"); assert(not r.columns and not r.effect:IsShown() and not r.under:IsShown() and not r.sourceIcon:IsShown() and r.source.__text==r.entry.label); setOption("compactConsumes",false); assert(r.source.__text:find(": ") and r.name.__w==0); setOption("compactConsumes",true) end; click(row("mh_imbue")); assert(paged() and f.consumes.page.back.title.__text=="Main hand stone or oil"); f.consumes.page.back.__s.OnClick(); assert(not paged() and row("flask"))
 gearTab.__up(gearTab,"LeftButton",true); assert(f.left:IsShown() and not f.consumes:IsShown() and f.viewButton:IsShown() and f.progress.text.__text:find("collected"))
-assert(f.editButton:IsShown() and f.editButton.__pt[2]==f.browse and f.browse.__pt[2]==f.settings and f.browse:IsShown() and f.editButton.__text:find("PublicNote.*Edit$"),"beside the sheet Edit is by the icons")
+assert(f.editButton:IsShown() and f.editButton.__pt[2]==f.browse and f.browse.__pt[1]=="TOPRIGHT" and f.browse.__text:find("^Lists |T.-NextPage") and f.browse:IsShown() and f.editButton.__text:find("PublicNote.*Edit$"),"beside the sheet Edit is by Lists")
 sheet(false); TomzopoTools_Toggle(); assert(f.left:IsShown() and f.list:IsShown() and credit():find("Some Guide"))
 -- our text is in the game's font objects, copied in ns.FONT
 local font=TomzopoToolsGameFontNormal; assert(font and font.__base=="GameFontNormal" and font.__font==TomzopoTools.FONT and TomzopoTools.FONT=="Fonts\\2002.TTF")

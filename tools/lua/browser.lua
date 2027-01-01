@@ -18,7 +18,7 @@ assert(#said==1 and said[1]:find("lists of your own") and next(db.custom)==nil a
 TomzopoTools_Toggle(); local f=TomzopoToolsFrame
 local function lists() return build(f.lists.__gen) end
 local function first() for _,r in ipairs(f.rows.rows) do if r.entry and r.entry.slot==1 then return r.entry.id end end end
-assert(table.concat(lists().order,",")=="= My Lists,My Tier 1,= Recommended,*Tier 1,Pre-Raid,Browse lists...",table.concat(lists().order,",")); assert(first()==278457)
+assert(table.concat(lists().order,",")=="= My Lists,My Tier 1,= Recommended,*Tier 1,Pre-Raid,Manage lists...",table.concat(lists().order,",")); assert(first()==278457)
 lists()["My Tier 1"](); assert(first()==901 and f.lists.__text:find("My Tier 1") and char.list.last=="#1" and lists().order[2]=="*My Tier 1")
 -- a provided list can't be changed, only copied: Edit offers that, and the copy opens in edit mode
 lists()["Tier 1"](); said={}; cursor=902; f.rows.rows[1].__s.OnReceiveDrag(f.rows.rows[1]); assert(cursor==902 and first()==278457 and said[1]:find("make your own copy")); cursor=nil
@@ -26,9 +26,9 @@ f.editButton.__s.OnClick(f.editButton); assert(not f.flyout.editing and dialog.w
 assert(f.flyout.editing and f.lists.__text:find("Raid") and first()==278457); cursor=902; f.rows.rows[1].__s.OnReceiveDrag(f.rows.rows[1]); assert(first()==902)
 lists()["Tier 1"](); assert(not f.flyout.editing and first()==278457,"the copy's change got into the provided list"); lists()["Raid"](); assert(first()==902 and not f.flyout.editing)
 -- the browser: open, with every list in its place
-lists()["Browse lists..."](); local b=TomzopoToolsListsFrame; assert(b:IsShown() and b.spec.__text:find("Balance "..core.ClassName("DRUID"),1,true) and b.attach.__text=="Attach" and b.__pt[1]=="CENTER","it should start popped out")
--- the button by the settings icon closes and opens it, and its class and spec are the main window's
-f.browse.__s.OnClick(f.browse); assert(not b:IsShown()); f.browse.__s.OnClick(f.browse); assert(b:IsShown())
+local wide=UIParent.__r; UIParent.__r=600; lists()["Manage lists..."](); local b=TomzopoToolsListsFrame; assert(b:IsShown() and b.spec.__text:find("Balance "..core.ClassName("DRUID"),1,true) and b.attach.__text=="Attach" and b.__pt[1]=="CENTER","without room it should start popped out"); assert(f.browse.__text:find("PrevPage"),"open, the arrow should point back")
+-- the Manage lists button closes and opens it, and its class and spec are the main window's
+f.browse.__s.OnEnter(f.browse); f.browse.__s.OnLeave(f.browse); f.browse.__s.OnClick(f.browse); assert(not b:IsShown() and f.browse.__text:find("NextPage")); f.browse.__s.OnClick(f.browse); assert(b:IsShown())
 do local m=specMenu(b.spec); assert(#m==9); for _,c in ipairs(m) do if c.name:lower():find("classicon_mage") then c[2].pick(); assert(c.isSel() and c[2].isSel()) end end
  assert(core.selected.class=="MAGE" and b.spec.__text:find("Fire "..core.ClassName("MAGE"),1,true) and f.specDropdown.__text==b.spec.__text); core.Select("DRUID","Balance"); lists()["Raid"](); assert(b.spec.__text:find("Balance",1,true)) end
 local function rows() local t={}; for _,r in ipairs(b.rows.rows) do if r:IsShown() then t[#t+1]=r.list and (r.selected and "*" or "")..r.name.__text or "= "..r.title.__text end end; return table.concat(t,",") end
@@ -42,7 +42,7 @@ options("Tier 1"); assert(menu.Duplicate and menu.Share and not menu.Rename and 
 -- headings of the player's own, and lists moved under them
 assert(row("My Lists").movable and row("My Lists").line:IsShown()); b.section.__s.OnClick(b.section); accept("  PvP "); b.section.__s.OnClick(b.section); accept("Raids"); is("= My Lists,My Tier 1,Raid,= PvP,= Raids,= Recommended,Tier 1,*Pre-Raid")
 options("Raid"); menu["Move to"].Raids(); options("My Tier 1"); menu["Move to"]["New section..."](); accept("Old"); is("= My Lists,= PvP,= Raids,Raid,= Old,My Tier 1,= Recommended,Tier 1,*Pre-Raid")
-assert(table.concat(lists().order,",")=="= Raids,Raid,= Old,My Tier 1,= Recommended,Tier 1,*Pre-Raid,Browse lists...","the dropdown should have the headings that have lists")
+assert(table.concat(lists().order,",")=="= Raids,Raid,= Old,My Tier 1,= Recommended,Tier 1,*Pre-Raid,Manage lists...","the dropdown should have the headings that have lists")
 options("PvP"); menu["New list..."](); assert(menu["A blank list"] and menu["Tier 1"]); menu["A blank list"](); accept("Duels"); assert(f.flyout.editing and row("Duels").selected and row("Duels").source.__text=="Blank")
 mouse={100,100}; b.rows.IsMouseOver=function() return true end
 -- over: the row it's dropped on, in its upper half unless lower
@@ -95,6 +95,9 @@ core.Select("DRUID","Balance"); assert(rows():find("BiS 2") and not rows():find(
 row("BiS").__s.OnClick(row("BiS"),"LeftButton"); options("BiS"); menu.Duplicate(); assert(dialog.editBox.t=="BiS copy"); accept(); assert(first()==902 and row("BiS copy").selected and ns.MyLists("DRUID","Balance")[5].heading=="PvP")
 row("BiS").__s.OnClick(row("BiS"),"LeftButton"); assert(next(db.custom)); options("BiS"); menu.Delete(); assert(dialog.title=="BiS"); accept(); assert(next(db.custom)==nil and first()==278457 and char.list.last=="BiS" and row("Tier 1").selected and not rows():find("BiS,"))
 -- it attaches to the window's side, pops out again, and closes only when it's closed itself
+do UIParent.__r=2000; f.__r,f.__l=1000,16; assert(place.browserAttached==nil); core.ApplyLayout(); assert(b.__pt[2]==f and b.attach.__text=="Pop out" and f.browse.__text:find("PrevPage"),"with room it should fold out of the window")
+ f.__r,f.__l=1900,920; core.ApplyLayout(); assert(b.__pt[1]=="TOPRIGHT" and f.browse.__text:find("NextPage"),"on the left, the arrow should point the other way"); f.browse.__s.OnClick(f.browse); assert(f.browse.__text:find("PrevPage")); f.browse.__s.OnClick(f.browse)
+ f.__r,f.__l=1000,16; core.ApplyLayout(); b.attach.__s.OnClick(b.attach); assert(place.browserAttached==false and b.attach.__text=="Attach" and b.__pt[1]=="CENTER"); UIParent.__r=wide end
 f.__r,f.__l=1000,16; b.attach.__s.OnClick(b.attach); assert(place.browserAttached and b.attach.__text=="Pop out" and b.__pt[1]=="TOPLEFT" and b.__pt[2]==f and b.__h==f.__h and f.pages.gear.__pt[2]==b,"the tabs should be on its edge")
 f.__r,f.__l=1900,920; core.ApplyLayout(); assert(b.__pt[1]=="TOPRIGHT" and f.pages.gear.__pt[2]==f,"no room on the right"); f.__r,f.__l=1000,16; core.ApplyLayout(); assert(f.pages.gear.__pt[2]==b); b:Hide(); assert(f.pages.gear.__pt[2]==f,"closed, it kept the tabs"); core.OpenBrowser(); b.attach.__s.OnClick(b.attach); assert(not place.browserAttached and b.__pt[1]=="CENTER")
 b.__s.OnDragStop(b); assert(place.browserPos)
@@ -102,6 +105,6 @@ b:Hide(); core.PlaceBrowser(); assert(not b:IsShown(),"closed, it came back")
 -- on the sheet, where one dropdown picks version and list, the player's lists come once, before the first version's
 core.Select("DRUID","Feral Bear"); ns.NewList("DRUID","Feral Bear","Tank"); local docked=core.Docked; f:Hide()
 CharacterFrame=new("f"); CharacterFrame.__shown=true; CharacterFrame.__w=540; for _,x in ipairs(frames) do if x.__ev and x.__ev.PLAYER_ENTERING_WORLD then x.__s.OnEvent(x,"PLAYER_ENTERING_WORLD") end end; flush()
-core.Select("DRUID","Feral Bear"); local order=table.concat(build(f.dropdown.__gen).order,","); assert(order=="= My Lists,Tank,= Recommended: Bear,*Default,= Recommended: Hybrid,Default,Browse lists...",order)
+core.Select("DRUID","Feral Bear"); local order=table.concat(build(f.dropdown.__gen).order,","); assert(order=="= My Lists,Tank,= Recommended: Bear,*Default,= Recommended: Hybrid,Default,Manage lists...",order)
 build(f.dropdown.__gen).Tank(); assert(f.dropdown.__text=="Tank" and char.list.sheet:find("^#"),f.dropdown.__text)
 print=oldPrint; print("list browser checked")
