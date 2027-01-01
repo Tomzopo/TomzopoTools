@@ -678,7 +678,7 @@ function ns.InitDB()
   local char = TomzopoToolsGearCharDB
   char.cheap = nil -- which of the cheap lists' dropdown was picked
   char.manual = nil -- items marked as collected by hand, before that was removed
-  for _, key in ipairs({ "seen", "cosmetic", "enchanted", "list", "added", "hidden", "hiddenWeapons", "presets" }) do char[key] = char[key] or {} end
+  for _, key in ipairs({ "seen", "cosmetic", "enchanted", "list", "listSpec", "added", "hidden", "hiddenWeapons", "presets" }) do char[key] = char[key] or {} end
   if char.showCosmetic == nil then char.showCosmetic = true end
   if new then -- items added before this was saved are only known from being in use
     for key, custom in pairs(TomzopoToolsGearDB.custom) do

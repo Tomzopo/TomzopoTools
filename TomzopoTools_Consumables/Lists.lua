@@ -55,6 +55,13 @@ function ns.ChooseList(class, specName, versionName, id)
   TomzopoToolsConsumablesCharDB.list[ns.ConsumeKey(class, spec, version)] = id == "recommended" and id or "#" .. id
 end
 
+-- Coming from another spec, the first of the player's own is opened, unless they've chosen one here, the recommended one too.
+function ns.OpenFirstList(class, spec, version)
+  if TomzopoToolsConsumablesCharDB.list[ns.ConsumeKey(class, spec, version)] == "recommended" or ns.OpenedList(class, spec, version).id then return end
+  local first = ns.FirstList(class, spec.name)
+  if first then ns.ChooseList(class, spec.name, version.name, first.id) end
+end
+
 ---------------------------------------------------------------- sharing
 -- As the core's ns.PackList has it, with a part for each slot: cSpell%20Power:13454:5, the slot, its item and how many, 0 for the usual. More
 -- than one pick has commas between them.

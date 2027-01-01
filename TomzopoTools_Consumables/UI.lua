@@ -401,9 +401,11 @@ function module.Layout(shown, docked, w)
 end
 
 function module.Select()
+  local was = class and class .. "/" .. spec.name
   class = core.selected.class
   spec = core.Named(ns.Classes[class], core.selected.spec.name)
   version = core.Named(spec.versions, core.selected.version.name)
+  if was ~= class .. "/" .. spec.name then ns.OpenFirstList(class, spec, version) end
   listed = ns.OpenedList(class, spec, version)
   ClosePage()
 end

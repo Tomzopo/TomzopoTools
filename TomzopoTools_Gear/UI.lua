@@ -1177,20 +1177,30 @@ function module.Header(docked, shown)
   end
 end
 
--- The list saved for the sheet or the full window: a provided one's name, or # and the id of one of the player's. Without it, the first.
+-- The list saved for the sheet or the full window: a provided one's name, or # and the id of one of the player's. listSpec has the spec it was
+-- picked on: on another it's the first of the player's own, and without any the provided one by that name, or the first.
+-- Also says whether it's one of the player's that they didn't pick.
 local function SavedList()
-  local saved = TomzopoToolsGearCharDB.list[core.PlaceKey()] or ""
+  local place = core.PlaceKey()
+  local saved, savedSpec = TomzopoToolsGearCharDB.list[place] or "", TomzopoToolsGearCharDB.listSpec[place]
   for _, list in ipairs(ns.MyLists(class, spec.name)) do if saved == "#" .. list.id then return list end end
+  local picked = savedSpec == class .. "/" .. spec.name or not savedSpec and saved:find("^[^#]") -- older versions saved no spec
+  local first = not picked and ns.FirstList(class, spec.name)
+  if first then return first, true end
   return (core.Named(ns.BaseLists(version), saved))
 end
-local function SaveList(list) TomzopoToolsGearCharDB.list[core.PlaceKey()] = list.id and "#" .. list.id or list.name end
+local function SaveList(list, class, specName)
+  local place = core.PlaceKey()
+  TomzopoToolsGearCharDB.list[place] = list.id and "#" .. list.id or list.name
+  TomzopoToolsGearCharDB.listSpec[place] = class .. "/" .. specName
+end
 
 -- keep: another version of the same list, so leave the model and an open picker as they are.
 local function UseList(list, keep)
   listed = list
   set = TomzopoToolsGearCharDB.tier and listed.tier or TomzopoToolsGearCharDB.darkspear and ns.RepList(version, listed) or listed
   key = ns.SetKey(class, spec, version, set)
-  SaveList(listed)
+  SaveList(listed, class, spec.name)
   if not ns.CanChange(set) then f.flyout.editing = false end
   if not keep then
     LoadHidden()
@@ -1219,7 +1229,7 @@ function lists.Status(list, v)
 end
 function lists.New(c, s, v, name, from) return ns.NewList(c, s.name, name, from, from and ns.SetKey(c, s, v, from)) end
 function lists.Open(list, newClass, newSpec, newVersion, editing)
-  SaveList(list)
+  SaveList(list, newClass, newSpec)
   core.FollowLink(lists, newClass, newSpec, newVersion or version.name, list)
   core.Select(newClass, newSpec, newVersion or version.name)
   if editing and not core.Docked() and not f.flyout.editing then ToggleEditing() end
@@ -1227,7 +1237,8 @@ end
 function lists.Export(list, c, s, v, as) return ns.ExportList(c, s.name, list, ns.SetKey(c, s, v, list), as) end
 lists.Read, lists.Import = ns.ReadList, ns.ImportList
 
--- The list stays the same across classes, specs and versions, where they have it. Its linked consumables open with it, but not when it's just
+-- Another spec opens on the first of the player's own lists for it. Without any, the list stays the same across classes, specs and versions,
+-- where they have it. Its linked consumables open with it, but not when it's just
 -- shown again, as the player may have picked others since.
 function module.Select()
   local was, wasVersion = listed, version
@@ -1236,11 +1247,15 @@ function module.Select()
   version = core.Named(spec.versions, core.selected.version.name)
   local atlas = "dressingroom-background-" .. class:lower()
   if core.HasAtlas(atlas) then f.modelBG:SetAtlas(atlas) else f.modelBG:SetColorTexture(0.05, 0.05, 0.07, 1) end
-  UseList(SavedList())
-  if was and (was ~= listed or wasVersion ~= version) then core.FollowLink(lists, class, spec.name, version.name, listed) end
+  local list, first = SavedList()
+  UseList(list)
+  if first or was and (was ~= listed or wasVersion ~= version) then core.FollowLink(lists, class, spec.name, version.name, listed) end
 end
 
-function module.Expand() TomzopoToolsGearCharDB.list.last = TomzopoToolsGearCharDB.list.sheet end
+function module.Expand()
+  local db = TomzopoToolsGearCharDB
+  db.list.last, db.listSpec.last = db.list.sheet, db.listSpec.sheet
+end
 function module.Credit() return not listed.id and version.credit or nil end
 module.Source = Source
 

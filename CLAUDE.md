@@ -90,6 +90,8 @@ Three addons in one repo and one download. The modules need the core and never e
   they made to keep them under). A list has an `id`, which the provided ones don't, and its `ns.SetKey` is `class/spec/#id`, so it can be renamed.
   It's a full copy, and later changes are saved apart under that key, so "Restore original item" goes back to what was copied or imported.
   Use `ns.ListName` for its name: one called "BiS" stays so.
+- Picking a spec opens the first of the player's own lists for it, in the browser's order (`book.FirstList`), and a recommended one only without any. Gear does so each time the
+  spec changes (`TomzopoToolsGearCharDB.listSpec` has the spec its open list was picked on), and Consumables until a list has been picked for that spec and version. Changing only the version doesn't.
 - The player's own lists can have builds, in place of the spec's versions. A build is a list of its own, with its own id, and `of`, the id of the list it
   belongs to, which is itself the first build (`list.build` names it, Standard without, and `list.buildIcon` is its icon). With one of the player's lists open the version dropdown has its builds
   (`ns.BuildsMenu`), and `core.selected.version` stays as it was underneath, and is what the provided lists in the list dropdown open. `book.MyLists` has the builds
