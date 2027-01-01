@@ -100,6 +100,21 @@ local function SpecLabel(s, text) return "|TInterface\\Icons\\" .. s.icon .. ":1
 -- The module whose tab is open.
 function ns.Page() return page end
 
+-- The spec's versions that have the open list, if it's a recommended one, as { { version, list }, ... }: Feral's Tier 1 is only for Cat. All of them
+-- on a tab without lists, or before there is one.
+local function OpenVersions()
+  local all, lists = {}, page and page.lists
+  local spec, listed, _
+  if lists then _, spec, _, listed = lists.Shown() end -- a module has its own part of the spec and its versions
+  for _, version in ipairs(selected.spec and selected.spec.versions or {}) do
+    if not listed then table.insert(all, { version = version }) end
+    for _, list in ipairs(listed and lists.Provided(ns.Named(spec.versions, version.name)) or {}) do
+      if list.name == listed.name then table.insert(all, { version = version, list = list }) end
+    end
+  end
+  return all
+end
+
 -- Class and spec over the version, or the builds of one of the player's own lists, and the open tab's list right of them. On the sheet one dropdown picks version and list. Modules can
 -- then add dropdowns, and make room for them: under the list is free.
 function ns.PlaceHeader()
@@ -109,7 +124,7 @@ function ns.PlaceHeader()
   local own = listed and listed.id ~= nil
   f.specDropdown:SetWidth(docked and BESIDE_W - 138 or COLUMN_W)
   ns.SetDropdownText(f.specDropdown, ns.SpecText(docked)) -- on the sheet it's always your own class, so that goes without saying
-  f.dropdown:SetEnabled(#selected.spec.versions > 1 or own or docked and lists ~= nil) -- grey with only one to pick
+  f.dropdown:SetEnabled(own or docked and lists ~= nil or #OpenVersions() > 1) -- grey with only one to pick
   f.dropdown:ClearAllPoints()
   f.dropdown:SetPoint("TOPLEFT", COLUMN_X, -58)
   f.dropdown:SetWidth(docked and BESIDE_W - COLUMN_X - 16 - BUTTONS_DOCKED_W or COLUMN_W) -- room for the Lists button
@@ -198,17 +213,12 @@ local function CreateSelectors()
   f.specDropdown:SetPoint("TOPLEFT", COLUMN_X, -29)
   f.dropdown = ns.CreateDropdown(f)
   f.dropdown:SetupMenu(function(_, root)
-    local versions = selected.spec and selected.spec.versions or {}
     if Docked() and selected.spec and page.lists then return ns.ListsMenu(root, page.lists) end
     if selected.spec and page.lists and select(4, page.lists.Shown()).id then return ns.BuildsMenu(root, page.lists) end
     local Add = selected.spec and page.lists and ns.StarRadios(root, page.lists) or function(...) root:CreateRadio(...) end
-    local function Opens(v) -- the list a version opens on, for its star: the open one, or its first if it doesn't have that
-      if not page.lists then return end
-      local _, spec, _, listed = page.lists.Shown()
-      return (ns.Named(page.lists.Provided(ns.Named(spec.versions, v.name)), listed.name))
-    end
-    for _, v in ipairs(versions) do
-      Add(ns.BuildLabel(v.name), function() return selected.version == v end, function() ns.Select(selected.class, selected.spec.name, v.name) end, Opens(v), v)
+    for _, one in ipairs(OpenVersions()) do
+      local v = one.version
+      Add(ns.BuildLabel(v.name), function() return selected.version == v end, function() ns.Select(selected.class, selected.spec.name, v.name) end, one.list, v)
     end
   end)
   f.lists = ns.CreateDropdown(f, ns.COLUMN2_W)
