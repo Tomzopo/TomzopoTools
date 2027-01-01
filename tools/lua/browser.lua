@@ -2,8 +2,9 @@
 local said={}; local oldPrint=print; print=function(t) said[#said+1]=t end
 TomzopoToolsGearDB={custom={["DRUID/Balance/Standard/BiS"]={[1]=901}}}; equip=setmetatable({},{__index=function() return "INVTYPE_HEAD" end})
 -- menus with everything in them: a flat table of text to what it does, and submenus under their text
-local function build(gen) local out={order={}}
-  local function root(into) return {CreateTitle=function(_,t) into.order[#into.order+1]="= "..t end,CreateDivider=function() end,
+local function build(gen) local out={order={},checked={}}
+  local function root(into) return {CreateTitle=function(_,t) into.order[#into.order+1]="= "..t end,CreateDivider=function() into.order[#into.order+1]="-" end,
+    CreateCheckbox=function(_,t,isSel,fn) into.order[#into.order+1]=t; out[t],out.checked[t]=fn,isSel() end,
     CreateRadio=function(_,t,isSel,fn) t=t:gsub("^|T.-|t ",""); into[t]=fn; into.order[#into.order+1]=(isSel() and "*" or "")..t end,
     CreateButton=function(_,t,fn) t=t:gsub("^|%a.-|[ta] ",""); into.order[#into.order+1]=t; if fn then into[t]=fn else into[t]={order={}}; return root(into[t]) end end} end
   gen(nil,root(out)); return out end
@@ -18,7 +19,7 @@ assert(#said==1 and said[1]:find("lists of your own") and next(db.custom)==nil a
 TomzopoTools_Toggle(); local f=TomzopoToolsFrame
 local function lists() return build(f.lists.__gen) end
 local function first() for _,r in ipairs(f.rows.rows) do if r.entry and r.entry.slot==1 then return r.entry.id end end end
-assert(table.concat(lists().order,",")=="= My Lists,My Tier 1,= Recommended,*Tier 1,Pre-Raid,Manage lists...",table.concat(lists().order,",")); assert(first()==278457)
+assert(table.concat(lists().order,",")=="= My Lists,My Tier 1,= Recommended,*Tier 1,Pre-Raid,-,Manage lists...",table.concat(lists().order,",")); assert(first()==278457)
 lists()["My Tier 1"](); assert(first()==901 and f.lists.__text:find("My Tier 1") and char.list.last=="#1" and lists().order[2]=="*My Tier 1")
 -- a provided list can't be changed, only copied: Edit offers that, and the copy opens in edit mode
 lists()["Tier 1"](); said={}; cursor=902; f.rows.rows[1].__s.OnReceiveDrag(f.rows.rows[1]); assert(cursor==902 and first()==278457 and said[1]:find("make your own copy")); cursor=nil
@@ -39,10 +40,17 @@ local function add(name) local a=row(name).add; assert(a:IsShown()); a.__s.OnCli
 is("= My Lists,My Tier 1,*Raid,= Recommended,Tier 1,Pre-Raid"); assert(row("Raid").source.__text=="0 / 16 collected")
 row("Pre-Raid").__s.OnClick(row("Pre-Raid"),"LeftButton"); assert(char.list.last=="PreBiS" and row("Pre-Raid").selected and not row("Raid").selected)
 options("Tier 1"); assert(menu.Duplicate and menu.Share and not menu.Rename and not menu.Delete and row("Tier 1").source.__text:find("from WowSims$")); menu.Source(); assert(dialog.title=="Tier 1, from WowSims" and dialog.data:find("^https://www.wowsims.com/"),dialog.title)
+-- each list's menu has whether it's shown in item tooltips, provided or the player's own, whichever is open
+for _,name in ipairs({"Tier 1","My Tier 1"}) do local what="Show in item tooltips"; local function lines(id) return #itemTooltip(id) end; local id=name=="Tier 1" and 278457 or 901
+ options(name); assert(menu.checked[what]==false and lines(id)==0,name); menu[what](); assert(lines(id)==1,name);  options(name); assert(menu.checked[what]==true); options("Pre-Raid"); assert(menu.checked[what]==false)
+ options(name); menu[what](); assert(lines(id)==0 and next(db.tooltipLists)==nil) end
+-- in groups, with lines between them
+options("My Tier 1"); assert(table.concat(menu.order,",")=="= My Tier 1,Show in item tooltips,-,Name, icon and tags...,Move to,-,Duplicate,Share,-,Delete",table.concat(menu.order,","))
+options("Tier 1"); assert(table.concat(menu.order,",")=="= Tier 1,Show in item tooltips,-,Duplicate,Share,-,Source",table.concat(menu.order,","))
 -- headings of the player's own, and lists moved under them
 assert(row("My Lists").movable and row("My Lists").line:IsShown()); b.section.__s.OnClick(b.section); accept("  PvP "); b.section.__s.OnClick(b.section); accept("Raids"); is("= My Lists,My Tier 1,Raid,= PvP,= Raids,= Recommended,Tier 1,*Pre-Raid")
 options("Raid"); menu["Move to"].Raids(); options("My Tier 1"); menu["Move to"]["New section..."](); accept("Old"); is("= My Lists,= PvP,= Raids,Raid,= Old,My Tier 1,= Recommended,Tier 1,*Pre-Raid")
-assert(table.concat(lists().order,",")=="= Raids,Raid,= Old,My Tier 1,= Recommended,Tier 1,*Pre-Raid,Manage lists...","the dropdown should have the headings that have lists")
+assert(table.concat(lists().order,",")=="= Raids,Raid,= Old,My Tier 1,= Recommended,Tier 1,*Pre-Raid,-,Manage lists...","the dropdown should have the headings that have lists")
 options("PvP"); menu["New list..."](); assert(menu["A blank list"] and menu["Tier 1"]); menu["A blank list"](); accept("Duels"); assert(f.flyout.editing and row("Duels").selected and row("Duels").source.__text=="Blank")
 mouse={100,100}; b.rows.IsMouseOver=function() return true end
 -- over: the row it's dropped on, in its upper half unless lower
@@ -105,6 +113,6 @@ b:Hide(); core.PlaceBrowser(); assert(not b:IsShown(),"closed, it came back")
 -- on the sheet, where one dropdown picks version and list, the player's lists come once, before the first version's
 core.Select("DRUID","Feral Bear"); ns.NewList("DRUID","Feral Bear","Tank"); local docked=core.Docked; f:Hide()
 CharacterFrame=new("f"); CharacterFrame.__shown=true; CharacterFrame.__w=540; for _,x in ipairs(frames) do if x.__ev and x.__ev.PLAYER_ENTERING_WORLD then x.__s.OnEvent(x,"PLAYER_ENTERING_WORLD") end end; flush()
-core.Select("DRUID","Feral Bear"); local order=table.concat(build(f.dropdown.__gen).order,","); assert(order=="= My Lists,Tank,= Recommended: Bear,*Default,= Recommended: Hybrid,Default,Manage lists...",order)
+core.Select("DRUID","Feral Bear"); local order=table.concat(build(f.dropdown.__gen).order,","); assert(order=="= My Lists,Tank,= Recommended: Bear,*Default,= Recommended: Hybrid,Default,-,Manage lists...",order)
 build(f.dropdown.__gen).Tank(); assert(f.dropdown.__text=="Tank" and char.list.sheet:find("^#"),f.dropdown.__text)
 print=oldPrint; print("list browser checked")

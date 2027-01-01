@@ -1168,6 +1168,7 @@ lists.title, lists.prefix = "Gear Lists", "TZT"
 function lists.Shown() return class, spec, version, listed, set end
 lists.Provided, lists.Name, lists.Icon, lists.Source = ns.BaseLists, ns.ListName, ns.ListIcon, Source
 function lists.CopyName(list) return "My " .. ns.ListName(list) end
+function lists.Options(root, list, class, spec, version) ns.TrackOption(root, class, spec, version, list) end -- in Tooltip.lua
 function lists.Status(list)
   local _, have, total = ns.BuildEntries(ns.SetKey(class, spec, version, list), list)
   return total > 0 and have .. " / " .. total .. " collected" or "Blank"
@@ -1448,7 +1449,7 @@ function module.Hide()
   DrawPreset()
 end
 
-function module.Settings(Header, Check)
+function module.Settings(Header, Check, Choose)
   Header("Item list")
   Check(TomzopoToolsGearDB, "compactGear", "Compact gear list",
     "One line for each item, so the whole list fits without scrolling. Turn this off for taller rows, "
@@ -1469,6 +1470,7 @@ function module.Settings(Header, Check)
   Check(TomzopoToolsGearCharDB, "showCosmetic", "Shirt and tabard slots",
     "Adds your shirt and tabard to the dressing room. To hide just one of them for now, right-click its slot. "
     .. "Saved for this character only.", function() core.ApplyLayout(); core.Refresh() end)
+  ns.TooltipSettings(Header, Choose) -- in Tooltip.lua
 end
 
 core.RegisterModule(module)
