@@ -49,6 +49,11 @@ Three addons in one repo and one download. The modules need the core and never e
 - `tools/src/consumables.rs`: the consumables part of the data: slots, WowSims' picks and their options.
 - `tools/src/factions.rs`: which side can get an item, and the other side's version of it.
 - `tools/src/upgrades.rs`: the Tier 0.5 sets: their quests, and the dungeon set's pieces those take.
+- `site/`: the website (GitHub Pages), plain files without a build or libraries; `index.html` works opened from disk. Not in releases.
+  - `data.js`: **generated** by `tools/src/site.rs`, which `cargo addon data` runs: the addons' own data files as they are, and what the game would otherwise say about
+    an item, from WowSims: stats, effects, sets, icons' names and talents. `cargo addon site <wowsims checkout>` makes it alone.
+  - `lists.js`: the rules (what goes where, who can wear it) and sharing, a port of the modules' Lua. Nothing about the page. `app.js` is the page.
+  - `.github/workflows/pages.yml` tests and publishes it when it changes on `main`. `site/logo.svg` is a copy of the logo.
 - `.github/logo.svg` is the logo, and `logo.png` the README's copy. `.github/minimap.svg` is its round cut for the minimap button,
   drawn at 64x64 as `TomzopoTools/Media/Minimap.tga` (uncompressed, 32 bit): redraw that by hand after changing it.
 - `tools/src/test_addon.rs`: loads the addons in Lua 5.1 against a fake WoW API (`tools/lua/api.lua`): all together
@@ -186,6 +191,18 @@ Three addons in one repo and one download. The modules need the core and never e
 - The panel beside the sheet has the game's expand button by its cross (`Expand` in Window.lua): the full window, on the same list.
 - The panel beside the sheet moves past Class Codex's docked panel, and its tab sits above
   Class Codex's tab.
+
+## The website
+
+- Lists made there go to the addon as the text it already imports, so **a change to either `FORMAT`, or to what goes in a shared list, has to be made in `site/lists.js` too**.
+  `cargo addon test` checks it with Node (`tools/site_check.js` and `tools/lua/site.lua`): both have to write the same text for every provided list, and the addon has to read
+  lists made on the site without losing anything. Without Node that part is skipped, and says so; the workflow has it.
+- A list there is gear and consumables in one. Exported, they're two lists, linked by the + between them.
+- Lists, what's collected and the side are in the browser's `localStorage`, under `tzt.`. There's no server. A shared link has the whole list in it.
+- Names in lists come from other players: everything goes through `esc()` on its way into the page.
+- Icons load from Wowhead's server, as on WowSims, so none are in the repo. WowSims has none for many new items: those show a letter.
+- Items above WowSims' phase 1 are its "Unknown" ones, left out of the picker unless asked for.
+- Talents aren't part of a list: the addon has none.
 
 ## Data sources
 

@@ -47,6 +47,15 @@ you want of each: a row is green with enough in your bags, yellow if some of it 
 if you need more. The shopping list beside them has what you still need and where to get it. Click a slot for what else fits it. A stat in grey is already
 covered by another elixir or scroll, so it doesn't add up.
 
+## The website
+
+The same lists are on the web, at https://tomzopo.github.io/TomzopoTools/, with the consumables and WowSims' talents for each. To build a list there, open a spec and choose
+**Copy and edit** or **New list**, then click a slot to pick its item, enchant, and situational and alternative items. **Export to addon** gives you text to
+paste in the game: open **Manage lists** and click the note icon on a section. It can export the consumables too, linked to the gear. **Import** takes a list
+shared from the addon, and **Copy a link** makes one that opens the list for anybody. Lists made there are kept in that browser only.
+
+## In the game
+
 To take your own character to [WowSims](https://www.wowsims.com/forever/), use the WowSimsExporter addon.
 
 When someone in your guild or group has a newer version, a line in the chat says so, and so does the window's title. Addons
@@ -58,6 +67,7 @@ and **TZT: Consumables** are modules that need it. Turn off a module you don't w
 - `TomzopoTools/`, `TomzopoTools_Gear/`, `TomzopoTools_Consumables/`: the addons, exactly as the game loads them.
   `Specs.lua` and `Data.lua` are generated.
 - `tools/`: a Rust program that builds the data and releases, runs the tests, and switches which version the game loads.
+- `site/`: the website, just files: open `site/index.html` to try it. `data.js` is generated. Pushing changes to it on `main` publishes it.
 - `.cargo/config.toml`: makes `cargo addon` run it, from the top folder. Without arguments it lists the commands.
 
 ## Working on it

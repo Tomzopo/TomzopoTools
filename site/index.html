@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tomzopo Tools</title>
+<meta name="description" content="Best-in-slot gear and consumables for every spec in World of Warcraft: Forever. Build your own lists here and take them into the game with the addon.">
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#"><img src="logo.svg" alt="" width="36" height="36"><b>Tomzopo Tools</b></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Find an item" aria-label="Find an item" autocomplete="off">
+    <div id="found" class="found" hidden></div>
+  </div>
+  <nav>
+    <a href="#mine">My lists</a>
+    <button type="button" data-act="import">Import</button>
+    <button type="button" id="side" data-act="side" title="Whose items and sources to show"></button>
+  </nav>
+</header>
+<main id="main"><noscript><p class="note">This page needs JavaScript.</p></noscript></main>
+<footer>
+  <p>Lists, items and talents come from <a href="https://github.com/wowsims/forever">WowSims</a> (MIT licence). <span id="version"></span></p>
+  <p><a href="https://github.com/Tomzopo/TomzopoTools">The addon and this page on GitHub</a>. <a href="https://github.com/Tomzopo/TomzopoTools/blob/main/THIRD_PARTY.md">Third-party notices</a>.
+    Your lists are kept in this browser only. Not made or endorsed by Blizzard Entertainment.</p>
+</footer>
+<div id="tip" class="tip" hidden></div>
+<div id="toast" role="status" hidden></div>
+<dialog id="dialog"></dialog>
+<script src="data.js"></script>
+<script src="lists.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

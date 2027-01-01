@@ -1,6 +1,6 @@
 //! Switches the game between the working copy and a release, and builds releases.
 use crate::{
-    build_data,
+    build_data, site,
     test_addon::{self, ALL, CORE, GEAR},
     util::{re, read},
 };
@@ -22,7 +22,7 @@ cargo addon release [vX]   the game uses a copy of a release: the latest full on
 cargo addon screenshots    the newest release without its version in the title, for screenshots
 cargo addon status         which one is in use
 cargo addon test           run the tests
-cargo addon data           refresh the gear lists and consumables from WowSims
+cargo addon data           refresh the gear lists and consumables from WowSims, here and on the website
 cargo addon tag feature    test, tag this commit as the next beta and build a zip: v1.2.3 to v1.3.0-beta
 cargo addon tag fix        the same for bug fixes and very minor features: v1.2.3 to v1.2.4-beta
 cargo addon tag vX         the same with a version of your own, like v2.0.0 or v2.0.0-beta
@@ -478,7 +478,8 @@ pub fn test(repo: &Path) -> Result<()> {
     finish_release(&mut files, "v0.0.0")?;
     let folder = tempfile::tempdir()?;
     write_files(&files, folder.path())?;
-    test_addon::run(folder.path(), true)
+    test_addon::run(folder.path(), true)?;
+    site::check(repo, folder.path())
 }
 
 pub fn data(repo: &Path) -> Result<()> {
@@ -491,6 +492,7 @@ pub fn data(repo: &Path) -> Result<()> {
         show(git(&cache, &["clone", "-q", "--depth", "1", "https://github.com/wowsims/forever.git"]).arg("forever"))?;
     }
     build_data::run(&wowsims, repo)?;
+    site::build(&wowsims, repo)?;
     test(repo)?;
     show(&mut git(repo, &["--no-pager", "diff", "--stat"]))
 }

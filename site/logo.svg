@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Tomzopo Tools">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#34435c"/><stop offset="1" stop-color="#10151f"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset=".5" stop-color="#e0a52e"/><stop offset="1" stop-color="#94610f"/></linearGradient>
+  </defs>
+  <rect x="12" y="12" width="488" height="488" rx="92" fill="url(#gold)"/>
+  <rect x="30" y="30" width="452" height="452" rx="76" fill="url(#bg)"/>
+  <!-- blade -->
+  <path d="M210 190H256V446L210 392Z" fill="#f3f6fb"/>
+  <path d="M302 190H256V446L302 392Z" fill="#aab6c8"/>
+  <!-- grip and pommel -->
+  <rect x="236" y="96" width="40" height="60" fill="#7a3b22"/>
+  <path d="M236 116L276 104M236 136L276 124M236 156L276 144" stroke="#4c2212" stroke-width="7"/>
+  <circle cx="256" cy="82" r="27" fill="url(#gold)"/>
+  <!-- crossguard: the bar of the T -->
+  <path d="M104 142L132 150H380L408 142V212L380 200H132L104 212Z" fill="url(#gold)" stroke="#10151f" stroke-width="6" stroke-linejoin="round"/>
+  <!-- collected -->
+  <circle cx="368" cy="362" r="74" fill="#10151f"/>
+  <circle cx="368" cy="362" r="62" fill="#2fae4e"/>
+  <path d="M337 364L360 387L401 340" fill="none" stroke="#fff" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
