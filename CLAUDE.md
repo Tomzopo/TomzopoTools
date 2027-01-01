@@ -32,7 +32,7 @@ Three addons in one repo and one download. The modules need the core and never e
     `TomzopoToolsDB.minimapAngle`.
   - `Settings.lua`: the pages in the game's options, under AddOns: the core's, and one under it for each module with settings.
   - `Updates.lua`: says when there's a newer version, heard from guild and group members' addons.
-  - `Dev.lua`: the dev window under the main one. Not in releases. Its switches come from `ns.ListSettings`, and its resets go by
+  - `Dev.lua`: the dev window under the main one. Not in releases. Its switches come from `ns.ListSettings`, a page at a time by a dropdown, and its resets go by
     each module's `saved`: anything not named there counts as a setting, so add new saved lists to it. `DevInfo.lua`, git-ignored, is
     what it shows about the checkout; `cargo addon dev` writes it, so it's as of the last switch.
 - `TomzopoTools_Gear/` ("TZT: Gear"): `Gear.lua` (slots, collected status, alternatives; no UI), `Lists.lua` (what's in the

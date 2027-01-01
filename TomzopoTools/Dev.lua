@@ -49,7 +49,7 @@ local function Inspect()
 end
 
 ---------------------------------------------------------------- resets
-local OWN = { devReopen = true, devAdvanced = true, devBackup = true } -- this window's, which no reset touches
+local OWN = { devReopen = true, devAdvanced = true, devSettings = true, devBackup = true } -- this window's, which no reset touches
 
 local function SavedData()
   local all = {}
@@ -136,57 +136,84 @@ local function Check(parent, text, onClick)
   return check
 end
 
--- The settings page's switches, and the resets. advanced:Arrange(wide) returns its height.
+-- The settings pages' switches, one page at a time, and the resets. advanced:Arrange(wide) returns its height.
 local function CreateAdvanced(dev)
   local advanced = CreateFrame("Frame", nil, dev)
-  advanced.checks, advanced.resets = {}, {}
-  local function Skip() end -- no pages or headings here
-  ns.ListSettings(Skip, Skip, function(db, key, name, tooltip, onChange)
+  advanced.pages = { { name = "Core", checks = {} } }
+  local function Page(module) table.insert(advanced.pages, { name = module.name, checks = {} }) end
+  local function Skip() end -- no headings here
+  ns.ListSettings(Page, Skip, function(db, key, name, tooltip, onChange)
     local check = Check(advanced, name, function(on)
       db[key] = on
       onChange()
     end)
     check.db, check.key = db, key
     Tooltip(check, name, tooltip)
-    table.insert(advanced.checks, check)
-  end, Skip) -- nor room for dropdowns
+    table.insert(advanced.pages[#advanced.pages].checks, check)
+  end, Skip) -- nor room for the settings that are dropdowns
 
-  local function AddReset(text, tooltip, question, onAccept)
-    local b = Button(advanced, text, function() Ask(question, onAccept) end)
-    Tooltip(b, text, tooltip)
-    table.insert(advanced.resets, b)
-    return b
+  -- The page picked, by name. The core's if that module is off.
+  local function Shown()
+    for _, page in ipairs(advanced.pages) do
+      if page.name == TomzopoToolsDB.devSettings then return page end
+    end
+    return advanced.pages[1]
   end
+  advanced.dropdown = ns.CreateDropdown(advanced, 150)
+  advanced.dropdown:SetPoint("TOPLEFT")
+  advanced.dropdown:SetupMenu(function(_, root)
+    for _, page in ipairs(advanced.pages) do
+      root:CreateRadio(page.name, function() return Shown() == page end, function()
+        TomzopoToolsDB.devSettings = page.name
+        dev.Arrange()
+      end)
+    end
+  end)
+
+  -- In a menu, away from the switches, so none is a single click away. Its title is under the mouse when it opens, so a double click does nothing.
   local after = "\n\nThe UI reloads. Undo Reset brings back what you have now, until the next reset."
-  AddReset("Reset Settings", "Switches, the window and minimap button's places, and what was last looked at. Lists and what's collected stay.",
-    "Reset the addon's settings to their defaults?" .. after, function() Reset("settings") end)
-  AddReset("Reset Lists", "Your changes to gear lists and consumables, for every class. Shirt, tabard and wanted amounts are this character's only.",
-    "Reset all gear lists and consumables to their defaults, for every class?" .. after, function() Reset("lists") end)
-  AddReset("Reset Everything", "As for a new player: settings, lists and what's collected. What other characters have saved for themselves stays.",
-    "Reset everything the addon has saved, including what this character has collected?" .. after, function() Reset("everything") end)
-  advanced.undo = AddReset("Undo Reset", "Puts everything back as it was before this character's last reset.",
-    "Undo the last reset? Anything changed since then is lost.\n\nThe UI reloads.", UndoReset)
+  advanced.reset = Button(advanced, "Reset...", function(self)
+    MenuUtil.CreateContextMenu(self, function(_, root)
+      local function Add(text, question, onAccept) root:CreateButton(text, function() Ask(question, onAccept) end) end
+      root:CreateTitle("Reset to defaults")
+      if TomzopoToolsCharDB.devBackup then
+        Add("Undo Reset", "Undo this character's last reset? Anything changed since then is lost.\n\nThe UI reloads.", UndoReset)
+        root:CreateDivider()
+      end
+      Add("Reset Settings", "Reset the addon's settings to their defaults?\n\nThat's the switches, the window and minimap button's places, and what was "
+        .. "last looked at. Lists and what's collected stay." .. after, function() Reset("settings") end)
+      Add("Reset Lists", "Reset all gear lists and consumables to their defaults, for every class?\n\nShirt, tabard and wanted amounts are this "
+        .. "character's only." .. after, function() Reset("lists") end)
+      Add("Reset Everything", "Reset everything the addon has saved, as for a new player?\n\nThat's settings, lists and what this character has collected. "
+        .. "What other characters have saved for themselves stays." .. after, function() Reset("everything") end)
+    end)
+  end)
+  advanced.reset:SetWidth(80)
+  advanced.reset:SetPoint("TOPRIGHT", 0, -1)
+  Tooltip(advanced.reset, "Reset", "The settings, the lists or everything. Each asks first, and can be undone.")
 
   function advanced:Update()
-    for _, check in ipairs(self.checks) do check:SetChecked(check.db[check.key] == true) end
-    self.undo:SetEnabled(TomzopoToolsCharDB.devBackup ~= nil)
+    for _, page in ipairs(self.pages) do
+      for _, check in ipairs(page.checks) do check:SetChecked(check.db[check.key] == true) end
+    end
   end
   function advanced:Arrange(wide)
-    -- Two rows of switches, so it fits under the full window on a screen 768 high. Names too long for that are in full in the tooltips.
-    local columns, width = wide and 6 or 2, wide and 159 or 188
-    for i, check in ipairs(self.checks) do
-      check:ClearAllPoints()
-      check:SetPoint("TOPLEFT", (i - 1) % columns * width - 3, -math.floor((i - 1) / columns) * 22)
-      check.label:SetWidth(width - 28)
+    -- The switches go between the dropdown and Reset in the full window, and under them beside the sheet. At most two rows in the full
+    -- window, so it fits on a screen 768 high. Names too long for that are in full in the tooltips.
+    local shown = Shown()
+    ns.SetDropdownText(self.dropdown, shown.name)
+    local columns, width = wide and 4 or 2, wide and 175 or 188
+    local left, top = wide and 159 or 0, wide and 0 or 28
+    for _, page in ipairs(self.pages) do
+      for i, check in ipairs(page.checks) do
+        check:SetShown(page == shown)
+        check.label:SetShown(page == shown) -- it isn't the checkbox's child
+        check:ClearAllPoints()
+        check:SetPoint("TOPLEFT", left + (i - 1) % columns * width - 3, -top - math.floor((i - 1) / columns) * 22)
+        check.label:SetWidth(width - 28)
+      end
     end
-    local top = math.ceil(#self.checks / columns) * 22 + 5
-    columns, width = wide and 4 or 2, wide and 238 or 188
-    for i, b in ipairs(self.resets) do
-      b:ClearAllPoints()
-      b:SetPoint("TOPLEFT", (i - 1) % columns * (width + 1), -top - math.floor((i - 1) / columns) * 26)
-      b:SetWidth(width - 3)
-    end
-    return top + math.ceil(#self.resets / columns) * 26 + 7
+    return math.max(top + math.ceil(#shown.checks / columns) * 22, 26) + 10
   end
   return advanced
 end
@@ -306,6 +333,7 @@ function ns.CreateDevWindow(f)
   end
   ShowSide()
 
+  dev.Arrange = Arrange -- for the settings dropdown
   Arrange()
   f:HookScript("OnSizeChanged", Arrange) -- from beside the sheet to the full window, or back
   dev:SetScript("OnShow", function()
