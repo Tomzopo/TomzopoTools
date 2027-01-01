@@ -57,7 +57,7 @@ MenuUtil={CreateContextMenu=function(_,g) menu={}; menuChecked={}; g(nil,{Create
 options,optionsPage={},nil; InCombatLockdown=function() return combat end; CreateSettingsListSectionHeaderInitializer=function(t) return t end
 optionPages={}; local function page(n) local p={GetID=function() return n end}; optionPages[#optionPages+1]=n; return p,{AddInitializer=function(_,i) assert(i) end} end
 Settings={VarType={Boolean="boolean"},RegisterVerticalLayoutCategory=page,RegisterVerticalLayoutSubcategory=function(parent,n) assert(parent:GetID()=="Tomzopo Tools"); return page(n) end,
- RegisterAddOnSetting=function(p,var,key,db,kind,name,default) assert(type(db)=="table" and type(db[key])==kind and type(default)==kind and not options[var]); options[var]={db=db,key=key,page=p:GetID()}; return options[var] end,
+ RegisterAddOnSetting=function(p,var,key,db,kind,name,default) assert(type(db)=="table" and type(db[key])==kind and type(default)==kind and not options[var]); options[var]={db=db,key=key,default=default,page=p:GetID()}; return options[var] end,
  SetOnValueChangedCallback=function(var,fn) options[var].changed=fn end, CreateCheckbox=function(p,s,tip) assert(tip and p:GetID()==s.page); s.row=true end,
  RegisterAddOnCategory=function(c) options.registered=c:GetID() end, OpenToCategory=function(id) optionsPage=id end}
 function option(key) for var,s in pairs(options) do if var~="registered" and s.key==key then return s end end end
