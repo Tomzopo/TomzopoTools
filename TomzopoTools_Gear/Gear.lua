@@ -26,10 +26,18 @@ local EQUIP_SLOTS = {
   INVTYPE_RANGED = { 18 }, INVTYPE_RANGEDRIGHT = { 18 }, INVTYPE_THROWN = { 18 }, INVTYPE_RELIC = { 18 },
 }
 
-function ns.SetKey(class, spec, version, set) return table.concat({ class, spec.name, version.name, set.name }, "/") end
+-- What a list's changes are saved under. The player's own lists have an id, so they can be renamed, and are the same in every version.
+function ns.SetKey(class, spec, version, set)
+  if set.id then return class .. "/" .. spec.name .. "/#" .. set.id end
+  return table.concat({ class, spec.name, version.name, set.name }, "/")
+end
+
+-- Whether the player can change a list: the provided ones are only for copying.
+function ns.CanChange(set) return set.id ~= nil end
 
 -- What a list is called on screen. The names in the data stay as they are, since saved changes use them.
 function ns.ListName(list)
+  if list.id then return list.name end -- the player's own words
   return (list.name:gsub("^PreBiS", "Pre-Raid"):gsub("^BiS", "Tier 1"))
 end
 
@@ -44,6 +52,7 @@ end
 -- Lists named "PreBiS (Cheap)" and so on are variants of "PreBiS", each picked in a dropdown of its own.
 local CHEAP, REP = { "Cheap", "Budget" }, { "Darkspear" }
 local function Variant(version, base, names)
+  if base.id then return end -- the player's own can have any name
   for _, name in ipairs(names) do
     for _, set in ipairs(version.sets) do
       if set.name == base.name .. " (" .. name .. ")" then return set, name end
@@ -351,6 +360,7 @@ function ns.HasLook(id) return not NO_LOOK[EquipLoc(id)] end
 -- two-handed enchant doesn't end up on a dagger.
 local function ListEnchant(set, slot, id, custom)
   local enchant = set.enchant and set.enchant[slot]
+  if not (ns.Enchants[slot] and ns.Enchants[slot][enchant or 0]) then return nil end -- a player's list can have one the data has since dropped
   if custom and enchant and EquipLoc(id) ~= EquipLoc(set.items[slot]) then return nil end
   return enchant
 end
@@ -521,7 +531,7 @@ function ns.InitDB()
   for _, name in ipairs({ "trackSituational", "trackAlternatives" }) do if TomzopoToolsGearDB[name] == nil then TomzopoToolsGearDB[name] = false end end
   TomzopoToolsGearDB.custom = TomzopoToolsGearDB.custom or {}
   local new = not TomzopoToolsGearDB.added
-  for _, name in ipairs({ "added", "situational", "enchants", "owned" }) do TomzopoToolsGearDB[name] = TomzopoToolsGearDB[name] or {} end
+  for _, name in ipairs({ "added", "situational", "enchants", "owned", "lists", "headings" }) do TomzopoToolsGearDB[name] = TomzopoToolsGearDB[name] or {} end
   -- BiS used to hold more than one: the others go first in the alternatives
   for key, bySlot in pairs(TomzopoToolsGearDB.bis or {}) do
     for slot, ids in pairs(bySlot) do
@@ -560,6 +570,14 @@ function ns.ScanAll()
     for _, bySlot in pairs(TomzopoToolsGearDB[section.store]) do
       for _, ids in pairs(bySlot) do
         for _, id in ipairs(ids) do ns.GetStatus(ForFaction(id)) end
+      end
+    end
+  end
+  for _, lists in pairs(TomzopoToolsGearDB.lists) do -- the player's own: see Lists.lua
+    for _, list in ipairs(lists) do
+      for _, id in pairs(list.items) do ns.GetStatus(ForFaction(id)) end
+      for _, section in ipairs(ns.SECTIONS) do
+        for _, ids in pairs(list[section.list]) do for _, id in ipairs(ids) do ns.GetStatus(ForFaction(id)) end end
       end
     end
   end

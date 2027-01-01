@@ -161,7 +161,6 @@ local function CreateSelectors()
     local splitter = Docked() and Splitter()
     for _, v in ipairs(versions) do
       if splitter then
-        if #versions > 1 then root:CreateTitle(v.name) end
         splitter.VersionMenu(root, v)
       else
         root:CreateRadio(v.name, function() return selected.version == v end, function() ns.Select(selected.class, selected.spec.name, v.name) end)
@@ -271,6 +270,16 @@ local function ProgressBar()
   return bar
 end
 
+-- A panel attached to the window's right side, or nil for none. The tabs go on the panel's edge, so they're never between the two.
+local side
+function ns.SetSide(panel)
+  side = panel
+  local first = f.pages[ns.pages[1].id]
+  first:ClearAllPoints()
+  first:SetPoint("TOPLEFT", side or f, "TOPRIGHT", 0, -TOP)
+  f:SetClampRectInsets(0, ns.TabsWidth() + (side and side:GetWidth() + 4 or 0), 0, 0) -- all of it stays on screen
+end
+
 -- The modules that have one, as tabs on the right edge like the character sheet's own. Just one needs no tab.
 local PAGE_TABS_W = 44
 function ns.TabsWidth() return #ns.pages > 1 and PAGE_TABS_W or 0 end
@@ -294,11 +303,11 @@ local function CreatePages()
     local t = ns.MakeSideTab("TomzopoToolsPage" .. module.name, f, function(button) if button == "LeftButton" then SelectPage(module) end end)
     t.Icon:SetTexture(module.icon)
     t.tooltipText = module.name
-    if above then t:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -2) else t:SetPoint("TOPLEFT", f, "TOPRIGHT", 0, -TOP) end
+    if above then t:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -2) end
     t:SetShown(#ns.pages > 1)
     f.pages[module.id], above = t, t
   end
-  f:SetClampRectInsets(0, ns.TabsWidth(), 0, 0) -- the tabs stay on screen too
+  ns.SetSide(nil)
 end
 
 local Expand
