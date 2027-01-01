@@ -105,7 +105,9 @@ Three addons in one repo and one download. The modules need the core and never e
   each build in the browser, where builds are indented: on the list's row was disliked. The build dropdown has it too, at the right of each build (`ns.StarRadios`), but the sheet's doesn't. It isn't copied or shared.
 - Builds are dragged into order within their list (`book.PlaceBuild`). Put first, another build becomes the list (`HandOver`): the name, heading, tags, icon, being folded and the links to
   the list go over to it, and every `of`. The ids stay with what's in the builds, so what's saved by `ns.SetKey`, tracked, or open doesn't change. Anything new that's about
-  the list and not a build has to go over there too. Code that keeps a list while the player can do other things should ask `book.MainList` again.
+  the list and not a build has to go over there too. Deleting the first build (`book.DeleteBuild`) hands it over to the next, and the only build has no Delete. Dragged to another list (`book.MoveBuild`) the first does the same. The
+  only build can be dragged there too, and its list is gone then, so that asks first. Code that keeps a list while the player can do other things should ask `book.MainList` again.
+- Duplicate in a build's menu is a submenu (`DuplicateBuildMenu` in Browser.lua) of the lists the copy can go in, and a new one; in a list's menu it copies the whole list.
 - The player's own lists can have builds, in place of the spec's versions. A build is a list of its own, with its own id, and `of`, the id of the list it
   belongs to, which is itself the first build (`list.build` names it, Standard without, and `list.buildIcon` is its icon). With one of the player's lists open the version dropdown has its builds
   (`ns.BuildsMenu`), and `core.selected.version` stays as it was underneath, and is what the provided lists in the list dropdown open. `book.MyLists` has the builds
@@ -141,10 +143,11 @@ Three addons in one repo and one download. The modules need the core and never e
 - The two ring slots share their alternatives, and so do the two trinket slots (`ns.PAIRED`): the lists' own and those added, which
   are saved under the slot they were added to, or last moved in, and removed from both. What's in use in the other slot isn't offered.
 - Tracked lists: the tooltip of an item on one has a line for each, with the
-  spec's icon (or the list's own `icon`), the list's name in its class colour, its spec (and class, if it isn't the character's own), and a mark for the part it's in, BiS, Situational or Alternatives, with the word.
+  icons of the class, the spec and the list (a build's own, or else its list's), the list's name in its class colour, its spec and class (leaving out the character's own class looked like a mistake), and a mark for the part it's in, BiS, Situational or Alternatives, with the word.
   They're at the end, after an empty line, each on a band of the part's colour. Without the bands they were too easy to miss there;
   right under the item's name, and a heading over them, were tried and dropped.
   Saved by `ns.SetKey` in `TomzopoToolsGearCharDB.tooltipLists`, for each character: for the account, as it was before (`ns.InitTracked` moves those), alts' lists showed too, which wasn't wanted. By that key the player's own lists stay tracked when renamed; `trackSituational` and `trackAlternatives` are about the progress instead.
+  The lines are in the list browser's order, the player's own before the recommended ones, with the character's own class first.
   `ListByKey` in Tooltip.lua finds a list by its key, provided or the player's, and one that's gone is ignored. Lines come from an index by item: whatever changes
   a list, other than the functions hooked there, has to call `ns.ListsChanged`. It's picked in each list's menu in the
   list browser (`lists.Options`), or with the map pin beside the star on each build's row (`row.track`, by `lists.Tracks` and `lists.Track`): grey until it's
@@ -301,7 +304,7 @@ made-up lists. Leave that code in.
 - Class and spec are one dropdown with icons (`f.specDropdown`), not icon rows or side tabs: each class opens a submenu of its specs, and picking
   one picks both. Closed it says both, in the class's colour. On the sheet it's just your own specs. They were two dropdowns before.
   The full window's header has two columns of dropdowns (`COLUMN_X` and `ns.COLUMN2_X` in Window.lua): this over the version, and the lists over the preset.
-  The version is always shown, grey when the spec has only one. Those without a name of their own say Standard.
+  The version is always shown, with only the versions that have the open recommended list (Feral's Tier 1 is just Cat's), and grey when that's only one. Those without a name of their own say Standard.
 - The preset dropdown (`f.preset` in Gear's UI.lua) picks a combination of the list's own items, such as for a boss: it changes what's in use, not the list, and has no items
   of its own. `list.presets` is `{ { name, items = { [slot] = id, or 0 for empty } } }` (`ns.PresetItem` in Gear.lua); slots that aren't in one, or whose item isn't in the
   list any more, keep their BiS. The one picked is `TomzopoToolsGearCharDB.presets`, by `ns.SetKey`. On a slot's page the preset's item is under Equipped, and the BiS in its old place (`ns.GetOptions`).

@@ -82,6 +82,11 @@ pickClass("DRUID"); pickSpec(2); assert(numLists()==2 and curList()==2 and icon(
 local function shown(i) local hit; radios(f.lists,function(_,_,_,name) i=i-1; if i==0 then hit=name:match("|t (.+)$") end end); return hit end
 pickClass("HUNTER"); assert(shown(1)=="Tier 1" and shown(numLists())=="Pre-Raid")
 pickClass("DRUID"); pickSpec(2); assert(shown(1)=="Tier 1" and shown(2)=="Pre-Raid" and words(f.lists.__text)=="Pre-Raid")
+-- the version dropdown has only the versions with the open list: Feral's Tier 1 is just Cat's
+do local function names() local t={}; versions(function(name) t[#t+1]=name end); return table.concat(t,",") end
+  core.Select("DRUID","Feral","Cat"); pickList(listAt("Pre-Raid")); assert(names():find("^Bear,Cat,Hybrid") and f.dropdown.__en,names())
+  pickList(listAt("Tier 1")); assert(names()=="Cat" and not f.dropdown.__en and words(f.dropdown.__text)=="Cat",names())
+  pickList(listAt("Pre-Raid")); assert(names():find("^Bear,Cat,Hybrid") and f.dropdown.__en,names()); core.Select("DRUID","Feral","Bear") end
 -- WowSims took a version away: a character last on it gets the first one
 do local sel=TomzopoToolsCharDB.last; f:Hide(); TomzopoToolsCharDB.last={class="DRUID",spec="Feral",version="Gone"}; TomzopoTools_Toggle(); assert(f.specDropdown.__text:find("Feral") and core.selected.version.name=="Bear" and curList()); f:Hide(); TomzopoToolsCharDB.last=sel; TomzopoTools_Toggle() end
 for _,specs in pairs(ns.Classes) do for _,s in ipairs(specs) do for _,v in ipairs(s.versions) do for _,l in ipairs(v.sets) do assert(not ns.ListName(l):find("BiS"),l.name) end end end end
