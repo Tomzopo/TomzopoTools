@@ -8,6 +8,11 @@ ns.TOP, ns.FOOT, ns.BESIDE_W = TOP, FOOT, BESIDE_W
 -- The full window's header has two columns of dropdowns left of the progress: class and spec over the version, then a module's own.
 local COLUMN_X, COLUMN_W = 68, 216
 ns.COLUMN2_X, ns.COLUMN2_W = COLUMN_X + COLUMN_W + 8, 144
+-- The buttons at the header's right, Manage lists and Gear's Edit: one over the other, or beside the sheet side by side and narrower.
+local BUTTONS_W, BUTTONS_DOCKED_W = 132, 62
+local PROGRESS_X = 450
+local PROGRESS_W = FULL_W - PROGRESS_X - 10 - BUTTONS_W - 8 -- between the dropdowns and the buttons
+function ns.ButtonWidth() return ns.Docked() and BUTTONS_DOCKED_W or BUTTONS_W end
 
 local f                 -- main window
 local page              -- the module whose tab is open
@@ -62,8 +67,8 @@ end
 -- long text if there's room.
 function PlaceParts()
   local n = Docked() and 0 or f.partsShown
-  local x = f.partsX or 450
-  local width, gap = FULL_W - 80 - x, 4
+  local x = f.partsX or PROGRESS_X
+  local width, gap = PROGRESS_X + PROGRESS_W - x, 4
   local each = n > 0 and math.floor((width - gap * (n - 1)) / n) or 0
   for i, bar in ipairs(f.parts) do
     bar:SetShown(i <= n)
@@ -105,7 +110,7 @@ function ns.PlaceHeader()
   f.dropdown:SetEnabled(#selected.spec.versions > 1 or docked and lists ~= nil) -- grey with only one to pick
   f.dropdown:ClearAllPoints()
   f.dropdown:SetPoint("TOPLEFT", COLUMN_X, -58)
-  f.dropdown:SetWidth(docked and BESIDE_W - 138 or COLUMN_W)
+  f.dropdown:SetWidth(docked and BESIDE_W - COLUMN_X - 16 - BUTTONS_DOCKED_W or COLUMN_W) -- room for the Lists button
   ns.SetDropdownText(f.dropdown, selected.version.name)
   f.lists:SetShown(lists ~= nil and not docked)
   if lists then
@@ -120,7 +125,7 @@ function ns.PlaceHeader()
   for _, module in ipairs(ns.modules) do if module.Header then module.Header(docked, module == page) end end
   if f.parts then -- the smaller bars start right of the dropdowns
     local right, left = f.headerEnd:GetRight(), f:GetLeft()
-    f.partsX = right and left and math.max(450, math.floor(right - left + 14)) or 450
+    f.partsX = right and left and math.max(PROGRESS_X, math.floor(right - left + 14)) or PROGRESS_X
     if not docked then PlaceParts() end
   end
 end
@@ -412,12 +417,15 @@ local function CreateWindow()
     t:SetAtlas("QuestLog-icon-setting")
     t:SetDesaturated(true)
   end, function() ns.OpenSettings() end)
-  f.browse = ns.IconButton(f, "Browse lists", function(t)
-    if ns.HasAtlas("questlog-storylineicon") then t:SetAtlas("questlog-storylineicon") else t:SetTexture("Interface\\Icons\\INV_Misc_Book_09") end
-    t:SetDesaturated(true)
-    t:SetVertexColor(0.55, 0.55, 0.55) -- as dark as the settings icon
-  end, ns.ToggleBrowser)
-  f.browse:SetPoint("RIGHT", f.settings, "LEFT", -2, 0)
+  f.settings:SetPoint("CENTER", f, "TOPLEFT", 26, -70) -- under the portrait, level with the second row
+  f.browse = ns.TextButton(f, BUTTONS_W, ns.ToggleBrowser)
+  f.browse:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+    GameTooltip:SetText("Manage lists")
+    GameTooltip:AddLine("Make, copy, share and import lists, and sort them into sections.", 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  f.browse:SetScript("OnLeave", function() GameTooltip:Hide() end)
   ns.CallModules("Create", f)
 
   f:SetScript("OnShow", function()
@@ -434,6 +442,18 @@ local function CreateWindow()
   ns.ApplyLayout()
 end
 
+-- Manage lists has an arrow for the way the lists fold out of the window, or back in when they're open. Beside the sheet there's only room
+-- for the arrow, not the book. They're part of the text, as on Gear's Edit button.
+function ns.DrawBrowseButton(open, left)
+  if not (f and f.browse) then return end
+  local back = (open or false) ~= (left or false)
+  local atlas = back and "common-icon-backarrow" or "common-icon-forwardarrow"
+  local arrow = ns.HasAtlas(atlas) and " |A:" .. atlas .. ":12:12|a"
+    or " |TInterface\\Buttons\\UI-SpellbookIcon-" .. (back and "Prev" or "Next") .. "Page-Up:16:16|t"
+  local book = ns.HasAtlas("questlog-storylineicon") and "|A:questlog-storylineicon:14:14|a " or "|TInterface\\Icons\\INV_Misc_Book_09:14:14|t "
+  f.browse:SetText((Docked() and "Lists" or book .. "Manage lists") .. arrow)
+end
+
 -- Sizes the window, and each tab's part of it.
 function ns.ApplyLayout()
   if not f then return end
@@ -445,8 +465,9 @@ function ns.ApplyLayout()
   f:SetSize(w, h)
   ns.PlaceHeader()
   f.expand:SetShown(docked)
-  f.settings:ClearAllPoints()
-  f.settings:SetPoint("TOPRIGHT", -10, docked and -60 or -31)
+  f.browse:ClearAllPoints()
+  f.browse:SetPoint("TOPRIGHT", -10, docked and -60 or -31)
+  f.browse:SetWidth(ns.ButtonWidth())
   f.browse:SetShown(page.lists ~= nil)
 
   f.progress:ClearAllPoints()
@@ -454,8 +475,8 @@ function ns.ApplyLayout()
     f.progress:SetPoint("BOTTOM", 0, ns.EDGE)
     f.progress:Shape(w - 12, true)
   else
-    f.progress:SetPoint("TOPLEFT", 450, -29) -- between the dropdowns and the icons
-    f.progress:Shape(FULL_W - 530, false) -- clear of Gear's Edit button, as the smaller bars under it are
+    f.progress:SetPoint("TOPLEFT", PROGRESS_X, -29)
+    f.progress:Shape(PROGRESS_W, false)
   end
   PlaceParts()
   for _, module in ipairs(ns.modules) do
