@@ -418,18 +418,6 @@ end
 
 function ns.HasEnchant(id, enchant) return (TomzopoToolsGearCharDB.enchanted[id] or {})[enchant] ~= nil end
 
--- A list with the player's own changes, for export: { [slotID] = { id, suffix = id, enchant = id } }.
-function ns.ListGear(key, set)
-  local gear = {}
-  for _, slot in ipairs(ns.SLOT_ORDER) do
-    local id, custom = ns.GetSlotItem(key, set, slot)
-    if id and not ns.COSMETIC[slot] then
-      gear[slot] = { id, suffix = not custom and set.suffixID and set.suffixID[slot] or nil, enchant = ns.SlotEnchant(key, set, slot, id, custom) }
-    end
-  end
-  return gear
-end
-
 -- Everything the UI needs to draw a set, in slot order.
 -- How many of a section's items are collected, and how many it has. sections and all are from GetAlternatives.
 function ns.SectionCount(sections, all, section)

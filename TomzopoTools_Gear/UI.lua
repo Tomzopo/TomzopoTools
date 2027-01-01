@@ -1128,12 +1128,6 @@ function module.Expand() TomzopoToolsGearCharDB.list.last = TomzopoToolsGearChar
 function module.Credit() return version.credit end
 module.Source = Source
 
--- For the export module.
-function module.GearSet()
-  local name = spec.name .. ", " .. (version.name == "Standard" and "" or version.name .. ", ") .. ns.ListName(set)
-  return name, ns.ListGear(key, set), ns.SimSettings[set.settings]
-end
-
 local function CreateSelectors()
   f.lists = core.CreateDropdown(f, 170)
   f.lists:SetPoint("TOPLEFT", 68, -58)
@@ -1165,7 +1159,7 @@ local function CreateSelectors()
 end
 
 ---------------------------------------------------------------- the tab
--- Edit mode, for every slot's page: a lock on one of the game's square grey buttons, under the export and settings icons. Grey
+-- Edit mode, for every slot's page: a lock on one of the game's square grey buttons, under the settings icon. Grey
 -- while locked and gold while editing; a word beside it looked out of place. It locks again when the window closes.
 -- The first lock the game has: atlases differ between clients, and a missing one draws nothing.
 local LOCK_ATLASES = { "common-icon-lock", "Forge-Lock", "lock" }
@@ -1278,7 +1272,7 @@ function module.Layout(shown, docked, w, h)
   f.viewButton:SetShown(docked and shown)
   f.lock:SetShown(shown)
   f.lock:ClearAllPoints()
-  if docked then f.lock:SetPoint("RIGHT", f.export or f.settings, "LEFT", -4, 0) -- the icons are on the second row there
+  if docked then f.lock:SetPoint("RIGHT", f.settings, "LEFT", -4, 0) -- the settings icon is on the second row there
   else f.lock:SetPoint("TOPRIGHT", -10, -60) end -- under the settings icon, level with the second row
   f.lock:Draw()
   f.viewButton:SetText(listOnly and "Dressing room" or "Item list")

@@ -91,7 +91,7 @@ do local function from(id) return (select(3,ns.ItemText(id))) end
  local a,b=sides(function() return from(13965) end); assert(a=="Quest: For The Horde!" and from(226773)=="Tier 0.5: Mokvar, Orgrimmar" and b=="Quest: General Drakkisath's Demise",a..b)
  local HELM,ALLY=272515,272760; assert(not ns.Items[HELM] and from(HELM)=="PvP reward" and from(777)=="" and ns.FactionTwins[HELM]==ALLY)
  local set={name="x",items={}}; ns.AddItem("k",1,HELM); ns.SetSlotItem("k",set,1,HELM); ns.AddItem("k",1,ALLY); assert(#TomzopoToolsGearDB.added.k[1]==1,"both sides' versions added")
- a,b=sides(function() return ns.GetSlotItem("k",set,1) end); assert(a==HELM and b==ALLY); a,b=sides(function() return ns.ListGear("k",set)[1][1] end); assert(a==HELM and b==ALLY,"exported the other side's")
+ a,b=sides(function() return ns.GetSlotItem("k",set,1) end); assert(a==HELM and b==ALLY)
  ns.SetSlotItem("k",set,1,nil); a,b=sides(function() local list,mine=ns.GetAlternatives(set,1,nil,"k"); assert(#list==1 and mine[list[1]]); return list[1] end); assert(a==HELM and b==ALLY)
  set.items[1]=HELM; ns.SetSlotItem("k",set,1,ALLY); assert(TomzopoToolsGearDB.custom.k==nil,"the list's own item saved as a change"); ns.RemoveItem("k",1,ALLY); assert(TomzopoToolsGearDB.added.k==nil)
  -- in the window it says where it's from, not that it was added
@@ -166,17 +166,17 @@ do local db,p=TomzopoToolsGearDB,f.flyout; local own=h.entry.enchantID; assert(o
  local function all(b) b=b or button("Swap"); b.__s.OnClick(b,"LeftButton"); assert(p.choosing and #opts()==0 and not add("item") and p.back:IsShown() and not p.reset:IsShown() and not p.show:IsShown()) end
  local function pick(id) local r=row(id); r.__s.OnEnter(r); r.__s.OnClick(r,"LeftButton"); assert(h.entry.enchantID==id and p:IsShown() and not p.choosing and count()==1 and row(id).selected,"picking one should replace it") end
  local function right(id) menu={}; row(id).__s.OnClick(row(id),"RightButton"); return menu end
- local function exported() return ns.ListGear(next(db.enchants),mut[1])[1].enchant end
+ local function saved() return ns.SlotEnchant(next(db.enchants),mut[1],1,h.entry.id) end
  local total=0; for _ in pairs(ns.Enchants[1]) do total=total+1 end
  local function changing() local r=button("Swap"); assert(r and r.enchanted and r.selected and r.unlit and r.arrowButton.icon:IsShown() and r.arrowButton.text.__text=="Swap" and r.textEnd==r.arrowButton.width and not button("Add enchant"),"it should be on the enchant's row"); r.__s.OnEnter(r); r.__s.OnLeave(r) end
  changing()
  all(); assert(not button("Swap") and count()==total and headings()=="Used in this spec's lists,All others" and row(own).selected and p.title.__text=="Head: enchants",headings())
  p.back.__s.OnClick(); assert(p:IsShown() and not p.choosing and count()==1 and opts()[1].entry==h.entry,"back goes to the slot first")
  local other={}; for id in pairs(ns.Enchants[1]) do if id~=own then other[#other+1]=id end end; local a,b=other[1],other[2]
- all(row(own)); assert(row(own).unlit and next(right(a))==nil); pick(a); all(); pick(b); assert(exported()==b,"the pick isn't exported")
+ all(row(own)); assert(row(own).unlit and next(right(a))==nil); pick(a); all(); pick(b); assert(saved()==b,"the pick isn't saved")
  TomzopoToolsGearCharDB.enchanted[h.entry.id]={[a]=1}; all(); assert(row(a).mark.__tex==core.CHECK and row(b).mark.__tex==core.CROSS); TomzopoToolsGearCharDB.enchanted[h.entry.id]=nil; p.back.__s.OnClick()
  right(b)["Restore original enchant"](); assert(h.entry.enchantID==own and next(db.enchants)==nil and not right(own)["Restore original enchant"])
- menu["Remove enchant"](); assert(h.entry.enchant==nil and h.entry.enchantID==nil and count()==0 and exported()==nil and not button("Swap"))
+ menu["Remove enchant"](); assert(h.entry.enchant==nil and h.entry.enchantID==nil and count()==0 and saved()==nil and not button("Swap"))
  all(button("Add enchant")); assert(not button("Swap")); pick(own); changing(); assert(next(db.enchants)==nil,"the list's own is saved as a change")
  -- another slot starts on its page, not on the enchants; slots that take none have no section
  all(); sl(5).__s.OnClick(sl(5),"LeftButton"); assert(p.slot==5 and not p.choosing); sl(11).__s.OnClick(sl(11),"LeftButton"); assert(headings()=="Gear" and not button("Add enchant"),headings()); h.__s.OnClick(h,"LeftButton") end
@@ -468,7 +468,7 @@ assert(f.rep.__pt[2]==f.dropdown and 68+f.dropdown.__w+6+f.rep.__w<=410-10-22-4-
 UnitClass=druid; TomzopoToolsCharDB.sheet=kept; tab.__up(tab,"LeftButton",true); tab.__up(tab,"LeftButton",true)
 TomzopoTools_Toggle(); assert(f:IsShown() and f.__w==980 and f.list:IsShown() and f.left:IsShown() and f.classDropdown:IsShown() and f.classDropdown.__text:find("MAGE")); sheet(false); assert(f:IsShown(),"floating window closed with sheet")
 TomzopoTools_Toggle(); assert(not f:IsShown())
-assert(f.settings and f.export.icon.__tex:find("Export"))
+assert(f.settings)
 ---- with the game's art, which the rest of these checks do without: the model's buttons, and the pieces of the panes
 do local core=TomzopoTools; local set={}; local Atlas=function(s,a) assert(type(a)=="string"); set[a]=s end
  C_Texture={GetAtlasInfo=function() return {} end}; local create=CreateFrame; local function Watch(o) local tex=o.CreateTexture; o.CreateTexture=function() local t=tex(o); t.SetAtlas=Atlas; return t end; return o end; CreateFrame=function(...) return Watch(create(...)) end
@@ -543,62 +543,44 @@ mouse={700,800}; mini.__s.OnUpdate(mini); mini.__s.OnDragStop(mini); assert(near
 setOption("minimap",false); assert(not mini:IsShown()); enterWorld(); assert(not mini:IsShown(),"back after a loading screen")
 setOption("minimap",true); assert(mini:IsShown() and near(-100,0),"dragged place lost")
 GetMinimapShape=function() return "SQUARE" end; TomzopoToolsDB.minimapAngle=45; enterWorld(); assert(near(100-10/math.sqrt(2),100-10/math.sqrt(2)),"off the corner"); GetMinimapShape=nil; TomzopoToolsDB.minimapAngle=nil
----- export and source links, through the real menu
+---- where lists are from, and the box for links
 TomzopoTools_Toggle(); madeUp("PALADIN",3); pickList(1)
 popupTitle,popup=source(); assert(popup=="https://example.com/tier1" and popupTitle=="Some Guide")
 pickList(2); popupTitle,popup=source(); assert(popup=="https://example.com/tier2"); pickList(1)
-popup=nil; f.export.__s.OnClick(f.export); retLink=popup; assert(popupTitle=="WowSims: Retribution, Made up, Tier 1",popupTitle)
- assert(retLink:find("^https://www%.wowsims%.com/forever/paladin/retribution/#"),"no settings in the link")
+popup=nil; core.ShowLink(source()); assert(popup=="https://example.com/tier1" and popupTitle=="Some Guide"); popup=nil
 -- a swapped item keeps the enchant only on the same kind of item
 local rs=uw[1]; local rk=ns.SetKey("PALADIN",ret,ret.versions[#ret.versions],rs)
+local function id16() return (ns.GetSlotItem(rk,rs,16)) end
 local function shown16() for _,e in ipairs((ns.BuildEntries(rk,rs))) do if e.slot==16 then return e.enchant and e.enchant[1] end end end
-assert(shown16()=="Crusader"); ns.SetSlotItem(rk,rs,16,13285); assert(ns.ListGear(rk,rs)[16].enchant==1900); equip[13285]="INVTYPE_WEAPON"; assert(ns.ListGear(rk,rs)[16][1]==13285 and ns.ListGear(rk,rs)[16].enchant==nil and shown16()==nil)
-ns.SetSlotItem(rk,rs,16,0); assert(ns.ListGear(rk,rs)[16]==nil); ns.SetSlotItem(rk,rs,16,nil)
+assert(shown16()=="Crusader"); ns.SetSlotItem(rk,rs,16,13285); assert(shown16()=="Crusader"); equip[13285]="INVTYPE_WEAPON"; assert(id16()==13285 and shown16()==nil)
+ns.SetSlotItem(rk,rs,16,0); assert(id16()==nil); ns.SetSlotItem(rk,rs,16,nil)
 pickClass("MAGE"); popupTitle,popup=source(); assert(popup=="https://www.wowsims.com/forever/mage/dps/" and popupTitle=="WowSims")
-pickClass("DRUID"); pickSpec(4); popup=nil; f.export.__s.OnClick(f.export); assert(popup==nil,"blank list exported")
-wornLinks={[1]="|cnIQ4:|Hitem:12640:2543:0:0:0:0:0:0:60|h[x]|h|r"}
-wornLinks[9]="|cff1eff00|Hitem:10256:7665:::::12734:0:60|h[y]|h|r"
--- worn gear, from the character sheet: for the spec with the most talent points, whatever the window shows
-local worn=ns.wornButton; assert(worn.__parent==CharacterFrame and worn.__pt[1]=="TOPRIGHT" and worn.icon.__tex:find("Export"))
-local function export(...) local points={...}; popup=nil
+-- the player's spec: the one with the most talent points, whatever the window shows
+local function specWith(...) local points={...}
   C_ClassTalents={GetActiveConfigID=function() return 7 end}
   C_Traits={GetConfigInfo=function(c) assert(c==7); return {treeIDs={70}} end, GetGroupDisplayInfoByTreeID=function() return {{groupID=30},{groupID=10},{groupID=20}} end,
     GetGroupCurrencyInfo=function(c,ids) assert(#ids==3); return {{traitNodeGroupID=10,currencyInfos={{spent=points[2]}}},{traitNodeGroupID=20,currencyInfos={{spent=points[3]}}},{traitNodeGroupID=30,currencyInfos={{spent=points[1]}}}} end}
-  worn.__s.OnClick(worn); return popup:match("/forever/(.-)/%?i=gt?#") end
+  return core.PlayerSpec().sim end
 pickClass("MAGE"); local place=TomzopoToolsCharDB.sheet
--- its talents: a digit each in the sim's order, left out if there are none or some aren't known
-do local trees=ns.Talents.DRUID; local nodes={[1]={trees[1][1],5},[2]={trees[1][3],2},[3]={trees[3][2],1},[4]={trees[2][1],0}}; local spent={7,0,1}
-  local function talents(extra) assert(export(unpack(spent))=="druid/balance"); C_Traits.GetTreeNodes=function(t) assert(t==70); return {1,2,3,4,extra} end
-    C_Traits.GetNodeInfo=function(c,id) local n=nodes[id] or {999,1}; return {currentRank=n[2],activeEntry=n[2]>0 and {entryID=n[1]*10} or nil} end
-    C_Traits.GetEntryInfo=function(c,id) return {definitionID=id/10} end; worn.__s.OnClick(worn); return ns.WornTalents() end
-  UnitRace=function() return "Tauren","Tauren",6 end; GetProfessions=function() return nil,7 end; GetProfessionInfo=function(i) assert(i==7); return "Engineering" end
-  assert(talents()=="502--01",ns.WornTalents()); talentLink=popup; assert(popup:find("/druid/balance/?i=gt#",1,true) and popupTitle:find("^WowSims: your gear and talents as Balance\n.*Tauren, Engineering"),popupTitle)
-  spent={8,0,1}; assert(talents(5)==nil and popup:find("?i=g#",1,true) and popupTitle:find("^WowSims: your gear as Balance\n"),"a talent the data doesn't know"); spent={7,0,1}
-  for i=1,3 do nodes[i][2]=0 end; assert(talents()==nil and popup:find("?i=g#",1,true)); GetProfessions=nil end
-TomzopoToolsCharDB.feral=nil; TomzopoToolsCharDB.sheet={class="DRUID",spec="Feral Bear"}; assert(export(40,5,0)=="druid/balance" and export(0,40,5)=="druid/feralbear" and export(1,2,40)=="druid/restoration")
-assert(export(0,0,0)=="druid/feralbear" and export(20,20,0)=="druid/feralbear","no clear spec: the last one looked at")
-TomzopoToolsCharDB.sheet={class="DRUID",spec="Restoration"}; assert(export(0,40,5)=="druid/feralcat")
-TomzopoToolsCharDB.sheet=nil; assert(export(0,0,0)=="druid/balance")
-for c,n in pairs({WARRIOR="warrior/protection",PRIEST="priest/dps",PALADIN="paladin/retribution",SHAMAN="shaman/restoration"}) do local was=UnitClass; UnitClass=function() return c,c end; assert(export(1,2,40)==n,c); UnitClass=was end
+TomzopoToolsCharDB.feral=nil; TomzopoToolsCharDB.sheet={class="DRUID",spec="Feral Bear"}; assert(specWith(40,5,0)=="druid/balance" and specWith(0,40,5)=="druid/feralbear" and specWith(1,2,40)=="druid/restoration")
+assert(specWith(0,0,0)=="druid/feralbear" and specWith(20,20,0)=="druid/feralbear","no clear spec: the last one looked at")
+TomzopoToolsCharDB.sheet={class="DRUID",spec="Restoration"}; assert(specWith(0,40,5)=="druid/feralcat")
+TomzopoToolsCharDB.sheet=nil; assert(specWith(0,0,0)=="druid/balance")
+for c,n in pairs({WARRIOR="warrior/protection",PRIEST="priest/dps",PALADIN="paladin/retribution",SHAMAN="shaman/restoration"}) do local was=UnitClass; UnitClass=function() return c,c end; assert(specWith(1,2,40)==n,c); UnitClass=was end
 -- on login the window and the sheet start on that spec, once; a reload or loading screen leaves them where they were
 do f:Hide(); CharacterFrame.__shown=false
   local function enter(login,reload) for _,x in ipairs(frames) do if x.__ev and x.__ev.PLAYER_ENTERING_WORLD and x~=ev then x.__s.OnEvent(x,"PLAYER_ENTERING_WORLD",login,reload) end end; flush(); f:Hide() end
   local function open() TomzopoTools_Toggle(); local l=TomzopoToolsCharDB.last; f:Hide(); return l.class.."/"..l.spec.."/"..l.version end
-  export(0,40,5); TomzopoToolsCharDB.feral="Feral Bear"; TomzopoToolsCharDB.last={class="MAGE",spec="Fire",version="Standard"}
+  specWith(0,40,5); TomzopoToolsCharDB.feral="Feral Bear"; TomzopoToolsCharDB.last={class="MAGE",spec="Fire",version="Standard"}
   enter(false,true); assert(open()=="MAGE/Fire/Standard","moved by a reload"); enter(true,false); assert(open()=="DRUID/Feral Bear/Bear",open())
   TomzopoTools_Toggle(); versions(function(n,_,pick) if n=="Hybrid" then pick() end end); f:Hide(); enter(true,false); assert(open()=="DRUID/Feral Bear/Hybrid","version forgotten")
   TomzopoTools_Toggle(); pickClass("MAGE"); f:Hide(); assert(open():find("^MAGE"),"moved again in the same session"); enter(false,false); assert(open():find("^MAGE"),"moved by a loading screen")
   TomzopoToolsCharDB.sheet={class="DRUID",spec="Balance",version="Standard"}; enter(true,false); sheet(true); if not f:IsShown() then tab.__up(tab,"LeftButton",true) end
   assert(f.__w==410 and TomzopoToolsCharDB.sheet.spec=="Feral Bear",TomzopoToolsCharDB.sheet.spec); sheet(false); TomzopoToolsCharDB.sheet=nil; TomzopoTools_Toggle(); pickClass("DRUID"); pickSpec(1) end
-C_Traits.GetConfigInfo=function() error("not loaded") end; worn.__s.OnClick(worn); assert(popup:find("/druid/balance/"),"talents not loaded")
-C_ClassTalents,C_Traits=nil,nil; TomzopoToolsCharDB.sheet=place; worn.__s.OnClick(worn); wornLink=popup; assert(popupTitle:find("^WowSims: your gear as "))
-local links0=wornLinks; wornLinks={}; popup=nil; worn.__s.OnClick(worn); assert(popup==nil,"nothing worn"); wornLinks=links0; pickClass("DRUID"); pickSpec(1)
-links={}
+C_Traits.GetConfigInfo=function() error("not loaded") end; assert(core.PlayerSpec().sim=="druid/balance","talents not loaded")
+C_ClassTalents,C_Traits=nil,nil; TomzopoToolsCharDB.sheet=place; pickClass("DRUID"); pickSpec(1)
 for c,list in pairs(ns.Classes) do for i,sp in ipairs(list) do for _,v in ipairs(sp.versions) do for _,base in ipairs(v.sets) do for _,s in ipairs({base,base.tier}) do
-  local gear=ns.ListGear(ns.SetKey(c,sp,v,s),s); local want={}
   for slot,id in pairs(s.enchant or {}) do local t=ns.Enchants[slot][id]; assert(t and t[1]~="" and t[2]~="" and (t.item or t.spell) and id~=911,"enchant without a name: "..id) end
-  for slot,g in pairs(gear) do want[#want+1]=g[1]..","..(g.suffix or 0)..","..(g.enchant or 0) end
-  local link=ns.SimLink(core.Classes[c][i],gear,ns.SimSettings[s.settings]); assert((not link or (link:find("?i=g#",1,true)==nil)==(s.settings~=nil))); assert((link==nil)==(next(s.items)==nil)); if link then links[#links+1]={link,table.concat(want," ")} end
 end end end end end
 ---- consumables tab
 faction='Horde'; wornLinks={}; if not f:IsShown() then TomzopoTools_Toggle() end
@@ -735,7 +717,7 @@ do local bar=f.progress; assert(bar.__w==398 and bar.__h==21,"not a strip on the
  for _,x in ipairs(f.parts) do assert(not x:IsShown()) end; ns.Refresh() end; assert(f.__w==410 and f.consumes:IsShown() and not f.viewButton:IsShown() and row("mh_imbue"))
 assert(f.consumeEdges.bottom:IsShown() and not f.consumeEdges.divider:IsShown() and not f.shopping:IsShown() and headed("Weapons")); do local r=row("flask"); assert(not r.columns and not r.effect:IsShown() and not r.under:IsShown() and not r.sourceIcon:IsShown() and r.source.__text==r.entry.label); setOption("compactConsumes",false); assert(r.source.__text:find(": ") and r.name.__w==0); setOption("compactConsumes",true) end; click(row("mh_imbue")); assert(paged() and f.consumes.page.back.title.__text=="Main hand stone or oil"); f.consumes.page.back.__s.OnClick(); assert(not paged() and row("flask"))
 gearTab.__up(gearTab,"LeftButton",true); assert(f.left:IsShown() and not f.consumes:IsShown() and f.viewButton:IsShown() and f.progress.text.__text:find("collected"))
-assert(f.lock:IsShown() and f.lock.__pt[2]==f.export and f.lock.__w==22 and f.lock.icon.__tex:find("LockIcon"),"beside the sheet the lock is by the export icon")
+assert(f.lock:IsShown() and f.lock.__pt[2]==f.settings and f.lock.__w==22 and f.lock.icon.__tex:find("LockIcon"),"beside the sheet the lock is by the settings icon")
 sheet(false); TomzopoTools_Toggle(); assert(f.left:IsShown() and f.list:IsShown() and credit():find("Some Guide"))
 -- our text is in the game's font objects, copied in ns.FONT
 local font=TomzopoToolsGameFontNormal; assert(font and font.__base=="GameFontNormal" and font.__font==TomzopoTools.FONT and TomzopoTools.FONT=="Fonts\\2002.TTF")

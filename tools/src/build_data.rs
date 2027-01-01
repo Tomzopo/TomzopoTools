@@ -98,10 +98,7 @@ struct Guide {
     alts: BTreeMap<i64, Vec<i64>>,
     url: Option<String>,
     tier: Option<Source>,
-    settings: Option<Settings>,
 }
-/// The start of a sim link and its checksum's two halves
-type Settings = (String, i64, i64);
 
 struct Version {
     name: &'static str,
@@ -298,8 +295,6 @@ struct Builder {
     enchants: BTreeMap<i64, BTreeSet<i64>>,
     used: BTreeSet<i64>,
     files: BTreeSet<String>,
-    /// sim settings, shared by the lists that use the same ones
-    settings: Vec<Settings>,
     lists: usize,
     blank: usize,
 }
@@ -315,7 +310,6 @@ impl Builder {
             enchants: BTreeMap::new(),
             used: BTreeSet::new(),
             files: BTreeSet::new(),
-            settings: vec![],
             lists: 0,
             blank: 0,
         })
@@ -387,18 +381,8 @@ impl Builder {
         if let Some(url) = guide.and_then(|g| g.url.as_ref()) {
             lua += &format!("url = {}, ", q(url));
         }
-        if let Some(settings) = guide.and_then(|g| g.settings.as_ref()) {
-            let at = self.settings.iter().position(|s| s == settings).unwrap_or_else(|| {
-                self.settings.push(settings.clone());
-                self.settings.len() - 1
-            });
-            lua += &format!("settings = {}, ", at + 1);
-        }
         lua += &format!("items = {{ {} }}", join(gear.iter().map(|(s, i)| format!("[{s}] = {}", i.id)), ", "));
         let suffixes: Vec<_> = gear.iter().filter_map(|(s, i)| Some((s, i.suffix?))).collect();
-        if !suffixes.is_empty() {
-            lua += &format!(", suffixID = {{ {} }}", join(suffixes.iter().map(|(s, i)| format!("[{s}] = {i}")), ", "));
-        }
         if !enchants.is_empty() {
             lua += &format!(", enchant = {{ {} }}", join(enchants.iter().map(|(s, e)| format!("[{s}] = {e}")), ", "));
         }
@@ -569,8 +553,6 @@ pub fn run(repo: &Path, out: &Path) -> Result<()> {
         twins.iter().filter(|(horde, alliance)| b.used.contains(horde) || b.used.contains(alliance)).flat_map(|(h, a)| [*h, *a]).collect::<Vec<_>>(),
     );
     gear.extend(factions::lua(&twins, &b.items)?);
-    gear.extend(["}", "-- { start of a sim link, its checksum }: see TomzopoTools_Export/Export.lua", "ns.SimSettings = {"].map(String::from));
-    gear.extend(b.settings.iter().map(|(start, low, high)| format!("  {{ {}, {low}, {high} }},", q(start))));
     gear.extend(["}", "-- [itemID] = { name, quality, source, the Alliance's source if it's another }", "ns.Items = {"].map(String::from));
     let missing: Vec<_> = b.used.iter().filter(|i| !b.items.contains_key(i)).collect();
     if !missing.is_empty() {
@@ -626,30 +608,7 @@ pub fn run(repo: &Path, out: &Path) -> Result<()> {
     gear.push("}".into());
     println!("shirt and tabard candidates {}", cosmetic.len());
 
-    // The sim writes talents as a digit each, in the order of its own trees. definitionId is the game's ID for a talent.
-    let mut talents = head(&["-- class = { its three trees, each the game's IDs of its talents in the sim's order }", "ns.Talents = {"]);
-    for (class, _) in &classes {
-        let trees = read_json(repo.join(format!("ui/sim/talents/trees/{}.json", class.to_lowercase())))?;
-        let trees = trees.as_array().filter(|t| t.len() == 3).with_context(|| format!("{class} hasn't three talent trees"))?;
-        talents.push(format!("  {class} = {{"));
-        for tree in trees {
-            let mut ids = vec![];
-            for t in list(tree, "talents") {
-                ensure!(int(t, "maxPoints")? < 10, "more than a digit of points in {class}: {t}");
-                ids.push(int(t, "definitionId")?);
-            }
-            talents.push(format!("    {{ {} }}, -- {}", join(ids, ", "), text(tree, "name")?));
-        }
-        talents.push("  },".into());
-    }
-    talents.push("}".into());
-
-    for (path, part) in [
-        ("TomzopoTools/Specs.lua", core),
-        ("TomzopoTools_Gear/Data.lua", gear),
-        ("TomzopoTools_Export/Data.lua", talents),
-        ("TomzopoTools_Consumables/Data.lua", cons),
-    ] {
+    for (path, part) in [("TomzopoTools/Specs.lua", core), ("TomzopoTools_Gear/Data.lua", gear), ("TomzopoTools_Consumables/Data.lua", cons)] {
         fs::write(out.join(path), part.join("\n") + "\n").with_context(|| path.to_string())?;
     }
     println!(
@@ -707,21 +666,20 @@ mod tests {
         let db = serde_json::json!({ "randomSuffixes": [{ "id": 7, "name": "of the Bear" }] });
         let mut b = Builder::new(Path::new(""), &db, Value::Null)?;
         let gear = |first| -> Gear { (1..=15).map(|s| (s, Item { id: first + s, suffix: None, enchant: None })).collect() };
-        let settings = Some(("abc".to_string(), 1, 2));
-        let tier = Source::Guide(Box::new(Guide { gear: gear(200), alts: BTreeMap::new(), url: None, tier: None, settings: settings.clone() }));
+        let tier = Source::Guide(Box::new(Guide { gear: gear(200), alts: BTreeMap::new(), url: None, tier: None }));
         let mut best = gear(100);
         best.insert(8, Item { id: 108, suffix: Some(7), enchant: Some(911) });
         let alts = BTreeMap::from([(1, vec![301, 302]), (2, vec![])]);
-        let guide = Guide { gear: best, alts, url: Some("https://example.com".into()), tier: Some(tier), settings };
+        let guide = Guide { gear: best, alts, url: Some("https://example.com".into()), tier: Some(tier) };
         let items = |first: i64| join((1..=15).map(|s| format!("[{s}] = {}", first + s)), ", ");
         let want = format!(
-            "{{ name = \"BiS\", url = \"https://example.com\", settings = 1, items = {{ {} }}, suffixID = {{ [8] = 7 }}, enchant = {{ [8] = 8737 }}, \
-             suffix = {{ [8] = \"of the Bear\" }}, alts = {{ [1] = {{ 301, 302 }} }},\n        tier = {{ name = \"BiS (tier)\", settings = 1, items = {{ {} }} }} }}",
+            "{{ name = \"BiS\", url = \"https://example.com\", items = {{ {} }}, enchant = {{ [8] = 8737 }}, \
+             suffix = {{ [8] = \"of the Bear\" }}, alts = {{ [1] = {{ 301, 302 }} }},\n        tier = {{ name = \"BiS (tier)\", items = {{ {} }} }} }}",
             items(100),
             items(200)
         );
         assert_eq!(b.list("BiS", &Source::Guide(Box::new(guide)))?, want);
-        assert!(b.settings.len() == 1 && b.used.contains(&302) && b.used.contains(&215) && b.enchants[&8].contains(&8737));
+        assert!(b.used.contains(&302) && b.used.contains(&215) && b.enchants[&8].contains(&8737));
         Ok(())
     }
 }
