@@ -36,7 +36,7 @@ ns.selected = {} -- class, spec and version, the last two from ns.Classes. Only 
 --     Shown()                       class, spec and version, as in its own data, the open list, and the version of it in use
 --     Provided(version)             the lists that come with the addon
 --     Name(list), Icon(list)        as shown
---     Status(list)                  how much of it there is, for the browser
+--     Status(list, version)         how much of it there is, for the browser, which has every version's lists
 --     Source(list)                  who a provided one is from: a name and link
 --     CopyName(list)                what to call a copy of a provided one
 --     New(class, spec, version, name, from)   makes one of the player's, blank or as a copy of from, which is the spec's

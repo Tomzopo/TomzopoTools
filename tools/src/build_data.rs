@@ -126,6 +126,7 @@ fn pair(slot: i64) -> i64 {
 
 struct Version {
     name: &'static str,
+    icon: Option<&'static str>, // where a spec has several, to tell them apart
     lists: Vec<(&'static str, Source)>,
     credit: Option<String>, // if not WowSims
 }
@@ -139,7 +140,11 @@ fn spec(name: &'static str, icon: &'static str, versions: Vec<Version>) -> Spec 
     Spec { name, icon, versions }
 }
 fn version(name: &'static str, lists: Vec<(&'static str, Source)>) -> Version {
-    Version { name, lists, credit: None }
+    Version { name, icon: None, lists, credit: None }
+}
+/// One of a spec's several versions.
+fn build(name: &'static str, icon: &'static str, lists: Vec<(&'static str, Source)>) -> Version {
+    Version { icon: Some(icon), ..version(name, lists) }
 }
 fn one(lists: Vec<(&'static str, Source)>) -> Vec<Version> {
     vec![version("Standard", lists)]
@@ -185,16 +190,16 @@ fn classes() -> Vec<(&'static str, Vec<Spec>)> {
             spec("Balance", "Spell_Nature_StarFall", one(two("druid/balance", "defaults.siml", "gear_sets/pre_raid.gear.siml"))),
             spec("Feral Cat", "Ability_Druid_CatForm", vec![version("Cat", two(cat, "phase_1.gear.siml", "cat.gear.siml"))]),
             spec("Feral Bear", "Ability_Racial_BearForm", vec![
-                version("Bear", only("Default", bear, "bear.gear.siml")),
-                version("Hybrid", only("Default", bear, "hybrid.gear.siml"))]),
+                build("Bear", "Ability_Racial_BearForm", only("Default", bear, "bear.gear.siml")),
+                build("Hybrid", "Ability_Druid_CatForm", only("Default", bear, "hybrid.gear.siml"))]),
             spec("Restoration", "Spell_Nature_HealingTouch", healer())]),
         ("HUNTER", vec![
             spec("Beast Mastery", "Ability_Druid_FerociousBite", one(hunter("turret"))),
             spec("Marksmanship", "Ability_Marksmanship", one(hunter("turret"))),
             spec("Survival", "Ability_Hunter_SwiftStrike", vec![
-                version("Melee weave", hunter("weave")),
-                version("Melee", hunter("melee")),
-                version("Ranged", hunter("turret"))])]),
+                build("Melee weave", "Ability_Hunter_SwiftStrike", hunter("weave")),
+                build("Melee", "Ability_MeleeDamage", hunter("melee")),
+                build("Ranged", "Ability_Marksmanship", hunter("turret"))])]),
         ("MAGE", vec![
             spec("Arcane", "Spell_Holy_MagicalSentry", one(two(mage, "raidArcane.gear.json", "preraid.gear.json"))),
             spec("Fire", "Spell_Fire_FlameBolt", one(two(mage, "raidFire.gear.json", "preraidFire.gear.json"))),
@@ -202,11 +207,11 @@ fn classes() -> Vec<(&'static str, Vec<Spec>)> {
         ("PALADIN", vec![
             spec("Holy", "Spell_Holy_HolyBolt", healer()),
             spec("Protection", "Spell_Holy_DevotionAura", vec![
-                version("Balanced", two(prot, "balanced_bis.gear.siml", "balanced_prebis.gear.siml")),
-                version("Offensive", only("PreBiS", prot, "offensive_prebis.gear.siml"))]),
+                build("Balanced", "Spell_Holy_DevotionAura", two(prot, "balanced_bis.gear.siml", "balanced_prebis.gear.siml")),
+                build("Offensive", "Spell_Holy_SealOfFury", only("PreBiS", prot, "offensive_prebis.gear.siml"))]),
             spec("Retribution", "Spell_Holy_AuraOfLight", vec![
-                version("Unsealed Wrath", two(ret, "p1_unsealed_wrath.gear.siml", "default.gear.siml")),
-                version("Holy Shock", two(ret, "p1_holy_shock.gear.siml", "holy_shock.gear.siml"))])]),
+                build("Unsealed Wrath", "Ability_ThunderClap", two(ret, "p1_unsealed_wrath.gear.siml", "default.gear.siml")),
+                build("Holy Shock", "Spell_Holy_SearingLight", two(ret, "p1_holy_shock.gear.siml", "holy_shock.gear.siml"))])]),
         ("PRIEST", vec![
             spec("Discipline", "Spell_Holy_WordFortitude", healer()),
             spec("Holy", "Spell_Holy_GreaterHeal", healer()),
@@ -215,8 +220,8 @@ fn classes() -> Vec<(&'static str, Vec<Spec>)> {
             spec("Assassination", "Ability_Rogue_Eviscerate", vec![
                 version("Mutilate", two(rogue, "muti/muti.gear.json", "muti/muti_preraid.gear.json"))]),
             spec("Combat", "Ability_BackStab", vec![
-                version("Sinister Strike", two(rogue, "sinister/sinister_ar.gear.json", "sinister/sinister_preraid.gear.json")),
-                version("Backstab", two(rogue, "backstab/backstab.gear.json", "backstab/backstab_preraid.gear.json"))]),
+                build("Sinister Strike", "Spell_Shadow_RitualOfSacrifice", two(rogue, "sinister/sinister_ar.gear.json", "sinister/sinister_preraid.gear.json")),
+                build("Backstab", "Ability_BackStab", two(rogue, "backstab/backstab.gear.json", "backstab/backstab_preraid.gear.json"))]),
             spec("Subtlety", "Ability_Stealth", vec![
                 version("Hemorrhage", two(rogue, "hemo/hemo.gear.json", "hemo/hemo_preraid.gear.json"))])]),
         ("SHAMAN", vec![
@@ -227,16 +232,16 @@ fn classes() -> Vec<(&'static str, Vec<Spec>)> {
             spec("Affliction", "Spell_Shadow_DeathCoil", vec![
                 version("Wrack", two(lock, "aff_wrack.gear.json", "aff_wrack_preraid.gear.json"))]),
             spec("Demonology", "Spell_Shadow_Metamorphosis", vec![
-                version("Fire Brand", two(lock, "demo_fire_brand.gear.json", "demo_fire_brand_preraid.gear.json")),
-                version("Shadow Brand", two(lock, "demo_shadow_brand.gear.json", "demo_shadow_brand_preraid.gear.json"))]),
+                build("Fire Brand", "Spell_Fire_SoulBurn", two(lock, "demo_fire_brand.gear.json", "demo_fire_brand_preraid.gear.json")),
+                build("Shadow Brand", "Spell_Shadow_ShadowBolt", two(lock, "demo_shadow_brand.gear.json", "demo_shadow_brand_preraid.gear.json"))]),
             spec("Destruction", "Spell_Shadow_RainOfFire", one(two(lock, "destro.gear.json", "destro_preraid.gear.json")))]),
         ("WARRIOR", vec![
             spec("Arms", "Ability_Warrior_SavageBlow", one(two(warrior, "bis_arms.gear.json", "prebis_arms.gear.json"))),
             spec("Fury", "Ability_Warrior_InnerRage", vec![
                 version("Dual wield", two(warrior, "bis_fury.gear.json", "prebis_fury.gear.json"))]),
             spec("Protection", "Ability_Warrior_DefensiveStance", vec![
-                version("Balanced", two(tank, "bis_balanced.gear.json", "prebis_balanced.gear.json")),
-                version("Offensive", two(tank, "bis_offensive.gear.json", "prebis_offensive.gear.json"))])]),
+                build("Balanced", "Ability_Warrior_DefensiveStance", two(tank, "bis_balanced.gear.json", "prebis_balanced.gear.json")),
+                build("Offensive", "Ability_Warrior_OffensiveStance", two(tank, "bis_offensive.gear.json", "prebis_offensive.gear.json"))])]),
     ]
 }
 
@@ -577,7 +582,7 @@ pub fn run(repo: &Path, out: &Path) -> Result<()> {
         }
         for spec in specs {
             let page = b.sim_page(class, spec.name)?;
-            let versions = join(spec.versions.iter().map(|v| format!("{{ name = {} }}", q(v.name))), ", ");
+            let versions = join(spec.versions.iter().map(|v| format!("{{ name = {}{} }}", q(v.name), v.icon.map_or(String::new(), |i| format!(", icon = {}", q(i))))), ", ");
             core.push(format!("    {{ name = {}, icon = {}, sim = {}, versions = {{ {versions} }} }},", q(spec.name), q(spec.icon), q(&page)));
             gear.push(format!("    {{ name = {}, versions = {{", q(spec.name)));
             let mut picks = vec![];

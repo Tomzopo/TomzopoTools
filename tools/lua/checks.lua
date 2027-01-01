@@ -6,7 +6,7 @@ login(); ev.__s.OnEvent(ev,"BAG_UPDATE_DELAYED"); flush()
 gear.CanChange=function() return true end -- these change the provided lists, which players can't; browser.lua checks that they can't
 TomzopoTools_Toggle()
 local f=TomzopoToolsFrame
-assert(f:IsShown() and f.specDropdown.__text:find("Balance "..core.ClassName("DRUID"),1,true) and f.specDropdown.__w==216 and f.progress.__pt[2]==450 and f.lists.__pt[2]==292 and f.lists.__pt[3]==-29 and f.lists.__w==144 and f.preset:IsShown() and f.preset.__text=="BiS" and f.preset.__w==144 and f.preset.__pt[2]==292 and f.preset.__pt[3]==-58 and f.progress.__pt[2]+f.progress.__w==830 and f.dropdown:IsShown() and f.dropdown.__en==false and f.dropdown.__text=="Standard", f.specDropdown.__text)
+assert(f:IsShown() and f.specDropdown.__text:find("Balance "..core.ClassName("DRUID"),1,true) and f.specDropdown.__w==216 and f.progress.__pt[2]==450 and f.lists.__pt[2]==292 and f.lists.__pt[3]==-29 and f.lists.__w==144 and f.preset:IsShown() and words(f.preset.__text)=="BiS" and f.preset.__w==144 and f.preset.__pt[2]==292 and f.preset.__pt[3]==-58 and f.progress.__pt[2]+f.progress.__w==830 and f.dropdown:IsShown() and f.dropdown.__en==false and words(f.dropdown.__text)=="Standard", f.specDropdown.__text)
 assert(f.progress.text.__text=="0 / 16 collected", f.progress.text.__text)
 -- the bar's colour goes by how much is there, and is green only when it's all of it
 do local seen={}; for i=0,16 do core.SetProgress(i,16,""); assert(f.progress.fill:IsShown()==(i>0) and f.progress.flare:IsShown()==(i>0 and i<16))
@@ -49,18 +49,19 @@ do local db,ch=TomzopoToolsGearDB,TomzopoToolsGearCharDB; local k="HUNTER/Surviv
 noop2=function() end
 -- walk every class, spec, version and list through the real controls
 local n,specs=0,0
-local function radios(dd,fn) dd.__gen(nil,{CreateTitle=noop2,CreateDivider=noop2,CreateButton=noop2,CreateRadio=function(_,name,isSel,pick) fn(name,isSel,pick) end}) end
+local function radios(dd,fn) dd.__gen(nil,{CreateTitle=noop2,CreateDivider=noop2,CreateButton=noop2,CreateRadio=function(_,name,isSel,pick) fn(words(name),isSel,pick,name) end}) end
 -- the lists only change in edit mode, which ends when the window closes
 function edit(on) if f.flyout.editing~=on then f.editButton.__s.OnClick(f.editButton) end end
 -- class and spec are one menu: a class opens its specs. Picking a class here is picking its first spec, unless it's the one in view
 local function pickClass(c) local hit; for _,m in ipairs(specMenu()) do if m.name:lower():find("classicon_"..c:lower()) then hit=true; if not m.isSel() then m[1].pick(); assert(m.isSel() and m[1].isSel()) end end end; assert(hit,c) end
 local function pickSpec(i) local m=ownSpecs(); assert(m[i]); m[i].pick(); assert(m[i].isSel()) end
-local function versions(fn) f.dropdown.__gen(nil,{CreateTitle=noop2,CreateDivider=noop2,CreateButton=noop2,CreateRadio=function(_,name,isSel,pick) fn(name,isSel,pick) end}) end
-local function madeUp(class,i) pickClass(class); pickSpec(i); local hit; versions(function(name,_,pick) if name=="Made up" then hit=true; pick() end end); assert(hit); local v=ns.Classes[class][i].versions; return v[#v].sets end
+local function versions(fn) f.dropdown.__gen(nil,{CreateTitle=noop2,CreateDivider=noop2,CreateButton=function() return {CreateButton=noop2} end,CreateRadio=function(s,name,isSel,pick) if not pick then return s end; fn(words(name),isSel,pick) end}) end
+do for class,specs in pairs(core.Classes) do for _,s in ipairs(specs) do local seen={}; for _,v in ipairs(s.versions) do if v.name~="Made up" then assert((v.icon~=nil)==(#s.versions>1 and s.versions[2].name~="Made up"),class.." "..s.name.." "..v.name.." icon"); if v.icon then assert(not seen[v.icon],"two builds with one icon"); seen[v.icon]=true end end end end end end
+local function madeUp(class,i) pickClass(class); pickSpec(i); core.Select(class,core.selected.spec.name,"Made up"); assert(core.selected.version.name=="Made up"); local v=ns.Classes[class][i].versions; return v[#v].sets end
 for c,list in pairs(ns.Classes) do pickClass(c)
   do local m,sel=specMenu(),0; assert(#m==9); for _,x in ipairs(m) do assert(x.pick==nil and #x>0,"a class without its specs"); if x.isSel() then sel=sel+1 end; for _,y in ipairs(x) do if y.isSel() then sel=sel+10; assert(x.isSel(),"a spec of another class marked") end end end; assert(sel==11,"not one class and one spec marked") end
   for i,sp in ipairs(list) do pickSpec(i); specs=specs+1; assert(f.specDropdown.__text:find(sp.name.." "..core.ClassName(c),1,true) and f.specDropdown.__text:find(core.Classes[c][i].icon,1,true))
-    assert(f.dropdown:IsShown() and f.dropdown.__en==(#sp.versions>1) and f.dropdown.__text==core.selected.version.name)
+    assert(f.dropdown:IsShown() and f.dropdown.__en==(#sp.versions>1) and words(f.dropdown.__text)==core.selected.version.name)
     local seen=0
     versions(function(name,isSel,pick) seen=seen+1; pick(); assert(isSel(),name)
       for k=1,numLists() do pickList(k); assert(curList()==k); n=n+1
@@ -70,12 +71,12 @@ for c,list in pairs(ns.Classes) do pickClass(c)
   assert(#ownSpecs()==#list) end
 assert(specs==28,"specs "..specs)
 -- list dropdown: an icon each, and the raid icon only for lists with raid gear (or blank ones)
-local function icon(i) local hit; radios(f.lists,function(name) i=i-1; if i==0 then hit=name:match("|T([^:]+)") end end); return hit end
+local function icon(i) local hit; radios(f.lists,function(_,_,_,name) i=i-1; if i==0 then hit=name:match("|T([^:]+)") end end); return hit end
 pickClass("HUNTER"); assert(numLists()==2 and icon(1):find("Magtheridon") and icon(2):find("Drakkisath"))
 pickClass("PALADIN"); pickSpec(2); assert(numLists()==2 and icon(1):find("Magtheridon") and icon(2):find("Drakkisath")); pickSpec(1); assert(icon(1):find("Magtheridon"),"blank BiS list")
 pickClass("DRUID"); pickSpec(3); assert(numLists()==1 and icon(1):find("Drakkisath")); do local l=ns.Classes.DRUID[3].versions[1].sets[1]; local was=l.name; l.name="BiS"; assert(icon(1):find("Drakkisath"),"a BiS list without raid gear"); l.name=was end
 -- BiS and PreBiS are shown as Tier 1 and Pre-Raid, while the data and saved choices keep the old names
-local function shown(i) local hit; radios(f.lists,function(name) i=i-1; if i==0 then hit=name:match("|t (.+)$") end end); return hit end
+local function shown(i) local hit; radios(f.lists,function(_,_,_,name) i=i-1; if i==0 then hit=name:match("|t (.+)$") end end); return hit end
 pickClass("HUNTER"); assert(shown(1)=="Tier 1" and shown(2)=="Pre-Raid")
 pickClass("DRUID"); pickSpec(3); assert(shown(1)=="Default")
 -- WowSims took a version away: a character last on it gets the first one
@@ -120,7 +121,7 @@ for _,specs in pairs(ns.Classes) do for _,sp in ipairs(specs) do for _,v in ipai
 local pre=madeUp("HUNTER",3); pickList(1); popupTitle,popup=source(); assert(popup=="https://example.com/raid" and popupTitle=="Some Guide",popupTitle)
 assert(not f.rep:IsShown(),"raid list with a reputation")
 -- reputation: a dropdown of its own, on lists that have it, saving its own changes
-local function choose(dd,text) local hit; radios(dd,function(name,isSel,pick) if name==text then hit=true; pick(); assert(isSel()) end end); assert(hit and dd.__text==text,text) end
+local function choose(dd,text) local hit; radios(dd,function(name,isSel,pick) if name==text then hit=true; pick(); assert(isSel()) end end); assert(hit and words(dd.__text)==text,text) end
 pickList(2); assert(f.rep:IsShown() and f.rep.__text=="Alterac Valley" and sl(3).entry.id==pre[2].items[3])
 assert(f.dropdown:IsShown() and f.dropdown.__pt[2]==68 and f.preset.__pt[2]==292 and f.rep.__pt[2]==f.preset)
 choose(f.rep,"Darkspear"); assert(sl(3).entry.id==pre[3].items[3] and pre[3].items[3]~=pre[2].items[3]); popupTitle,popup=source(); assert(popup:find("rep=darkspear",1,true))
@@ -135,7 +136,7 @@ do local n,side=0,faction; for _,fac in ipairs({"Horde","Alliance"}) do faction=
 -- presets: combinations of the list's own items, picked in the last dropdown, that change what's in use but not the list
 do local db,docked,editing=TomzopoToolsGearDB,core.Docked,f.flyout.editing; edit(false); local function on(id) for _,l in ipairs(tried) do if l:match("^item:(%d+)")==tostring(id) then return true end end end
  local k="SHAMAN/Elemental/Standard/PreBiS"; local head,ring1,ring2,demon=ele.alts[1][1],ele.items[11],ele.items[12],12640; local bis=ele.items[1]
- assert(f.preset.__en==false and f.preset.__text=="BiS","nothing to pick without presets")
+ assert(f.preset.__en==false and words(f.preset.__text)=="BiS","nothing to pick without presets")
  ele.situational={[3]={demon}}; ele.presets={{name="Umbrinoth",items={[1]=head,[3]=demon,[11]=ring2,[12]=ring1,[16]=0,[5]=4}},{name="Other",items={}}}; core.PlaceHeader(); ns.Refresh()
  local function rows() local t={}; for _,r in ipairs(f.rows.rows) do if r:IsShown() and r.entry then t[r.entry.slot]=r.entry.id or 0 end end; return t end
  local names={}; radios(f.preset,function(name,isSel) names[#names+1]=name..(isSel() and "*" or "") end); assert(table.concat(names,",")=="BiS*,Umbrinoth,Other" and f.preset.__en==true)
@@ -153,12 +154,12 @@ do local db,docked,editing=TomzopoToolsGearDB,core.Docked,f.flyout.editing; edit
  do setOption("trackSituational",true); local function bars() return f.progress.text.__text.."|"..f.parts[1].texts[1].."|"..f.parts[2].texts[1] end; local was=bars(); owned[demon]=1; ns.Refresh(); local with=bars(); assert(with~=was)
   choose(f.preset,"BiS"); assert(bars()==with and with:find("Situational 1 / 1",1,true),bars()); choose(f.preset,"Umbrinoth"); assert(bars()==with,bars()); owned[demon]=nil; TomzopoToolsGearCharDB.seen[demon]=nil; setOption("trackSituational",false) end
  -- it's remembered for the list, editing is on the BiS, and the sheet has no presets
- pickList(1); assert(f.preset.__text=="BiS" and f.preset.__en==false); pickList(2); assert(f.preset.__text=="Umbrinoth" and rows()[1]==head)
- edit(true); assert(f.preset.__text=="BiS" and rows()[1]==bis and on(bis) and not on(head)); edit(false); assert(f.preset.__text=="Umbrinoth" and rows()[1]==head and on(head))
+ pickList(1); assert(words(f.preset.__text)=="BiS" and f.preset.__en==false); pickList(2); assert(words(f.preset.__text)=="Umbrinoth" and rows()[1]==head)
+ edit(true); assert(words(f.preset.__text)=="BiS" and rows()[1]==bis and on(bis) and not on(head)); edit(false); assert(words(f.preset.__text)=="Umbrinoth" and rows()[1]==head and on(head))
  edit(true); choose(f.preset,"Umbrinoth"); assert(not f.flyout.editing and rows()[1]==head)
  core.Docked=function() return true end; ns.Refresh(); assert(rows()[1]==bis); core.Docked=docked; ns.Refresh()
  -- an item that's gone from the list, and a preset that's gone
- ele.situational=nil; ns.Refresh(); assert(rows()[3]==ele.items[3]); ele.presets={{name="Other",items={}}}; core.PlaceHeader(); ns.Refresh(); assert(f.preset.__text=="BiS" and rows()[1]==bis)
+ ele.situational=nil; ns.Refresh(); assert(rows()[3]==ele.items[3]); ele.presets={{name="Other",items={}}}; core.PlaceHeader(); ns.Refresh(); assert(words(f.preset.__text)=="BiS" and rows()[1]==bis)
  choose(f.preset,"BiS"); assert(TomzopoToolsGearCharDB.presets[k]==nil); ele.presets=nil; core.PlaceHeader(); ns.Refresh(); edit(editing) end
 local mut=madeUp("ROGUE",1); pickList(1)
 -- every row on a slot's page: the gear's, then the enchant pinned under it
@@ -478,7 +479,7 @@ pickClass("ROGUE"); pickSpec(3); for i=1,2 do pickList(i); local h=sl(1); local 
 pickClass("MAGE"); assert(credit():find("WowSims"))
 -- with one version the dropdown is grey, and has its name
 pickClass("HUNTER"); pickSpec(1); assert(f.headerEnd==f.preset and f.dropdown.__en==false)
-pickClass("DRUID"); pickSpec(2); assert(f.dropdown.__en==false and f.dropdown.__text=="Cat"); pickClass("MAGE")
+pickClass("DRUID"); pickSpec(2); assert(f.dropdown.__en==false and words(f.dropdown.__text)=="Cat"); pickClass("MAGE")
 local uw,ret=madeUp("PALADIN",3),ns.Classes.PALADIN[3]; assert(ret.name=="Retribution")
 versions(function(name,isSel,pick) if name=="Holy Shock" then pick() end end); assert(credit():find("WowSims") and not f.tier:IsShown(),"tier dropdown on a list without one")
 -- the tier dropdown swaps the list in place, stays on across lists, and saves its own changes
@@ -740,7 +741,8 @@ do local none,all=0,0; for id,c in pairs(con.Consumables) do all=all+1; assert(t
 row("flask").__s.OnEnter(row("flask")); assert(want("flask","2")=="2" and look("flask")=="ready:0.1,0.8,0.2,0.5"); assert(want("flask","6")=="6" and look("flask")=="short:1,0.2,0.15,0.5")
 assert(want("mh_imbue","4")=="4" and row("mh_imbue").entry.status=="ready" and row("oh_imbue").entry.status=="ready"); want("mh_imbue","5"); assert(row("oh_imbue").entry.status=="short","one stone counted for both hands")
 pickSpec(1); assert(row("flask").want.__text=="1","amount leaked to another spec"); pickSpec(2); assert(row("flask").want.__text=="6","the list wasn't left open"); pickList(2); assert(row("flask").want.__text=="1","the amount got into the recommended list"); pickList(1); assert(row("flask").want.__text=="6")
-local function version(name) versions(function(n,_,pick) if n==name then pick() end end) end
+-- not by the dropdown, which has the builds of the player's own list while one is open
+local function version(name) core.Select(core.selected.class,core.selected.spec.name,name); assert(core.selected.version.name==name) end
 click(row("Strength")); click(row("Strength",250350)); assert(row("Strength").entry.id==250350 and row("oh_imbue"))
 pickSpec(1); assert(not row("oh_imbue"),"an off-hand imbue with a two-hander"); pickSpec(3); version("Balanced"); mine()
 do local was=row("Strength").entry.id; local other=was==250350 and 12451 or 250350; click(row("Strength")); click(row("Strength",other)); want("flask","3"); version("Offensive")

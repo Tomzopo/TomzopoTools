@@ -5,7 +5,7 @@ local _, ns = ...
 
 local WIDTH, HEIGHT, MIN_ROOM = 340, 480, 8
 local HEAD, FOOT = 62, 34 -- the portrait and the spec's name over the lists, and the buttons under them
-local MAX_PROVIDED = 4 -- provided lists in view at the foot: with more, they scroll
+local OWN_ROWS = 3 -- room the player's own lists always have: with more provided ones than fit under that, those scroll
 local b -- the window
 local f -- the main one
 
@@ -89,30 +89,72 @@ StaticPopupDialogs["TOMZOPOTOOLS_LIST_IMPORT"] = {
 }
 
 ---------------------------------------------------------------- the lists in the dropdowns
-function ns.ListLabel(lists, list) return "|T" .. lists.Icon(list) .. ":18:18:0:0:64:64:5:59:5:59|t " .. lists.Name(list) end
+function ns.ListLabel(lists, list, name) return "|T" .. lists.Icon(list) .. ":18:18:0:0:64:64:5:59:5:59|t " .. (name or lists.Name(list)) end
 
--- What the provided lists are under.
-local function ProvidedHeading(version) return version.name == "Standard" and "Recommended" or "Recommended: " .. version.name end
+-- A build's icon: the one the player gave it, that of the spec's version by that name, or the spec's. list: the build, if it's the player's.
+local function VersionIcon(name)
+  for _, version in ipairs(ns.selected.spec.versions) do
+    if version.name == name and version.icon then return "Interface\\Icons\\" .. version.icon end
+  end
+end
+function ns.BuildIcon(name, list)
+  local own = list and (list.of and list.icon or not list.of and list.buildIcon)
+  if own then return own end
+  return VersionIcon(name) or "Interface\\Icons\\" .. ns.selected.spec.icon
+end
+function ns.BuildLabel(name, list, text) return "|T" .. ns.BuildIcon(name, list) .. ":18:18:0:0:64:64:5:59:5:59|t " .. (text or name) end
 
--- In the browser's order: the player's by heading, then the provided ones of these versions.
-function ns.ListsMenu(root, lists, versions)
+-- The provided lists of a spec, each once however many versions have it: { { list, version, builds = { { list, version }, ... } }, ... }, where
+-- list and version are the open version's, or the first that has it.
+local function ProvidedLists(lists, spec, open)
+  local all, byName = {}, {}
+  for _, version in ipairs(spec.versions) do
+    for _, list in ipairs(lists.Provided(version)) do
+      local one = byName[list.name]
+      if not one then
+        one = { list = list, version = version, builds = {} }
+        all[#all + 1], byName[list.name] = one, one
+      end
+      if version == open then one.list, one.version = list, version end
+      table.insert(one.builds, { list = list, version = version })
+    end
+  end
+  return all
+end
+
+-- In the browser's order: the player's by heading, then the provided ones. Builds are in a dropdown of their own, but for the sheet, which
+-- has just this one: there a list with builds opens a submenu of them, as a class does with its specs.
+function ns.ListsMenu(root, lists)
   local class, spec, version = lists.Shown()
   if not version then return end -- nothing is picked yet
-  local function Add(list, versionName)
-    root:CreateRadio(ns.ListLabel(lists, list), function() return select(4, lists.Shown()) == list end,
-      function() lists.Open(list, class, spec.name, versionName) end)
+  local function Listed() return (select(4, lists.Shown())) end
+  local function Add(menu, label, list, v)
+    menu:CreateRadio(label, function() return Listed() == list end, function() lists.Open(list, class, spec.name, v.name) end)
   end
   for _, heading in ipairs(lists.Headings(class, spec.name)) do
     local under = lists.ListsUnder(class, spec.name, heading)
     if under[1] then root:CreateTitle(heading) end
-    for _, list in ipairs(under) do Add(list, version.name) end
+    for _, list in ipairs(under) do
+      local builds = lists.Builds(class, spec.name, list)
+      local function IsOpen() return Listed() == list or Listed().of == list.id end
+      if ns.Docked() and builds[1] then
+        local menu = root:CreateRadio(ns.ListLabel(lists, list), IsOpen)
+        Add(menu, ns.BuildLabel(lists.BuildName(list), list), list, version)
+        for _, build in ipairs(builds) do Add(menu, ns.BuildLabel(build.name, build), build, version) end
+      else
+        root:CreateRadio(ns.ListLabel(lists, list), IsOpen, function() lists.Open(list, class, spec.name, version.name) end)
+      end
+    end
   end
-  for _, v in ipairs(versions) do
-    root:CreateTitle(ProvidedHeading(v))
-    for _, list in ipairs(lists.Provided(v)) do Add(list, v.name) end
+  root:CreateTitle("Recommended")
+  for _, one in ipairs(ProvidedLists(lists, spec, version)) do
+    if ns.Docked() and #spec.versions > 1 then
+      local menu = root:CreateRadio(ns.ListLabel(lists, one.list), function() return Listed() == one.list end)
+      for _, build in ipairs(one.builds) do Add(menu, ns.BuildLabel(build.version.name), build.list, build.version) end
+    else Add(root, ns.ListLabel(lists, one.list), one.list, one.version) end
   end
   root:CreateDivider()
-  root:CreateButton("Manage lists...", ns.OpenBrowser)
+  root:CreateButton(ns.MenuText("lists", "Manage lists..."), ns.OpenBrowser)
 end
 
 ---------------------------------------------------------------- what the menus do
@@ -122,27 +164,105 @@ local function Current(lists, list)
   return list == listed and set or list
 end
 
--- from: nil for a blank list. heading: the one it goes under, if not the first. made(list): called with it before it's opened.
-local function AskForList(lists, from, heading, editing, made)
+-- An icon to save: the game's file number if it gives one, as shared lists only have those.
+local function SavedIcon(icon)
+  return type(icon) == "string" and GetFileIDFromPath and GetFileIDFromPath(icon) or icon
+end
+
+-- Gives a copy of a build its icon: the player's pick, or the one it had by its name if the copy's own name doesn't have one.
+local function CopyBuildIcon(lists, from, copy)
+  local icon = lists.BuildIcon(from)
+  if not icon and not VersionIcon(lists.BuildName(copy)) then icon = SavedIcon(VersionIcon(lists.BuildName(from))) end
+  lists.SetBuildIcon(copy, icon)
+end
+
+-- from: nil for a blank list. fromVersion: the version it's provided for, if not the open one. heading: the one it goes under, if not the
+-- first. made(list): called with it before it's opened.
+local function AskForList(lists, from, fromVersion, heading, editing, made)
   local class, spec, version = lists.Shown()
+  version = fromVersion or version
   local text = not from and "My list" or from.id and from.name .. " copy" or lists.CopyName(from)
   local question = not from and "Name your list:" or made and "This list can't be changed. Name your own copy of it:" or "Name your copy of " .. lists.Name(from) .. ":"
   AskForName(question, text, function(name)
     local list = lists.New(class, spec, version, name, from)
     list.heading = heading or list.heading
+    if from and from.id then -- its builds too
+      list.build, list.buildIcon = from.build, from.buildIcon
+      for _, build in ipairs(lists.Builds(class, spec.name, from)) do
+        local copy = lists.New(class, spec, version, build.name, build)
+        lists.MakeBuild(class, spec.name, list, copy, build.name)
+        CopyBuildIcon(lists, build, copy)
+      end
+    elseif from then -- a provided one: its icon, and the version's name for the build, which has an icon by that
+      list.icon, list.build = SavedIcon(lists.Icon(from)), version.name
+    end
     if made then made(list) end
     lists.Open(list, class, spec.name, version.name, editing)
   end)
 end
 
--- For changing a provided list, which can only be copied. The copy opens, in edit mode where there is one.
-function ns.AskForCopy(lists, made)
-  AskForList(lists, select(5, lists.Shown()), nil, true, made)
+-- A copy of a provided list with all its builds, one for each version that has it, named after them. The open version's opens.
+local function AskForAllBuilds(lists, list)
+  local class, spec, version = lists.Shown()
+  local builds
+  for _, one in ipairs(ProvidedLists(lists, spec, version)) do if one.list.name == list.name then builds = one.builds end end
+  AskForName("Name your copy of " .. lists.Name(list) .. ":", lists.CopyName(list), function(name)
+    local main, open
+    for _, build in ipairs(builds) do
+      local copy = lists.New(class, spec, build.version, main and build.version.name or name, Current(lists, build.list))
+      if main then lists.MakeBuild(class, spec.name, main, copy, build.version.name)
+      else main, copy.build, copy.icon = copy, build.version.name, SavedIcon(lists.Icon(list)) end
+      if build.version == version then open = copy end
+    end
+    lists.Open(open or main, class, spec.name, version.name)
+  end)
 end
 
--- linked: the list it's linked to, to go along.
-local function Share(lists, list, linked)
+-- A new build of one of the player's lists. from: the build it starts as a copy of, or nil for a blank one.
+local function AskForBuild(lists, main, from)
   local class, spec, version = lists.Shown()
+  AskForName("Name your build of " .. main.name .. ":", from and lists.BuildName(from) .. " copy" or "", function(name)
+    local build = lists.New(class, spec, version, name, from)
+    lists.MakeBuild(class, spec.name, main, build, name)
+    if from then CopyBuildIcon(lists, from, build) end
+    lists.Open(build, class, spec.name, version.name, true)
+  end)
+end
+
+-- Blank, or a copy of the open build, with its icon. If another list is open, it's a copy of this one's first, by name. A copy of any other is
+-- made with Duplicate in its own menu: listing them all here was too much.
+local function NewBuildMenu(root, lists, main)
+  local class, spec, _, listed = lists.Shown()
+  local open = lists.MainList(class, spec.name, listed) == main
+  local from = open and listed or main
+  local menu = root:CreateButton(ns.MenuText("add", "New build"))
+  menu:CreateButton(ns.MenuText("blank", "Blank"), function() AskForBuild(lists, main) end)
+  menu:CreateButton(ns.BuildLabel(lists.BuildName(from), from, "Copy of " .. (open and "current" or lists.BuildName(from))),
+    function() AskForBuild(lists, main, from) end)
+end
+
+-- The builds of the open list, one of the player's, in place of the spec's versions.
+function ns.BuildsMenu(root, lists)
+  local class, spec, version, listed = lists.Shown()
+  local main = lists.MainList(class, spec.name, listed)
+  local builds = lists.Builds(class, spec.name, main)
+  table.insert(builds, 1, main)
+  for _, build in ipairs(builds) do
+    root:CreateRadio(ns.BuildLabel(lists.BuildName(build), build), function() return select(4, lists.Shown()) == build end,
+      function() lists.Open(build, class, spec.name, version.name) end)
+  end
+  root:CreateDivider()
+  NewBuildMenu(root, lists, main)
+end
+
+-- For changing a provided list, which can only be copied. The copy opens, in edit mode where there is one.
+function ns.AskForCopy(lists, made)
+  AskForList(lists, select(5, lists.Shown()), nil, nil, true, made)
+end
+
+-- version: as in the module's own data. linked: the list it's linked to, to go along.
+local function Share(lists, list, version, linked)
+  local class, spec = lists.Shown()
   local text = lists.Export(list, class, spec, version)
   if linked then text = text .. "+" .. ns.Linkable(lists).lists.Export(linked, class, spec, version) end
   ns.ShowLink("Share " .. lists.Name(list), text, "the list. Others import it with the note icon on a section in their list browser.")
@@ -158,7 +278,7 @@ local function AskForHeading(lists, list)
 end
 
 -- Always a blank one: to start from another list, that one is duplicated.
-local function NewList(heading) AskForList(Lists(), nil, heading, true) end
+local function NewList(heading) AskForList(Lists(), nil, nil, heading, true) end
 
 -- The open list, or the first if that's the one that was deleted.
 local function Reopen() ns.Select(ns.selected.class, ns.selected.spec.name, ns.selected.version.name) end
@@ -168,7 +288,7 @@ local function LinkMenu(root, lists, list)
   local page = ns.Linkable(lists)
   if not page then return end
   local class, spec, version, listed = lists.Shown()
-  local menu = root:CreateButton("Linked " .. page.name:lower())
+  local menu = root:CreateButton("|T" .. page.icon .. ":16:16:0:0:64:64:5:59:5:59|t Linked " .. page.name:lower())
   local function Add(text, link)
     menu:CreateRadio(text, function() return list.link == link end, function()
       list.link = link
@@ -178,53 +298,72 @@ local function LinkMenu(root, lists, list)
       else ns.Refresh() end
     end)
   end
-  Add("None", nil)
-  Add("Recommended", "recommended")
+  Add(ns.MenuText("none", "None"), nil)
+  Add("|T" .. page.icon .. ":18:18:0:0:64:64:5:59:5:59|t Recommended", "recommended")
   for _, heading in ipairs(page.lists.Headings(class, spec.name)) do
-    for _, other in ipairs(page.lists.ListsUnder(class, spec.name, heading)) do Add(other.name, other.id) end
+    for _, other in ipairs(page.lists.ListsUnder(class, spec.name, heading)) do Add(ns.ListLabel(page.lists, other), other.id) end
   end
 end
 
-local function ListMenu(owner, list)
+-- listVersion: the version a provided list is for. part: "list" for what's about all of it, or "build" for one. count: how
+-- many builds the list has.
+local function ListMenu(owner, list, listVersion, part, count)
   local lists = Lists()
   local class, spec, version = lists.Shown()
+  version = listVersion or version
+  local main = lists.MainList(class, spec.name, list)
+  local buildName = part == "build" and (list.id and lists.BuildName(list) or version.name)
+  local name = lists.Name(main) .. (buildName and ": " .. buildName or "")
   MenuUtil.CreateContextMenu(owner, function(_, root)
-    root:CreateTitle(lists.Name(list))
+    root:CreateTitle(name)
     -- in groups: what the module adds, the list itself, copies of it, and deleting it
-    if lists.Options then
+    if lists.Options and part ~= "list" then
       lists.Options(root, Current(lists, list), class, spec, version)
       root:CreateDivider()
     end
     if list.id then
-      root:CreateButton("Name, icon and tags...", function() ns.EditList(b, lists, class, spec.name, list) end)
-      LinkMenu(root, lists, list)
-      local move = root:CreateButton("Move to")
-      local function To(text, heading)
-        move:CreateRadio(text, function() return list.heading == heading end, function() list.heading = heading; ns.Refresh() end)
+      root:CreateButton(ns.MenuText("edit", part == "build" and "Name and icon..." or "Name, icon and tags..."), function()
+        ns.EditList(b, lists, class, spec.name, list, part == "build")
+      end)
+      if part ~= "list" then LinkMenu(root, lists, list) end
+      if part ~= "build" then -- builds stay with their list
+        local move = root:CreateButton(ns.MenuText("move", "Move to"))
+        local function To(text, heading)
+          move:CreateRadio(text, function() return list.heading == heading end, function() list.heading = heading; ns.Refresh() end)
+        end
+        for _, heading in ipairs(lists.Headings(class, spec.name)) do To(heading, heading) end
+        move:CreateButton(ns.MenuText("add", "New section..."), function() AskForHeading(lists, list) end)
+        NewBuildMenu(root, lists, list)
       end
-      for _, heading in ipairs(lists.Headings(class, spec.name)) do To(heading, heading) end
-      move:CreateButton("New section...", function() AskForHeading(lists, list) end)
       root:CreateDivider()
     end
-    root:CreateButton("Duplicate", function() AskForList(lists, Current(lists, list), list.heading) end)
-    root:CreateButton("Share", function() Share(lists, Current(lists, list)) end)
+    root:CreateButton(ns.MenuText("copy", part == "list" and count > 1 and "Duplicate with its builds" or "Duplicate"), function()
+      if part == "list" and not list.id then return AskForAllBuilds(lists, list) end
+      if list.id and part == "build" then return AskForBuild(lists, main, list) end
+      AskForList(lists, Current(lists, list), version, list.heading)
+    end)
+    if part ~= "list" then
+      root:CreateButton(ns.MenuText("share", "Share"), function() Share(lists, Current(lists, list), version) end)
+      local _, linked = ns.LinkedList(lists, class, spec.name, list)
+      if linked then
+        root:CreateButton(ns.MenuText("share", "Share with its " .. ns.Linkable(lists).name:lower()), function() Share(lists, list, version, linked) end)
+      end
+    end
     if not list.id then
       root:CreateDivider()
-      root:CreateButton("Source", function()
+      root:CreateButton(ns.MenuText("source", "Source"), function()
         local who, url = lists.Source(Current(lists, list))
         ns.ShowLink(lists.Name(list) .. ", from " .. who, url)
       end)
       return
     end
-    local _, linked = ns.LinkedList(lists, class, spec.name, list)
-    if linked then
-      root:CreateButton("Share with its " .. ns.Linkable(lists).name:lower(), function() Share(lists, list, linked) end)
-    end
+    if part == "build" and main == list then return end -- deleting this one would be deleting the list
     root:CreateDivider()
-    root:CreateButton("Delete", function()
-      StaticPopup_Show("TOMZOPOTOOLS_LIST_DELETE", list.name, nil, function()
+    root:CreateButton(ns.MenuText("remove", "Delete"), function()
+      StaticPopup_Show("TOMZOPOTOOLS_LIST_DELETE", name .. (part == "list" and count > 1 and " and its builds" or ""), nil, function()
+        local open = select(4, lists.Shown()) == list
         lists.DeleteList(class, spec.name, list)
-        Reopen()
+        if open and main ~= list then lists.Open(main, class, spec.name, version.name) else Reopen() end
       end)
     end)
   end)
@@ -235,12 +374,12 @@ local function HeadingMenu(owner, name)
   local class, spec = lists.Shown()
   MenuUtil.CreateContextMenu(owner, function(_, root)
     root:CreateTitle(name)
-    root:CreateButton("New list...", function() NewList(name) end)
-    root:CreateButton("Rename", function()
+    root:CreateButton(ns.MenuText("add", "New list..."), function() NewList(name) end)
+    root:CreateButton(ns.MenuText("edit", "Rename"), function()
       AskForName("Rename " .. name .. ":", name, function(new) lists.RenameHeading(class, spec.name, name, new); ns.Refresh() end)
     end)
     root:CreateDivider()
-    root:CreateButton("Delete", function()
+    root:CreateButton(ns.MenuText("remove", "Delete"), function()
       local function Delete() lists.DeleteHeading(class, spec.name, name); Reopen() end
       local count = #lists.ListsUnder(class, spec.name, name)
       if count == 0 then return Delete() end
@@ -255,14 +394,14 @@ ns.TAG_ICONS = {
   T = "groupfinder-icon-role-micro-tank", H = "groupfinder-icon-role-micro-heal", D = "groupfinder-icon-role-micro-dps",
   E = "questlog-questtypeicon-raid", P = "questlog-questtypeicon-pvp",
 }
--- Also the name of the list it's linked to.
-local function TagText(list)
+-- Also the name of the list it's linked to. Of a list with builds, the links are the builds', and the tags the list's.
+local function TagText(list, part)
   local lists, icons, names = Lists(), {}, {}
   local class, spec = lists.Shown()
-  local linked = ns.LinkedList(lists, class, spec.name, list)
+  local linked = part ~= "list" and ns.LinkedList(lists, class, spec.name, list)
   if linked then icons[1] = "|T" .. ns.Linkable(lists).icon .. ":16:16:0:0:64:64:5:59:5:59|t" end
   for _, tag in ipairs(ns.TAGS) do
-    if list.tags and list.tags[tag.id] then
+    if list.tags and list.tags[tag.id] and part ~= "build" then
       local atlas = ns.TAG_ICONS[tag.id]
       icons[#icons + 1], names[#names + 1] = ns.HasAtlas(atlas) and "|A:" .. atlas .. ":16:16|a" or tag.name, tag.name
     end
@@ -270,10 +409,10 @@ local function TagText(list)
   return table.concat(icons, " "), table.concat(names, ", "), linked
 end
 
--- A row is a list (row.list), one of the player's headings (row.heading) or a plain heading. Headings are called sections on screen; in
--- the code those are a slot's.
+-- A row is a list (row.list, and row.version if it's provided, and row.part and row.count as for ListMenu), one of the player's headings (row.heading) or a plain heading. Headings are
+-- called sections on screen; in the code those are a slot's.
 local function OpenRowMenu(row)
-  if row.list then ListMenu(row, row.list) elseif row.heading then HeadingMenu(row, row.heading) end
+  if row.list then ListMenu(row, row.list, row.version, row.part, row.count) elseif row.heading then HeadingMenu(row, row.heading) end
 end
 
 local function RowClick(self, button)
@@ -281,12 +420,12 @@ local function RowClick(self, button)
   if not self.list then return end
   PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
   local class, spec, version = Lists().Shown()
-  Lists().Open(self.list, class, spec.name, version.name)
+  Lists().Open(self.list, class, spec.name, (self.version or version).name) -- a provided one opens its version too
 end
 
 local function RowEnter(self)
   if not self.list then return end
-  local _, names, linked = TagText(self.list)
+  local _, names, linked = TagText(self.list, self.part)
   if names == "" and not linked then return end
   GameTooltip:SetOwner(self, "ANCHOR_TOP")
   GameTooltip:SetText(Lists().Name(self.list))
@@ -325,6 +464,7 @@ local function DragTarget()
   local _, y = GetCursorPosition()
   if at == first or middle and y / rows[at]:GetEffectiveScale() < middle then at = at + 1 end -- after this one; a heading's first place is under it
   if rows[at] and rows[at].list == what.list then at = at + 1 end
+  while at <= last and rows[at].part == "build" do at = at + 1 end -- not between a list and its builds
   if at > last then return rows[last], true, group, nil end
   return rows[at], false, group, rows[at].list
 end
@@ -410,16 +550,19 @@ local function CreateRow(parent)
   return r
 end
 
--- line: { list } or { heading, mine = it's the player's own }. group: on the player's
+-- line: { list, version = the one it's provided for, part, count = as for ListMenu } or { heading, mine = it's the player's own }. group: on the player's
 -- lists and headings, the heading they're under.
 local function FillRow(r, line)
   local lists, list = Lists(), line.list
-  local _, _, _, listed = lists.Shown()
-  r.list, r.heading, r.group = list, line.mine and line.heading or nil, line.group
-  r.movable = r.heading ~= nil or list ~= nil and list.id ~= nil
+  local _, _, version, listed = lists.Shown()
+  r.list, r.version, r.heading, r.group = list, line.version, line.mine and line.heading or nil, line.group
+  local part = line.part
+  r.part, r.count = part, line.count
+  r.movable = r.heading ~= nil or list ~= nil and list.id ~= nil and part ~= "build"
+  r:Indent(part == "build" and 24 or 0)
   r.grip:SetShown(r.movable)
   if r.movable then r:RegisterForDrag("LeftButton") else r:RegisterForDrag() end
-  r.selected, r.still = list ~= nil and list == listed, list == nil
+  r.selected, r.still = list ~= nil and list == listed and part ~= "list", list == nil -- the open build is lit, not its list
   r:EnableMouse(list ~= nil or r.heading ~= nil)
   for _, part in ipairs({ r.box, r.icon, r.border, r.name, r.source }) do part:SetShown(list ~= nil) end
   r.mark:Hide()
@@ -430,12 +573,15 @@ local function FillRow(r, line)
   r.options:SetPoint("RIGHT", r.movable and -r.grip.width or -4, 0)
   r.add:SetShown(r.heading ~= nil)
   r.import:SetShown(r.heading ~= nil)
-  r.tags:SetText(list and TagText(list) or "")
+  r.tags:SetText(list and TagText(list, part) or "")
   if list then
-    r.icon:SetTexture(lists.Icon(list))
+    local build = part == "build" and (list.id and lists.BuildName(list) or line.version.name)
+    local from = not list.id and "from " .. lists.Source(list)
+    local status = part == "list" and line.count .. (line.count == 1 and " build" or " builds") or lists.Status(list, line.version or version)
+    r.icon:SetTexture(build and ns.BuildIcon(build, list) or lists.Icon(list))
     r.border:SetVertexColor(0.5, 0.5, 0.5)
-    r.name:SetText(lists.Name(list))
-    r.source:SetText(lists.Status(list) .. (list.id and "" or ", from " .. lists.Source(list)))
+    r.name:SetText(build or lists.Name(list))
+    r.source:SetText(status .. (from and not build and ", " .. from or ""))
     local right = r.movable and 58 or 32
     r.tags:SetPoint("RIGHT", -right, 0)
     local tags = r.tags:GetStringWidth() or 0
@@ -445,16 +591,27 @@ local function FillRow(r, line)
   r:Show()
 end
 
--- The player's own lists, and the provided ones, which have a pane of their own.
+-- The player's own lists, and the provided ones, which have a pane of their own. A list has a row for itself and a short one for each of its builds,
+-- also if there's just one.
 local function Lines()
   local lists, lines = Lists(), {}
   local class, spec, version = lists.Shown()
   for _, heading in ipairs(lists.Headings(class, spec.name)) do
     lines[#lines + 1] = { heading = heading, mine = true, group = heading }
-    for _, list in ipairs(lists.ListsUnder(class, spec.name, heading)) do lines[#lines + 1] = { list = list, group = heading } end
+    for _, list in ipairs(lists.ListsUnder(class, spec.name, heading)) do
+      local builds = lists.Builds(class, spec.name, list)
+      lines[#lines + 1] = { list = list, group = heading, part = "list", count = #builds + 1 }
+      table.insert(builds, 1, list)
+      for _, build in ipairs(builds) do lines[#lines + 1] = { list = build, group = heading, part = "build", short = true } end
+    end
   end
-  local provided = { { heading = ProvidedHeading(version) } }
-  for _, list in ipairs(lists.Provided(version)) do provided[#provided + 1] = { list = list } end
+  local provided = { { heading = "Recommended" } }
+  for _, one in ipairs(ProvidedLists(lists, spec, version)) do
+    provided[#provided + 1] = { list = one.list, version = one.version, part = "list", count = #one.builds }
+    for _, build in ipairs(one.builds) do
+      provided[#provided + 1] = { list = build.list, version = build.version, part = "build", short = true }
+    end
+  end
   return lines, provided
 end
 
@@ -484,6 +641,7 @@ local function Anchor()
   b:ClearAllPoints()
   -- floating, it's clear of the main window's border; attached, it's level with it
   b:SetFrameStrata(attached and f:GetFrameStrata() or "DIALOG")
+  ns.LiftListEditor()
   if not attached then
     ns.SetSide(nil)
     b:SetSize(WIDTH, HEIGHT)
@@ -563,6 +721,7 @@ local function CreateBrowser()
     TomzopoToolsDB.browserAttached = not attached
     Anchor()
     DrawButton()
+    ns.DrawBrowser() -- its height may have changed, and the provided lists go by that
   end)
   b.attach:SetPoint("BOTTOMRIGHT", -10, 8)
 end
@@ -584,7 +743,8 @@ function ns.DrawBrowser()
   b:SetTitle(Lists().title)
   ns.SetDropdownText(b.spec, ns.SpecText())
   local own, provided = Lines()
-  b.providedPane:SetHeight(b.provided:RowHeight() * math.min(#provided, MAX_PROVIDED + 1) + 20)
+  local most = (b:GetHeight() or HEIGHT) - HEAD - FOOT - 2 - (OWN_ROWS * b.rows:RowHeight() + 20)
+  b.providedPane:SetHeight(math.min(b.provided:LinesHeight(provided) + 20, most))
   b.rows:SetLines(own)
   b.provided:SetLines(provided)
   FitRows()

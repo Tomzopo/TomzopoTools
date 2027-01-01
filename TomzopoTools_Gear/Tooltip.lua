@@ -52,7 +52,7 @@ local function ListByKey(key)
       end
     end
     for k, set in ipairs(ns.MyLists(class, spec.name)) do -- the player's own, after the provided ones
-      if ns.SetKey(class, spec, nil, set) == key then return Tracked(key, class, spec, set, ns.ListName(set), i, 99, k, set.name) end
+      if ns.SetKey(class, spec, nil, set) == key then return Tracked(key, class, spec, set, ns.FullName(class, spec.name, set), i, 99, k, set.name) end
     end
   end
 end
@@ -153,7 +153,7 @@ end
 function ns.TrackOption(root, class, spec, version, list)
   local key = ns.SetKey(class, spec, version, list)
   local tracked = TomzopoToolsGearDB.tooltipLists
-  root:CreateCheckbox("Show in item tooltips", function() return tracked[key] == true end, function()
+  root:CreateCheckbox(core.MenuText("tooltip", "Show in item tooltips"), function() return tracked[key] == true end, function()
     tracked[key] = not tracked[key] or nil
     ns.ListsChanged()
   end)
