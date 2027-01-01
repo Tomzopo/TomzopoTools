@@ -72,7 +72,7 @@ local function Body(list)
   return table.concat(parts, "!")
 end
 
-function ns.ExportList(class, specName, list) return core.PackList(FORMAT, class, specName, list.name, list, Body(list)) end
+function ns.ExportList(class, specName, list) return core.PackList(FORMAT, class, specName, ns.FullName(class, specName, list), list, Body(list)) end
 
 -- Reads a list from text, without saving it. Returns { class, spec, name, list }, or nil and what's wrong, for the player.
 function ns.ReadList(text)
