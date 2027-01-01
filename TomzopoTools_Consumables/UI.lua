@@ -2,7 +2,7 @@ local _, ns = ...
 local core = TomzopoTools
 
 local CHECK, CROSS, EDGE = core.CHECK, core.CROSS, core.EDGE
-local module = { id = "consumes", name = "Consumables", icon = "Interface\\Icons\\INV_Potion_41", order = 2, credit = "Consumables", Init = ns.InitDB }
+local module = { id = "consumes", name = "Consumables", icon = "Interface\\Icons\\INV_Potion_41", order = 2, Init = ns.InitDB }
 module.saved = { ["TomzopoToolsConsumablesDB.picks"] = "lists", ["TomzopoToolsConsumablesCharDB.wants"] = "lists" }
 local f                    -- main window, the core's
 local class, spec, version -- current selection; spec and version are the ones in ns.Classes here
@@ -363,13 +363,13 @@ function module.Create(window)
   shop.rows = core.CreateRowList(shop, CreateShopRow, FillShopRow, Compact)
   shop.rows:SetPoint("TOPLEFT", 10, -9)
   shop:SetPoint("TOPLEFT", pane, "TOPRIGHT")
-  shop:SetPoint("BOTTOMRIGHT", -EDGE, EDGE) -- only in the full window, which has no footer
   f.shopping = shop
 end
 
 function module.Layout(shown, docked, w)
-  local foot, edges = docked and core.FOOT or EDGE, f.consumeEdges -- the full window has no footer
+  local foot, edges = core.Foot(), f.consumeEdges -- the progress on the sheet; the full window has no footer
   f.consumes:SetShown(shown)
+  f.shopping:SetPoint("BOTTOMRIGHT", -EDGE, foot) -- only in the full window
   f.consumes:SetPoint("BOTTOMLEFT", EDGE, foot)
   f.consumes:SetWidth(docked and w - 2 * EDGE or PICKS_W)
   f.shopping:SetShown(shown and not docked)
