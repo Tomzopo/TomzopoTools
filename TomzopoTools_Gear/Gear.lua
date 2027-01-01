@@ -517,7 +517,7 @@ end
 function ns.InitDB()
   TomzopoToolsGearDB = TomzopoToolsGearDB or {}
   if TomzopoToolsGearDB.compactGear == nil then TomzopoToolsGearDB.compactGear = true end
-  if TomzopoToolsGearDB.showEnchants == nil then TomzopoToolsGearDB.showEnchants = true end
+  for _, name in ipairs({ "showEnchants", "listSources", "listEnchants" }) do if TomzopoToolsGearDB[name] == nil then TomzopoToolsGearDB[name] = true end end
   for _, name in ipairs({ "trackSituational", "trackAlternatives" }) do if TomzopoToolsGearDB[name] == nil then TomzopoToolsGearDB[name] = false end end
   TomzopoToolsGearDB.custom = TomzopoToolsGearDB.custom or {}
   local new = not TomzopoToolsGearDB.added

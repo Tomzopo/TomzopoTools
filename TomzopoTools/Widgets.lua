@@ -215,9 +215,8 @@ function ns.AddSourceColumn(r, x, stop)
   r.place:SetJustifyH("LEFT")
   r.place:SetWordWrap(false)
   r.place:SetPoint("BOTTOMLEFT", r, "LEFT", x + 22, -12) -- level with the foot of the item's icon
-  r.place:SetPoint("RIGHT", -stop, 0)
-  -- src: "" leaves the text that's there, without an icon. The name gets nameWidth.
-  function r:ShowSource(src, nameWidth)
+  -- src: "" leaves the text that's there, without an icon. The name gets nameWidth. to: where the column ends instead of stop.
+  function r:ShowSource(src, nameWidth, to)
     local who, place, kind, icon
     if src ~= "" then who, place, kind, icon = ns.SplitSource(src) end
     self.columns = true
@@ -231,13 +230,25 @@ function ns.AddSourceColumn(r, x, stop)
     self.source:SetAlpha(1)
     if self.compact or not (place or kind) then self.source:SetPoint("LEFT", x + 22, 0)
     else self.source:SetPoint("TOPLEFT", self, "LEFT", x + 22, 12) end
-    self.source:SetPoint("RIGHT", -stop, 0)
+    self.source:SetPoint("RIGHT", -(to or stop), 0)
+    self.place:SetPoint("RIGHT", -(to or stop), 0)
     if icon then
       self.sourceIcon:SetTexture(icon)
       if icon:find("\\Icons\\") then self.sourceIcon:SetTexCoord(0.07, 0.93, 0.07, 0.93) else self.sourceIcon:SetTexCoord(0, 1, 0, 1) end
     end
     self.sourceIcon:SetShown(icon ~= nil)
     self.place:SetShown(not self.compact)
+  end
+  -- Just the name, ending x from the right, without a source.
+  function r:ShowNameOnly(x)
+    self.columns = true
+    self.name:ClearAllPoints()
+    self.name:SetWidth(0)
+    self.name:SetPoint("LEFT", self.border, "RIGHT", 10, 0)
+    self.name:SetPoint("RIGHT", -x, 0)
+    self.source:SetAlpha(0)
+    self.sourceIcon:Hide()
+    self.place:Hide()
   end
   -- Back to the name and source on one or two lines.
   function r:HideSource()
