@@ -46,6 +46,7 @@ local function import(name) local i=row(name).import; assert(i:IsShown()); i.__s
 local function add(name) local a=row(name).add; assert(a:IsShown()); a.__s.OnClick(a) end -- the plus on a section
 is("= My Lists,My Tier 1,*Raid,= Recommended,Tier 1,Pre-Raid"); assert(one("Raid").source.__text=="0 / 16 collected" and one("Raid").name.__text=="Standard" and row("Raid").source.__text=="1 build" and row("Tier 1").source.__text=="1 build, from WowSims")
 row("Pre-Raid").__s.OnClick(row("Pre-Raid"),"LeftButton"); assert(char.list.last=="PreBiS" and one("Pre-Raid").selected and not one("Raid").selected)
+for name,gold in pairs({["Pre-Raid"]=true,Raid=false}) do local r=one(name); r.__s.OnEnter(r); assert(r.glow:IsShown()==gold,"only the open list glows"); r.__s.OnLeave(r); assert(not r.glow:IsShown()) end
 options("Tier 1"); assert(menu.Duplicate and menu.Share and not menu.Rename and not menu.Delete and row("Tier 1").source.__text:find("from WowSims$")); menu.Source(); assert(dialog.title=="Tier 1, from WowSims" and dialog.data:find("^https://www.wowsims.com/"),dialog.title)
 -- each list's menu has whether it's shown in item tooltips, provided or the player's own, whichever is open
 for _,name in ipairs({"Tier 1","My Tier 1"}) do local what="Show in item tooltips"; local function lines(id) return #itemTooltip(id) end; local id=name=="Tier 1" and 278457 or 901

@@ -187,7 +187,10 @@ do local db=TomzopoToolsGearDB; assert(option("trackSituational") and option("tr
  setOption("trackSituational",false); assert(f.partsShown==2 and f.parts[2].texts[1]:find("^Alternatives") and not f.parts[3]:IsShown())
  setOption("trackAlternatives",false); assert(f.partsShown==0 and not f.parts[1]:IsShown() and select(2,nums())==t0)
  for _,n in ipairs({"custom","added","situational","owned"}) do db[n]={} end; ns.Refresh(); assert(h.entry.id==first) end
-assert(opts()[1].selected and not opts()[1].unlit); assert(opts()[1].entry.id==first and not opts()[1].alt and opts()[2].alt and opts()[2].alt~=first)
+assert(opts()[1].selected and not opts()[1].unlit);
+do local function art(r) local now; local set=r.box.SetAtlas; r.box.SetAtlas=function(_,a) now=a end; local color=r.box.SetColorTexture; r.box.SetColorTexture=function(_,_,_,_,a) now=a end; r.__s.OnEnter(r); local on=now; assert(r.glow:IsShown()==r.selected); r.__s.OnLeave(r); assert(not r.glow:IsShown()); r.box.SetAtlas,r.box.SetColorTexture=set,color; return on,now end
+ local on,off=art(opts()[1]); assert(on and on==off,"the item in use loses its art under the mouse"); on,off=art(opts()[2]); assert(on and on~=off,"the others don't light up") end
+ assert(opts()[1].entry.id==first and not opts()[1].alt and opts()[2].alt and opts()[2].alt~=first)
 local function on(id) for _,l in ipairs(tried) do if l:match("^item:(%d+)")==tostring(id) then return true end end end
 local alt=opts()[2].alt; opts()[2].__s.OnEnter(opts()[2]); assert(on(alt) and not on(first),"no preview"); opts()[2].__s.OnLeave(opts()[2]); assert(on(first) and not on(alt),"preview stuck")
 assert(not f.flyout.reset:IsShown(),"nothing to restore yet")
@@ -290,7 +293,7 @@ do mouse={100,100}; local p=f.flyout; local db=TomzopoToolsGearDB; local functio
   r.__s.OnDragStop(r); if over then over.IsMouseOver,over.GetCenter=nil,nil end; for _,x in ipairs(p.list.rows) do assert(x.__alpha==nil or x.__alpha==1,"still faded") end end
  assert(p.panel:IsShown() and p.enchant.rows[1].heading.__text=="Enchant" and p.enchant.rows[1].__h==core.TALL_ROW_H and p.enchant.rows[2].enchanted); for _,r in ipairs(p.list.rows) do assert(not (r:IsShown() and r.enchanted),"the enchant scrolls with the gear") end
  p.list.IsMouseOver=function() return true end; for _,id in ipairs({777,778,779}) do cursor=id; add("item").__s.OnReceiveDrag(add("item")) end; is("alternatives","777 778 779")
- assert(find(777).movable and find(777).grip.arrows[1]:IsShown() and not find(first).movable and find(alt).movable and find(alt).removable,"the BiS stays put, the list's others move")
+ assert(find(777).movable and find(777).grip.arrows[1]:IsShown() and find(first).movable and not find(first).removable and find(alt).movable and find(alt).removable,"not all of them can be moved")
  -- in order: in front of a row, behind it, last, onto itself, and in front of the list's own
  move(779,find(777)); is("alternatives","779 777 778"); assert(h.entry.id==first,"moving changed the one in use"); move(779,find(777),"lower"); is("alternatives","777 779 778");
  for _,r in ipairs(p.list.rows) do if r:IsShown() and r.add:IsShown() and r.section=="alternatives" then move(777,r) break end end; is("alternatives","779 778 777")
@@ -299,7 +302,16 @@ do mouse={100,100}; local p=f.flyout; local db=TomzopoToolsGearDB; local functio
  move(779,label("Situational")); is("situational","779"); move(777,find(779)); is("situational","777 779"); is("alternatives","778")
  move(778,find(first)); assert(h.entry.id==778 and p:IsShown() and find(first).section=="alternatives","dropped on BiS, it isn't in use"); is("alternatives","")
  p.list.IsMouseOver=function() return false end; move(777,label("Alternatives")); is("situational","777 779"); p.list.IsMouseOver=function() return true end
- local r=find(778); r.__s.OnDragStart(r); assert(r.section=="bis" and r.__alpha~=0.4,"the BiS can be dragged"); r.__s.OnDragStop(r)
+ -- the one in use, dragged out, leaves the slot empty, for another to be dragged or dropped in. Onto itself or nowhere it stays
+ local r=find(778); assert(r.section=="bis"); move(778,r); assert(h.entry.id==778); p.list.IsMouseOver=function() return false end; move(778); assert(h.entry.id==778); p.list.IsMouseOver=function() return true end
+ local function empty() for _,x in ipairs(p.list.rows) do if x:IsShown() and x.add:IsShown() and x.section=="bis" then return x end end end
+ move(778,find(779)); assert(h.entry.id==nil and p:IsShown() and empty(),"the slot isn't empty"); is("situational","777 778 779"); assert(find(first).section=="alternatives")
+ move(778,empty()); assert(h.entry.id==778 and not empty()); is("situational","777 779"); is("alternatives","")
+ move(778,label("Alternatives")); assert(h.entry.id==nil); is("alternatives","778"); cursor=778; empty().add.__s.OnReceiveDrag(empty().add); assert(h.entry.id==778); is("alternatives","")
+ -- Equip in an item's menu swaps it with the one in use, or fills an empty slot. The one in use has the slot's menu, without it
+ local function equipIt(id) menu={}; local r=find(id); r.__s.OnClick(r,"RightButton"); menu["Equip"]() end
+ equipIt(777); assert(h.entry.id==777 and p:IsShown()); is("situational","778 779"); menu={}; r=find(777); r.__s.OnClick(r,"RightButton"); assert(menu["Clear slot"] and not menu["Equip"])
+ menu["Clear slot"](); assert(h.entry.id==nil); is("alternatives","777"); equipIt(778); assert(h.entry.id==778); is("situational","779"); move(777,find(779)); is("situational","777 779"); is("alternatives","")
  -- an item from the bags goes to the section of the row it's dropped on, and on BiS in use
  equip[781]="INVTYPE_HEAD"; cursor=781; find(778).__s.OnReceiveDrag(find(778)); assert(h.entry.id==781); is("alternatives","778")
  equip[780]="INVTYPE_HEAD"; cursor=780; find(779).__s.OnReceiveDrag(find(779)); assert(h.entry.id==781); is("situational","777 779 780")
