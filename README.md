@@ -26,6 +26,9 @@ every list for the spec. Your lists are in sections of your own: click the plus 
 one to share or delete it, or to set its name, icon and tags (tank, healer, damage, PvE and PvP). Drag a list or section to move it. **Share** gives you text to send to another player, who pastes it under **Import**.
 The window can be dragged anywhere, or **Attach** puts it beside the main one.
 
+To see in item tooltips which lists an item is on, tick **Show in item tooltips** in a gear list's menu. It works for any number of lists, other classes' too. The tooltip then has a line for
+each list the item is on, and whether it's BiS, Situational or an Alternative there. The icons for those can be changed in the settings.
+
 Consumables have lists of their own on their tab, made and shared the same way, with how many you want of each in them. A gear list can be linked to one under
 **Linked consumables** in its menu: opening the gear list then opens those consumables too, and you can share the two together.
 
