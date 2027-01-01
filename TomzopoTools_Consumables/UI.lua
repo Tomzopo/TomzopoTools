@@ -427,7 +427,7 @@ function lists.Open(list, newClass, newSpec, newVersion)
   ns.ChooseList(newClass, newSpec, newVersion or version.name, list.id or "recommended")
   core.Select(newClass, newSpec, newVersion or version.name)
 end
-function lists.Export(list, c, s) return ns.ExportList(c, s.name, list) end
+function lists.Export(list, c, s, _, as) return ns.ExportList(c, s.name, list, as) end
 lists.Read, lists.Import, lists.Choose = ns.ReadList, ns.ImportList, ns.ChooseList
 
 -- Draws a list that ends side from the right and foot from the bottom, with room for the scroll bar only when there is one.

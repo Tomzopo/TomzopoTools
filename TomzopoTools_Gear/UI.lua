@@ -1224,7 +1224,7 @@ function lists.Open(list, newClass, newSpec, newVersion, editing)
   core.Select(newClass, newSpec, newVersion or version.name)
   if editing and not core.Docked() and not f.flyout.editing then ToggleEditing() end
 end
-function lists.Export(list, c, s, v) return ns.ExportList(c, s.name, list, ns.SetKey(c, s, v, list)) end
+function lists.Export(list, c, s, v, as) return ns.ExportList(c, s.name, list, ns.SetKey(c, s, v, list), as) end
 lists.Read, lists.Import = ns.ReadList, ns.ImportList
 
 -- The list stays the same across classes, specs and versions, where they have it. Its linked consumables open with it, but not when it's just

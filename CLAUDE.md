@@ -93,9 +93,12 @@ Three addons in one repo and one download. The modules need the core and never e
 - The player's own lists can have builds, in place of the spec's versions. A build is a list of its own, with its own id, and `of`, the id of the list it
   belongs to, which is itself the first build (`list.build` names it, Standard without, and `list.buildIcon` is its icon). With one of the player's lists open the version dropdown has its builds
   (`ns.BuildsMenu`), and `core.selected.version` stays as it was underneath, and is what the provided lists in the list dropdown open. `book.MyLists` has the builds
-  too, and `book.ListsUnder` doesn't. Each is shared on its own.
+  too, and `book.ListsUnder` doesn't. Share in a build's menu is for that one, and in the list's for all of them (`WholeList` in Browser.lua). The provided lists have no Share: everybody has them.
 - A shared list is a line of text with a checksum (`TZT1!...` for gear and `TZC1!...` for consumables; the core's Lists.lua has the rest). It comes from
   other players, so each `ns.ReadList` trusts nothing in it. Change `FORMAT` if older versions couldn't read a new one.
+- A list with all its builds is shared as a text for each, with a + between them, and `b:` or `o:` in it for the first build or another (`ns.PackList`'s `as`). Versions
+  from before skip those and make a list of each, so `FORMAT` stayed. Up to 30 builds (`BUILDS_MAX`, in Browser.lua and the site). With its consumables, every list its builds are linked to goes along once, with
+  its own builds, and `l:` says which build is linked to which.
 - A gear list can be linked to a consumable list (`list.link`, its id or `recommended`), and several can share one. Opening it opens that one in
   Consumables, but showing it again doesn't, since the player may have picked another after. The modules don't know each other: it goes through the
   core (`ns.FollowLink`). Shared with its consumables, the two texts have a + between them.
@@ -202,7 +205,7 @@ Three addons in one repo and one download. The modules need the core and never e
 - Lists made there go to the addon as the text it already imports, so **a change to either `FORMAT`, or to what goes in a shared list, has to be made in `site/lists.js` too**.
   `cargo addon test` checks it with Node (`tools/site_check.js` and `tools/lua/site.lua`): both have to write the same text for every provided list, and the addon has to read
   lists made on the site without losing anything. Without Node that part is skipped, and says so; the workflow has it.
-- A list there is gear and consumables in one. Exported, they're two lists, linked by the + between them.
+- A list there is gear and consumables in one. Exported, they're two lists, linked by the + between them. It has no builds: `readAll` makes a list of each, with the consumables it's linked to.
 - Lists, what's collected and the side are in the browser's `localStorage`, under `tzt.`. There's no server. A shared link has the whole list in it.
 - Names in lists come from other players: everything goes through `esc()` on its way into the page.
 - Icons load from Wowhead's server, as on WowSims, so none are in the repo. WowSims has none for many new items: those show a letter.

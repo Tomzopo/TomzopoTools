@@ -5,6 +5,17 @@ const Lists = require("../site/lists.js"), DATA = require("../site/data.js");
 
 for (const line of require("node:fs").readFileSync(0, "utf8").split("\n")) {
   const [kind, cls, spec, versionName, setName, text] = line.trim().split("\t");
+  if (kind === "builds") { // a list with all the spec's versions as its builds, and two lists of consumables that they're linked to
+    const lists = Lists.readAll(text), versions = Lists.spec(cls, spec).versions;
+    assert.deepEqual(lists.map(l => l.name), versions.map(v => "Shots: " + v.name));
+    lists.forEach((l, i) => {
+      const from = Lists.provided(cls, spec, versions[i], versions[i].sets[0]);
+      assert(!l.build && Lists.share({ ...l, name: "x" }, "gear") === Lists.share({ ...from, name: "x" }, "gear"), l.name);
+      assert.deepEqual(l.picks, Lists.provided(cls, spec, versions[i === 0 ? 1 : 0], versions[0].sets[0]).picks, l.name + "'s consumables");
+    });
+    assert.throws(() => Lists.read(text), /more than one/);
+    continue;
+  }
   const version = Lists.spec(cls, spec).versions.find(v => v.name === versionName);
   const list = kind === "gear" ? Lists.provided(cls, spec, version, version.sets.find(s => s.name === setName)) : Lists.provided(cls, spec, version, { name: "Default" });
   assert.equal(Lists.share(list, kind), text, line);
@@ -65,9 +76,24 @@ assert.match(Lists.equip(war, 11, ring), /already/);
 assert(!Lists.add(war, 11, ring, "alts") && !war.items[11]);
 assert(!Lists.usable("MAGE", two, 16) && !Lists.usable("PALADIN", axe, 17) && Lists.usable("ROGUE", find("ROGUE", 17, i => i.h === 2), 16));
 
+// builds: one on its own keeps its name and icon, and several become lists of their own
+const only = { ...war, name: "Only", build: { name: "Fury: 2", icon: 1009 } }, others = ["Tank", "Tank 2"].map(n => ({ ...war, name: "Only: " + n, build: { name: n, of: true } }));
+assert.deepEqual(Lists.read(Lists.share(only, "gear")).build, only.build);
+const several = [only, ...others].map(l => Lists.share(l, "gear")).join("+");
+made.push(several);
+assert.deepEqual(Lists.readAll(several).map(l => [l.name, l.build]), [["Only: Fury: 2", undefined], ["Only: Tank", undefined], ["Only: Tank 2", undefined]]);
+assert.deepEqual(Lists.readAll(several.split("+")[1]).map(l => l.name), ["Only: Tank"], "without the list it's of");
+const many = n => Lists.share(only, "gear") + ("+" + Lists.share(others[0], "gear")).repeat(n);
+assert.equal(Lists.readAll(many(29)).length, 30);
+assert.throws(() => Lists.readAll(many(30)), /too many/);
+// without links in the text, the consumables go with the first gear list. Another spec's stay apart
+const mage = Lists.blank("MAGE", "Fire", "Mage"), picks = Lists.share({ ...mage, picks: { flask: [{ id: Lists.options("MAGE", "Fire", "flask")[0] }] } }, "consumes");
+assert.equal(Lists.readAll(Lists.share(list, "gear") + "+" + picks).length, 1);
+assert.equal(Lists.readAll(Lists.share(war, "gear") + "+" + picks).length, 2);
+
 // what isn't a list
 const good = made[0];
 for (const bad of ["", "hello", good.slice(0, -12), good.replace("TZT1", "TZT2"), good.replace("DRUID", "constructor"), good + "+junk", good + "+" + made[2]]) {
-  assert.throws(() => Lists.read(bad), /list|specs/, bad.slice(0, 40));
+  assert.throws(() => Lists.read(bad), /list/, bad.slice(0, 40));
 }
 console.log(made.join("\n"));

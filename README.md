@@ -24,14 +24,14 @@ lists that have no presets yet. Where WowSims has a cheaper Pre-Raid list, its i
 The Tier 1 and Pre-Raid lists can't be changed, but you can copy them. The **Manage lists** button, or the same at the end of the list dropdown, opens a window with
 every list for the spec, with its builds under it (such as Melee and Ranged for Survival). Your lists are in sections of your own: click the plus on one to make a blank list there, and click the small gear on
 one to share, duplicate or delete it, or to set its name, icon and tags (tank, healer, damage, PvE and PvP). Drag a list or section to move it. **Share** gives you text to send to another player, who clicks the note icon on a section to import it there. The recommended lists are always in view at the bottom.
-Your lists can have builds too, each with its own items: pick **New build** in a list's menu, or in the build dropdown while the list is open. **Name and icon** in a build's menu changes those. **Duplicate with its builds** in a list's menu copies all of it, recommended lists too. Share sends one build at a time.
+Your lists can have builds too, each with its own items: pick **New build** in a list's menu, or in the build dropdown while the list is open. **Name and icon** in a build's menu changes those. **Duplicate with its builds** in a list's menu copies all of it, recommended lists too. **Share** in a list's menu sends it with all its builds too, and in a build's menu just that one. The recommended lists have no Share, as they come with the addon.
 It folds out of the main window's side if there's room. **Pop out** makes it a window you can drag anywhere, and **Attach** puts it back.
 
 To see in item tooltips which lists an item is on, tick **Show in item tooltips** in a gear list's menu. It works for any number of lists, other classes' too. The tooltip then has a line for
 each list the item is on, and whether it's BiS, Situational or an Alternative there. The icons for those can be changed in the settings.
 
 Consumables have lists of their own on their tab, made and shared the same way, with how many you want of each in them. A gear list can be linked to one under
-**Linked consumables** in its menu: opening the gear list then opens those consumables too, and you can share the two together.
+**Linked consumables** in its menu: opening the gear list then opens those consumables too, and you can share the two together. A list with builds goes with every list they're linked to.
 
 Click a slot to see its items and enchant. A slot has three sections: **Equipped** is the one in use, the best in normal situations unless you pick a preset,
 **Situational** is for items that are best against some monsters or in some places, and **Alternatives** for ones worth considering while you gear up.
@@ -52,7 +52,7 @@ covered by another elixir or scroll, so it doesn't add up.
 The same lists are on the web, at https://tomzopo.github.io/TomzopoTools/, with the consumables and WowSims' talents for each. To build a list there, open a spec and choose
 **Copy and edit** or **New list**, then click a slot to pick its item, enchant, and situational and alternative items. **Export to addon** gives you text to
 paste in the game: open **Manage lists** and click the note icon on a section. It can export the consumables too, linked to the gear. **Import** takes a list
-shared from the addon, and **Copy a link** makes one that opens the list for anybody. Lists made there are kept in that browser only.
+shared from the addon, and **Copy a link** makes one that opens the list for anybody. There are no builds there, so a list with several becomes a list for each. Lists made there are kept in that browser only.
 
 ## In the game
 

@@ -85,6 +85,17 @@ import(text); local g,c=ns.MyLists("DRUID","Balance")[gears+1],con.MyLists("DRUI
 import(text:sub(1,-3)); assert(#said==1 and said[1]:find("missing or changed") and #ns.MyLists("DRUID","Balance")==gears+1); import(""); assert(said[1]:find("isn't a list")); import("TZX1!x"); assert(#said==1 and said[1]:find("turned off"))
 -- consumables on their own open on their tab, whichever one they're pasted on
 import((text:match("%+(.*)$"))); assert(f.consumes:IsShown() and f.lists.__text:find("Raid 3") and TomzopoToolsCharDB.page=="consumes")
+-- a whole list goes with every list its builds are linked to, each once and with its own builds, and the links are the same after
+do local D,B="DRUID","Balance"; local function add(book,main,name,link) local l=book.NewList(D,B,name); book.MakeBuild(D,B,main,l,name); l.link=link; return l end
+ local was=one.link; one.link=raid.id; local cheap=con.MyLists(D,B)[2]; assert(cheap.name=="Cheap"); tab(gearTab); local x,y,z,w=add(ns,one,"X",cheap.id),add(ns,one,"Y","recommended"),add(ns,one,"Z",raid.id),add(ns,one,"W"); local night=add(con,raid,"Night"); night.picks.flask={{id=other,want=2}}; core.Refresh()
+ options("One"); menu.Share(); assert(not dialog.data:find("TZC") and not dialog.data:find("!l:"),"links without what they're to"); options("One"); menu["Share with its consumables"](); local text=dialog.data; local _,n=text:gsub("TZC1!",""); assert(n==3,n)
+ local g,c=#ns.MyLists(D,B),#con.MyLists(D,B); import(text); local G,C=ns.MyLists(D,B),con.MyLists(D,B); assert(#G==g+5 and #C==c+3 and #said==3,#said)
+ local r; for i=c+1,c+3 do if C[i].name:find("^Raid") then r=C[i] end end; local ch; for i=c+1,c+3 do if C[i].name:find("^Cheap") then ch=C[i] end end
+ assert(G[g+1].link==r.id and G[g+2].link==ch.id and G[g+3].link=="recommended" and G[g+4].link==r.id and G[g+5].link==nil and G[g+5].of==G[g+1].id and now()=="#"..r.id)
+ local nights=con.Builds(D,B,r); assert(#nights==1 and nights[1].name=="Night" and nights[1].picks.flask[1].want==2)
+ -- and a consumable list with builds is shared from its own tab
+ tab(conTab); options("Raid"); menu.Share(); local _,n=dialog.data:gsub("TZC1!",""); assert(n==2); import(dialog.data); assert(#con.MyLists(D,B)==c+5 and f.consumes:IsShown() and con.MyLists(D,B)[c+5].of==con.MyLists(D,B)[c+4].id)
+ con.DeleteList(D,B,con.MyLists(D,B)[c+4]); con.DeleteList(D,B,r); con.DeleteList(D,B,ch); con.DeleteList(D,B,night); ns.DeleteList(D,B,G[g+1]); for _,l in ipairs({x,y,z,w}) do ns.DeleteList(D,B,l) end; one.link=was; core.Select(D,B) end
 -- odd values from others are left out
 do local function sign(body) local a,b=1,0; for i=1,#body do a=(a+body:byte(i))%65521; b=(b+a)%65521 end; return body..("!%04X%04X"):format(b,a) end
   local r=assert(con.ReadList(sign("TZC1!DRUID!Balance!x!t:H!cflask:"..other..":99999,"..other..":1,1:1!cNope:"..other..":1!cfood:13510:1!cmh_imbue:x"))); assert(r.list.tags.H and #r.list.picks.flask==1 and r.list.picks.flask[1].want==9999); local n=0; for _ in pairs(r.list.picks) do n=n+1 end; assert(n==1,n)
