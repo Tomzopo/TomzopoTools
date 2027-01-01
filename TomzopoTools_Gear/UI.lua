@@ -1466,14 +1466,14 @@ function module.Refresh()
   if f.flyout.slot then DrawFlyout() end
 
   -- The progress is the list's, so a preset doesn't change it. By the settings the situational items and the alternatives count too. Then the
-  -- bar has them all, and under it a bar each for the BiS and those tracked.
+  -- bar has them all, and under it a bar each for the BiS and those tracked. A section with nothing in it has none.
   local own, have, total = ns.BuildEntries(key, set)
   local inUse = {}
   for _, e in ipairs(own) do if e.id and not e.cosmetic then inUse[e.id] = true end end
   local sections, parts = ns.SectionTotals(key, set, inUse), {}
   for _, track in ipairs(TRACKED) do
-    if TomzopoToolsGearDB[track.setting] then
-      local count = sections[track.section]
+    local count = sections[track.section]
+    if TomzopoToolsGearDB[track.setting] and count[2] > 0 then
       parts[#parts + 1] = { count[1], count[2], track.name .. " " .. count[1] .. " / " .. count[2], track.short .. " " .. count[1] .. "/" .. count[2] }
     end
   end
@@ -1504,7 +1504,7 @@ function module.Settings(Header, Check, Choose)
     .. "Enchants in the dressing room have their own setting.", core.Refresh)
   Header("Progress")
   Check(TomzopoToolsGearDB, "trackSituational", "Track situational collection",
-    "Counts the slots' situational items in the progress too, with bars under it for the BiS and for these.", core.Refresh, true)
+    "Counts the slots' situational items in the progress too, with bars under it for the BiS and for these.", core.Refresh)
   Check(TomzopoToolsGearDB, "trackAlternatives", "Track alternative collection",
     "Counts the slots' alternatives in the progress too, with bars under it for the BiS and for these.", core.Refresh, true)
   Header("Dressing room")

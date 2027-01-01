@@ -653,7 +653,10 @@ function ns.InitDB()
   TomzopoToolsGearDB = TomzopoToolsGearDB or {}
   if TomzopoToolsGearDB.compactGear == nil then TomzopoToolsGearDB.compactGear = true end
   for _, name in ipairs({ "showEnchants", "listSources", "listEnchants" }) do if TomzopoToolsGearDB[name] == nil then TomzopoToolsGearDB[name] = true end end
-  for _, name in ipairs({ "trackSituational", "trackAlternatives" }) do if TomzopoToolsGearDB[name] == nil then TomzopoToolsGearDB[name] = false end end
+  -- It was off by default, and saved as off for everybody, so it's turned on once for them too. After that it's as the player leaves it.
+  if not TomzopoToolsGearDB.situationalOn then TomzopoToolsGearDB.trackSituational, TomzopoToolsGearDB.situationalOn = true, true end
+  if TomzopoToolsGearDB.trackSituational == nil then TomzopoToolsGearDB.trackSituational = true end
+  if TomzopoToolsGearDB.trackAlternatives == nil then TomzopoToolsGearDB.trackAlternatives = false end
   TomzopoToolsGearDB.custom = TomzopoToolsGearDB.custom or {}
   local new = not TomzopoToolsGearDB.added
   for _, name in ipairs({ "added", "situational", "enchants", "owned", "lists", "headings" }) do TomzopoToolsGearDB[name] = TomzopoToolsGearDB[name] or {} end
