@@ -52,7 +52,7 @@ faction='Horde'; UnitFactionGroup=function() return faction end
 worn={}; GetInventoryItemID=function(_,s) return worn[s] end
 C_Item={GetItemCount=function(i,all) return (owned[i] or 0)+(all and banked[i] or 0) end, IsEquippedItem=function() return false end, GetItemSpell=function(i) return "Use",i+1000000 end, GetItemInfo=noop,
  GetItemInfoInstant=function(i) return i,"","",equip[i] or "INVTYPE_HEAD" end, IsItemDataCachedByID=function() return false end, RequestLoadItemDataByID=noop, GetItemIconByID=function(i) return i end}
-MenuUtil={CreateContextMenu=function(_,g) menu={}; g(nil,{CreateTitle=noop,CreateRadio=function(_,t,_,fn) menu[t]=fn end,CreateButton=function(_,t,fn) menu[t]=fn or true; return {CreateButton=function(_,t2,fn2) menu.alts=menu.alts or {}; menu.alts[#menu.alts+1]={t2,fn2} end} end}) end}
+MenuUtil={CreateContextMenu=function(_,g) menu={}; menuChecked={}; g(nil,{CreateTitle=noop,CreateCheckbox=function(_,t,isSel,fn) t=t:gsub("^|T.-|t ",""); menu[t]=fn; menuChecked[t]=isSel() end,CreateRadio=function(_,t,_,fn) menu[t]=fn end,CreateButton=function(_,t,fn) menu[t]=fn or true; return {CreateButton=function(_,t2,fn2) menu.alts=menu.alts or {}; menu.alts[#menu.alts+1]={t2,fn2} end} end}) end}
 -- the game's options: like the real ones, a setting reads and writes the addon's own table
 options,optionsPage={},nil; InCombatLockdown=function() return combat end; CreateSettingsListSectionHeaderInitializer=function(t) return t end
 optionPages={}; local function page(n) local p={GetID=function() return n end}; optionPages[#optionPages+1]=n; return p,{AddInitializer=function(_,i) assert(i) end} end

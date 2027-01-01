@@ -21,9 +21,9 @@ module.saved = {
   ["TomzopoToolsGearDB.added"] = "lists", ["TomzopoToolsGearCharDB.added"] = "lists",
   ["TomzopoToolsGearDB.situational"] = "lists",
   ["TomzopoToolsGearDB.enchants"] = "lists", ["TomzopoToolsGearDB.owned"] = "lists",
-  ["TomzopoToolsGearCharDB.seen"] = "collected", ["TomzopoToolsGearCharDB.manual"] = "collected",
-  ["TomzopoToolsGearCharDB.enchanted"] = "collected",
+  ["TomzopoToolsGearCharDB.seen"] = "collected", ["TomzopoToolsGearCharDB.enchanted"] = "collected",
 }
+local TRANSMOG_ICON = "Interface\\Minimap\\Tracking\\Transmogrifier"
 local f                                    -- main window, the core's
 local class, spec, version, set, key       -- current selection; spec and version are the ones in ns.Classes here
 local listed                               -- the list picked; set is this, or its tier, cheap or reputation version
@@ -192,14 +192,8 @@ local function OpenMenu(owner, e)
     root:CreateTitle(ns.SLOT_INFO[e.slot][2])
     if e.id then
       if ns.HasLook(e.id) then
-        root:CreateButton(hidden[e.slot] and "Show on model" or "Hide on model", function() ToggleOnModel(e.slot) end)
-      end
-      if e.status ~= "owned" then
-        if e.status then
-          root:CreateButton("Mark as not collected", function() ns.SetManual(e.id, false); core.Refresh() end)
-        else
-          root:CreateButton("Mark as collected", function() ns.SetManual(e.id, true); core.Refresh() end)
-        end
+        root:CreateCheckbox("|T" .. TRANSMOG_ICON .. ":16:16|t Show on model", function() return not hidden[e.slot] end,
+          function() ToggleOnModel(e.slot) end)
       end
     end
     if CanEdit(e.slot) then root:CreateButton("Choose another item...", function() AskForItem(e.slot) end) end
@@ -217,7 +211,6 @@ end
 local STATUS_TEXT = {
   owned = { "Collected", 0.1, 1, 0.1 },
   seen = { "Collected earlier (not in your bags or bank now)", 0.1, 1, 0.1 },
-  manual = { "Marked as collected", 0.1, 1, 0.1 },
 }
 local function ItemTooltip(owner, id, status, hint, suffix, enchant)
   GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
@@ -796,7 +789,7 @@ local function CreateFlyout()
   p.enchant:SetPoint("TOPLEFT", 9, -12)
   p.enchant:SetPoint("BOTTOMRIGHT", -9, 10)
   p:SetScript("OnHide", EndDrag)
-  p.show = core.IconCheck(p.head, "Interface\\Minimap\\Tracking\\Transmogrifier", "Show on model",
+  p.show = core.IconCheck(p.head, TRANSMOG_ICON, "Show on model",
     function() if p.slot then ToggleOnModel(p.slot) end end)
   -- Off until the lock in the header is opened: nothing on the page can change by accident, not even which item or enchant is in use.
   p.editing = false
