@@ -5,13 +5,13 @@ ns.Classes = {
   DRUID = {
     { name = "Balance", icon = "Spell_Nature_StarFall", sim = "druid/balance", versions = { { name = "Standard" } } },
     { name = "Feral Cat", icon = "Ability_Druid_CatForm", sim = "druid/feralcat", versions = { { name = "Cat" } } },
-    { name = "Feral Bear", icon = "Ability_Racial_BearForm", sim = "druid/feralbear", versions = { { name = "Bear" }, { name = "Hybrid" } } },
+    { name = "Feral Bear", icon = "Ability_Racial_BearForm", sim = "druid/feralbear", versions = { { name = "Bear", icon = "Ability_Racial_BearForm" }, { name = "Hybrid", icon = "Ability_Druid_CatForm" } } },
     { name = "Restoration", icon = "Spell_Nature_HealingTouch", sim = "druid/restoration", versions = { { name = "Standard" } } },
   },
   HUNTER = {
     { name = "Beast Mastery", icon = "Ability_Druid_FerociousBite", sim = "hunter/dps", versions = { { name = "Standard" } } },
     { name = "Marksmanship", icon = "Ability_Marksmanship", sim = "hunter/dps", versions = { { name = "Standard" } } },
-    { name = "Survival", icon = "Ability_Hunter_SwiftStrike", sim = "hunter/dps", versions = { { name = "Melee weave" }, { name = "Melee" }, { name = "Ranged" } } },
+    { name = "Survival", icon = "Ability_Hunter_SwiftStrike", sim = "hunter/dps", versions = { { name = "Melee weave", icon = "Ability_Hunter_SwiftStrike" }, { name = "Melee", icon = "Ability_MeleeDamage" }, { name = "Ranged", icon = "Ability_Marksmanship" } } },
   },
   MAGE = {
     { name = "Arcane", icon = "Spell_Holy_MagicalSentry", sim = "mage/dps", versions = { { name = "Standard" } } },
@@ -20,8 +20,8 @@ ns.Classes = {
   },
   PALADIN = {
     { name = "Holy", icon = "Spell_Holy_HolyBolt", sim = "paladin/holy", versions = { { name = "Standard" } } },
-    { name = "Protection", icon = "Spell_Holy_DevotionAura", sim = "paladin/protection", versions = { { name = "Balanced" }, { name = "Offensive" } } },
-    { name = "Retribution", icon = "Spell_Holy_AuraOfLight", sim = "paladin/retribution", versions = { { name = "Unsealed Wrath" }, { name = "Holy Shock" } } },
+    { name = "Protection", icon = "Spell_Holy_DevotionAura", sim = "paladin/protection", versions = { { name = "Balanced", icon = "Spell_Holy_DevotionAura" }, { name = "Offensive", icon = "Spell_Holy_SealOfFury" } } },
+    { name = "Retribution", icon = "Spell_Holy_AuraOfLight", sim = "paladin/retribution", versions = { { name = "Unsealed Wrath", icon = "Ability_ThunderClap" }, { name = "Holy Shock", icon = "Spell_Holy_SearingLight" } } },
   },
   PRIEST = {
     { name = "Discipline", icon = "Spell_Holy_WordFortitude", sim = "priest/healer", versions = { { name = "Standard" } } },
@@ -30,7 +30,7 @@ ns.Classes = {
   },
   ROGUE = {
     { name = "Assassination", icon = "Ability_Rogue_Eviscerate", sim = "rogue/dps", versions = { { name = "Mutilate" } } },
-    { name = "Combat", icon = "Ability_BackStab", sim = "rogue/dps", versions = { { name = "Sinister Strike" }, { name = "Backstab" } } },
+    { name = "Combat", icon = "Ability_BackStab", sim = "rogue/dps", versions = { { name = "Sinister Strike", icon = "Spell_Shadow_RitualOfSacrifice" }, { name = "Backstab", icon = "Ability_BackStab" } } },
     { name = "Subtlety", icon = "Ability_Stealth", sim = "rogue/dps", versions = { { name = "Hemorrhage" } } },
   },
   SHAMAN = {
@@ -40,12 +40,12 @@ ns.Classes = {
   },
   WARLOCK = {
     { name = "Affliction", icon = "Spell_Shadow_DeathCoil", sim = "warlock/dps", versions = { { name = "Wrack" } } },
-    { name = "Demonology", icon = "Spell_Shadow_Metamorphosis", sim = "warlock/dps", versions = { { name = "Fire Brand" }, { name = "Shadow Brand" } } },
+    { name = "Demonology", icon = "Spell_Shadow_Metamorphosis", sim = "warlock/dps", versions = { { name = "Fire Brand", icon = "Spell_Fire_SoulBurn" }, { name = "Shadow Brand", icon = "Spell_Shadow_ShadowBolt" } } },
     { name = "Destruction", icon = "Spell_Shadow_RainOfFire", sim = "warlock/dps", versions = { { name = "Standard" } } },
   },
   WARRIOR = {
     { name = "Arms", icon = "Ability_Warrior_SavageBlow", sim = "warrior/dps", versions = { { name = "Standard" } } },
     { name = "Fury", icon = "Ability_Warrior_InnerRage", sim = "warrior/dps", versions = { { name = "Dual wield" } } },
-    { name = "Protection", icon = "Ability_Warrior_DefensiveStance", sim = "warrior/protection", versions = { { name = "Balanced" }, { name = "Offensive" } } },
+    { name = "Protection", icon = "Ability_Warrior_DefensiveStance", sim = "warrior/protection", versions = { { name = "Balanced", icon = "Ability_Warrior_DefensiveStance" }, { name = "Offensive", icon = "Ability_Warrior_OffensiveStance" } } },
   },
 }

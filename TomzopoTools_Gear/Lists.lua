@@ -77,7 +77,7 @@ end
 
 -- A list as text, provided or the player's, with the changes saved under key.
 function ns.ExportList(class, specName, list, key)
-  return core.PackList(FORMAT, class, specName, ns.ListName(list), list, Body(Flatten(list, key)))
+  return core.PackList(FORMAT, class, specName, list.of and ns.FullName(class, specName, list) or ns.ListName(list), list, Body(Flatten(list, key)))
 end
 
 -- A random suffix, such as "of Magic", or nil if the text isn't like one.

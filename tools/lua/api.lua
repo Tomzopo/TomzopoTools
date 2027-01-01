@@ -19,7 +19,7 @@ M.GetHeight=function(s) return s.__h or 424 end; M.GetEffectiveScale=function() 
 M.SetSize=function(s,w,h) s.__w,s.__h=w,h end; M.IsVisible=M.IsShown
 M.GetRight=function(s) return s.__r or 500 end; M.GetLeft=function(s) return s.__l or 0 end
 M.SetPoint=function(s,...) s.__pt={...} end; M.GetPoint=function() return "CENTER",nil,"CENTER",1,2 end
-M.GetStringWidth=function(s) return #(s.__text or "")*6 end; M.GetFrameLevel=function() return 1 end; M.GetWidth=function(s) return s.__w or 40 end
+M.GetStringWidth=function(s) return #(s.__text or "")*6 end; M.GetFrameLevel=function() return 1 end; M.Raise=function() end; M.GetWidth=function(s) return s.__w or 40 end
 M.SetChecked=function(s,v) s.__checked=v end
 M.SetCustomOnMouseUpHandler=function(s,fn) s.__up=fn end
 M.SetDesaturated=function(s,v) s.__desat=v end
@@ -99,3 +99,5 @@ function tip:CreateTexture() local t={}; bands[#bands+1]=t; function t:SetColorT
 function itemTooltip(id) if tip.cleared then tip.cleared() end; for _,t in ipairs(bands) do assert(not t.shown,"a band left from the last item") end
   count,added,plain=4,{},{}
   for _,fn in ipairs(itemCalls) do fn(tip,{type=0,id=id}) end; for _,l in ipairs(added) do for _,t in ipairs(bands) do if t.shown and t.line==l[3] then l[4]=t end end end; return added,plain end
+-- a label without the icon in front
+function words(text) return (text:gsub("^|T.-|t ","")) end

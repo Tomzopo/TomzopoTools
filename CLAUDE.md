@@ -81,6 +81,10 @@ Three addons in one repo and one download. The modules need the core and never e
   they made to keep them under). A list has an `id`, which the provided ones don't, and its `ns.SetKey` is `class/spec/#id`, so it can be renamed.
   It's a full copy, and later changes are saved apart under that key, so "Restore original item" goes back to what was copied or imported.
   Use `ns.ListName` for its name: one called "BiS" stays so.
+- The player's own lists can have builds, in place of the spec's versions. A build is a list of its own, with its own id, and `of`, the id of the list it
+  belongs to, which is itself the first build (`list.build` names it, Standard without, and `list.buildIcon` is its icon). With one of the player's lists open the version dropdown has its builds
+  (`ns.BuildsMenu`), and `core.selected.version` stays as it was underneath, and is what the provided lists in the list dropdown open. `book.MyLists` has the builds
+  too, and `book.ListsUnder` doesn't. Each is shared on its own.
 - A shared list is a line of text with a checksum (`TZT1!...` for gear and `TZC1!...` for consumables; the core's Lists.lua has the rest). It comes from
   other players, so each `ns.ReadList` trusts nothing in it. Change `FORMAT` if older versions couldn't read a new one.
 - A gear list can be linked to a consumable list (`list.link`, its id or `recommended`), and several can share one. Opening it opens that one in
@@ -224,7 +228,11 @@ made-up lists. Leave that code in.
 - The list browser is a window of its own that folds out of the main window's side by default, if there's room, with a button to pop it out or attach it
   (`TomzopoToolsDB.browserAttached`, nil until the player picks). It used to start popped out. The Manage lists button at the header's top right (`f.browse`; just Lists on the sheet) opens and closes it, with a small arrow for the way it folds (`ns.DrawBrowseButton`). It's a red button like Edit: the square arrow that folds out the character sheet's right side, with words beside it, was tried and liked less. "Manage lists" at the end of the list dropdown opens it too. Its class
   and spec are the same dropdown as the main window's (`ns.CreateSpecDropdown`), and picking one there picks it in both. It's a child of the main window, so it closes with it.
-  Attached, the tabs move to its outer edge (`core.SetSide`): with the tabs between the two it looked bad. It stays open from tab to tab, with the open one's lists.
+  Attached, the tabs move to its outer edge (`core.SetSide`): with the tabs between the two it looked bad. While the name and icon window is open they're
+  hidden (`ns.ShowTabs`), since it opens right where they are, and they showed over it whatever its strata. It stays open from tab to tab, with the open one's lists.
+  A provided list is there once, with the spec's versions under it as its builds (`ProvidedLists`), and opening one picks its version too (`row.version`). A section for each
+  version, with the same lists in each, was disliked. The player's lists look the same, with one build or several: a row for the list, which isn't lit, and a short one for each build, the first too (`row.part`).
+  Each version of a spec with several has an `icon` in Specs.lua, from build_data.rs, and a player's build by the same name has it too (`ns.BuildIcon`).
   Every list is under a heading. "My Lists" is only the default one, which can be renamed or deleted too: a fixed section was disliked, and so were
   slim labels for headings. They're large text over a gold line: on the band of a slot page's headings, the grip ran into its ornaments. Deleting a heading deletes its lists, after asking.
 - A list's icon is picked in the game's own selector (`IconSelectorPopupFrameTemplate`, as for macros and equipment sets), with our tags at its foot; a
@@ -232,7 +240,7 @@ made-up lists. Leave that code in.
   count that the action buttons' code reads, which would taint them. Tags (`ns.TAGS`) use the group finder's role icons and
   the quest log's raid and PvP icons.
 - The provided lists are called Recommended on screen ("Provided" was disliked), and come last, under that heading, in the browser and the dropdowns alike.
-  In the browser they have a pane of their own pinned to the bottom (`b.provided`), in view however far the player's own (`b.rows`) scroll.
+  In the browser they have a pane of their own pinned to the bottom (`b.provided`), in view however far the player's own (`b.rows`) scroll. It's as tall as its lists and their builds, but leaves the player's own `OWN_ROWS`.
 - Headings are called sections on screen. Each has a plus by its gear for a new blank list under it (it had a menu of lists to start from; now those are duplicated instead), and the guild roster's note icon to import one there (it was an Import button at the top, and a download arrow looked odd). The green plus is first, then the others in the same grey, and New Section, with a plus too, is at the foot of the window:
   large green buttons among the rows for both (`AddButton`) were disliked.
 - Lists and headings in the browser are dragged into order, like a slot's items (`RowDrag` in Widgets.lua); Move up and Move down in their menus were replaced.
@@ -297,7 +305,7 @@ made-up lists. Leave that code in.
   `situational` by slot, like `alts`; the generator fills it with what the ready-made presets use, and the player adds the rest. In edit mode every item but the BiS has an up and down arrow as its grip (`Grip`; six dots drawn in code looked bad) and can be dragged within a section or to
   another (`OptionDragStart` in Gear's UI.lua). Dropping one on Equipped swaps it with the BiS, which takes its place (`ns.Promote`): a click doesn't pick gear,
   as that changed the BiS by accident. The exception is "Choose another item" in a slot's menu, which opens its page to swap (`flyout.swapping`):
-  a click there picks one. "Add new item" asks for a link or ID, and it goes with the alternatives, or in the slot if that's empty. The entries of the edit menus have icons (`core.MenuText`). Shirts and tabards, which no list has, can always be changed (`CanEdit`): a click picks one
+  a click there picks one. "Add new item" asks for a link or ID, and it goes with the alternatives, or in the slot if that's empty. The entries of all menus have icons (`core.MenuText`), a red cross for deleting, but for the sections in Move to, which have none of their own. Shirts and tabards, which no list has, can always be changed (`CanEdit`): a click picks one
   without edit mode.
   Equipped ends in a button to add one only while the slot is empty. Each section's label has how many of its items are collected at its right (`row.count`).
   The progress counts the BiS in each slot. Gear's settings track the situational items (`trackSituational`) and the alternatives (`trackAlternatives`)

@@ -1,4 +1,5 @@
 -- A list's name, icon and tags, in the game's own icon selector: the window for macros and equipment sets, with our tags at its foot.
+-- Also a build's name and icon, without the tags, which are the list's.
 local _, ns = ...
 
 local p -- the window
@@ -6,15 +7,20 @@ local p -- the window
 local function Save()
   local name = ns.CleanName(p.BorderBox.IconSelectorEditBox:GetText())
   if not name then return end
-  local tags
+  local icon, tags = p.BorderBox.SelectedIconArea.SelectedIconButton:GetIconTexture(), nil -- the game's file number
   for _, tag in ipairs(ns.TAGS) do
     if p.tags[tag.id].on then
       tags = tags or {}
       tags[tag.id] = true
     end
   end
-  p.lists.RenameList(p.class, p.specName, p.list, name)
-  p.list.icon, p.list.tags = p.BorderBox.SelectedIconArea.SelectedIconButton:GetIconTexture(), tags -- the game's file number
+  if p.build then
+    p.lists.NameBuild(p.class, p.specName, p.list, name)
+    if icon ~= p.iconBefore then p.lists.SetBuildIcon(p.list, icon) end -- without a pick it goes by the build's name, which may have changed
+  else
+    p.lists.RenameList(p.class, p.specName, p.list, name)
+    p.list.icon, p.list.tags = icon, tags
+  end
   p:Hide()
   ns.PlaceHeader() -- the dropdown has its name and icon
   ns.Refresh()
@@ -30,7 +36,9 @@ local function OnShow()
   p:UpdateStateFromCursorType()
   p.iconDataProvider = CreateAndInitFromMixin(IconDataProviderMixin, IconDataProviderExtraType.Equipment)
   p:SetIconFilter(IconSelectorPopupFrameIconFilterTypes.All)
-  selected:SetIconTexture(p.lists.Icon(p.list))
+  local name = p.build and p.lists.BuildName(p.list) or p.list.name
+  selected:SetIconTexture(p.build and ns.BuildIcon(name, p.list) or p.lists.Icon(p.list))
+  p.iconBefore = selected:GetIconTexture()
   p.IconSelector:SetSelectedIndex(p:GetIndexOfIcon(selected:GetIconTexture()))
   p.IconSelector:SetSelectionsDataProvider(function(i) return p:GetIconByIndex(i) end, function() return p:GetNumIcons() end)
   p.IconSelector:ScrollToSelectedIndex()
@@ -41,7 +49,7 @@ local function OnShow()
     text:SetText(ICON_SELECTION_CLICK)
     text:SetFontObject(GameFontHighlightSmall)
   end)
-  box:SetText(p.list.name)
+  box:SetText(name)
   box:HighlightText()
   box:SetFocus()
 end
@@ -54,6 +62,16 @@ local function OnHide()
     p.iconDataProvider = nil
   end
   p:Hide() -- also when the browser it belongs to has closed
+  ns.ShowTabs(true)
+end
+
+-- Over the main window, should they overlap. This alone didn't keep the tabs from showing over it, so they're hidden too
+-- (ns.ShowTabs). The browser's strata is set again whenever it's placed, and that sets its children's, so this has to follow it each time.
+function ns.LiftListEditor()
+  if not p then return end
+  p:SetFrameStrata("DIALOG")
+  p.IconSelector:SetFrameStrata("DIALOG") -- the template gives it one of its own
+  p:Raise()
 end
 
 local function Create(browser)
@@ -68,15 +86,12 @@ local function Create(browser)
   p:SetParent(browser)
   p:SetScript("OnShow", OnShow)
   p:SetScript("OnHide", OnHide)
-  p:SetFrameStrata("DIALOG")
-  p.IconSelector:SetFrameStrata("DIALOG") -- the template gives it one of its own
   p:SetToplevel(true)
   p:EnableMouse(true)
   p:SetClampedToScreen(true)
   tinsert(UISpecialFrames, "TomzopoToolsListEditor")
   p.OkayButton_OnClick = Save -- its buttons, Enter and Escape call these
   p.CancelButton_OnClick = function() p:Hide() end
-  p.BorderBox.EditBoxHeaderText:SetText("List name:")
   p.BorderBox.IconSelectorEditBox:SetMaxLetters(40)
   p.tags = {}
   for i, tag in ipairs(ns.TAGS) do
@@ -90,16 +105,22 @@ local function Create(browser)
   end
 end
 
--- browser: the list browser, which it goes beside. lists: the module's that it's one of.
-function ns.EditList(browser, lists, class, specName, list)
+-- browser: the list browser, which it goes beside. lists: the module's that it's one of. build: it's for the list as a build, which the first
+-- of its builds is too.
+function ns.EditList(browser, lists, class, specName, list, build)
   if not p then Create(browser) end
   p:Hide() -- it may be open for another list
   p.lists, p.class, p.specName, p.list = lists, class, specName, list
+  p.build = build
+  p.BorderBox.EditBoxHeaderText:SetText(build and "Build name:" or "List name:")
   p:ClearAllPoints()
   p:SetPoint("TOPLEFT", browser, "TOPRIGHT", 4, 0)
   for id, check in pairs(p.tags) do
     check.on = list.tags ~= nil and list.tags[id] == true
     check.box:SetChecked(check.on)
+    check:SetShown(not build)
   end
   p:Show()
+  ns.ShowTabs(false)
+  ns.LiftListEditor()
 end
