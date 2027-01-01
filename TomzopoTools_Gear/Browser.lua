@@ -80,7 +80,7 @@ local function AskForList(from, heading, editing)
   end)
 end
 
--- For the lock: a provided list can only be copied, and the copy opens in edit mode.
+-- For the Edit button: a provided list can only be copied, and the copy opens in edit mode.
 function ns.AskForCopy()
   local _, _, _, _, set = ns.Shown()
   AskForList(set, nil, true)

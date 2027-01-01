@@ -29,8 +29,6 @@ ns.selected = {} -- class, spec and version, the last two from ns.Classes. Only 
 --                                   "sheet" (ns.PlaceKey) should go under "last" too, so it shows the same
 --   Credit(), Source()              who its data is from: the text, and a name and link. Gear's list browser shows its
 --                                   own
---   GearSet()                       the gear set it shows, to export: its name, { [slotID] = { id, suffix, enchant } }
---                                   and the sim settings that go with it, if any
 --   VersionMenu(root, version)      splits versions further, in the one dropdown there is on the sheet. Called for each version in
 --                                   turn, and says which it is
 ns.modules = {}
@@ -48,13 +46,6 @@ function ns.CallModules(name, ...)
     if module[name] then module[name](...) end
   end
 end
-
--- Modules don't know each other: this is how one gets the gear another shows.
-local function GearModule()
-  for _, module in ipairs(ns.modules) do if module.GearSet then return module end end
-end
-function ns.HasGearSet() return GearModule() ~= nil end
-function ns.GearSet() return GearModule().GearSet() end
 
 ---------------------------------------------------------------- helpers
 -- What the window title starts with: [Dev], or [v0.8.0 Beta] for v0.8.0-beta. Nothing in a full release.

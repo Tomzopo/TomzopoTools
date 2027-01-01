@@ -60,7 +60,7 @@ end
 function PlaceParts()
   local n = Docked() and 0 or f.partsShown
   local x = f.partsX or 450
-  local width, gap = FULL_W - 72 - x, 4
+  local width, gap = FULL_W - 80 - x, 4
   local each = n > 0 and math.floor((width - gap * (n - 1)) / n) or 0
   for i, bar in ipairs(f.parts) do
     bar:SetShown(i <= n)
@@ -428,7 +428,7 @@ function ns.ApplyLayout()
     f.progress:Shape(w - 12, true)
   else
     f.progress:SetPoint("TOPLEFT", 450, -29) -- between the spec dropdown and the icons
-    f.progress:Shape(FULL_W - 522, false)
+    f.progress:Shape(FULL_W - 530, false) -- clear of Gear's Edit button, as the smaller bars under it are
   end
   PlaceParts()
   for _, module in ipairs(ns.modules) do

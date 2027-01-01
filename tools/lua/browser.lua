@@ -20,9 +20,9 @@ local function lists() return build(f.lists.__gen) end
 local function first() for _,r in ipairs(f.rows.rows) do if r.entry and r.entry.slot==1 then return r.entry.id end end end
 assert(table.concat(lists().order,",")=="= My Lists,My Tier 1,= Recommended,*Tier 1,Pre-Raid,Browse lists...",table.concat(lists().order,",")); assert(first()==278457)
 lists()["My Tier 1"](); assert(first()==901 and f.lists.__text:find("My Tier 1") and char.list.last=="#1" and lists().order[2]=="*My Tier 1")
--- a provided list can't be changed, only copied: the lock offers that, and the copy opens in edit mode
+-- a provided list can't be changed, only copied: Edit offers that, and the copy opens in edit mode
 lists()["Tier 1"](); said={}; cursor=902; f.rows.rows[1].__s.OnReceiveDrag(f.rows.rows[1]); assert(cursor==902 and first()==278457 and said[1]:find("make your own copy")); cursor=nil
-f.lock.__s.OnClick(f.lock); assert(not f.flyout.editing and dialog.which=="TOMZOPOTOOLS_LIST_NAME" and dialog.editBox.t=="My Tier 1"); accept("Raid")
+f.editButton.__s.OnClick(f.editButton); assert(not f.flyout.editing and dialog.which=="TOMZOPOTOOLS_LIST_NAME" and dialog.editBox.t=="My Tier 1"); accept("Raid")
 assert(f.flyout.editing and f.lists.__text:find("Raid") and first()==278457); cursor=902; f.rows.rows[1].__s.OnReceiveDrag(f.rows.rows[1]); assert(first()==902)
 lists()["Tier 1"](); assert(not f.flyout.editing and first()==278457,"the copy's change got into the provided list"); lists()["Raid"](); assert(first()==902 and not f.flyout.editing)
 -- the browser: open, with every list in its place
@@ -58,7 +58,7 @@ is("= My Lists,My Tier 1,= PvP,*Duels,Raid,= Recommended,Tier 1,Pre-Raid")
 drag("My Lists","PvP"); is("= PvP,*Duels,Raid,= My Lists,My Tier 1,= Recommended,Tier 1,Pre-Raid"); options("My Lists"); menu.Rename(); accept("Mine"); assert(row("Mine") and ns.Headings("DRUID","Balance")[2]=="Mine")
 drag("Mine","PvP"); options("Mine"); menu.Rename(); accept("My Lists"); is("= My Lists,My Tier 1,= PvP,*Duels,Raid,= Recommended,Tier 1,Pre-Raid")
 do local was=core.selected.spec.name; core.Select("DRUID","Restoration"); add("My Lists"); menu["A blank list"](); accept("Heal"); options("My Lists"); menu.Delete(); assert(dialog.title=="My Lists and the list under it"); is("= My Lists,*Heal,= Recommended,Tier 1,Pre-Raid"); accept()
- is("= Recommended,*Tier 1,Pre-Raid"); core.Select("DRUID","Balance"); core.Select("DRUID","Restoration"); is("= Recommended,*Tier 1,Pre-Raid"); f.lock.__s.OnClick(f.lock); accept(); is("= My Lists,*My Tier 1,= Recommended,Tier 1,Pre-Raid"); core.Select("DRUID",was); row("Duels").__s.OnClick(row("Duels"),"LeftButton") end
+ is("= Recommended,*Tier 1,Pre-Raid"); core.Select("DRUID","Balance"); core.Select("DRUID","Restoration"); is("= Recommended,*Tier 1,Pre-Raid"); f.editButton.__s.OnClick(f.editButton); accept(); is("= My Lists,*My Tier 1,= Recommended,Tier 1,Pre-Raid"); core.Select("DRUID",was); row("Duels").__s.OnClick(row("Duels"),"LeftButton") end
 -- a list's name, icon and tags
 -- a stand-in for the game's icon selector, which the editor is made from. Its own OnShow and OnHide must never run: they'd taint the action buttons
 IconSelectorPopupFrameIconFilterTypes={All=1}; IconDataProviderExtraType={Equipment=3}; local providers=0

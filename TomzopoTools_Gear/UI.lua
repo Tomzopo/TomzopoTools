@@ -7,6 +7,7 @@ local COMPLETE = { 0.1, 0.8, 0.2 } -- a row whose item and enchant are both tick
 local UNENCHANTED = { 1, 0.82, 0 } -- the item, but not its enchant: the yellow of Consumables' rows with some in the bank
 local PICK_W, PICK_H, PICK_ROWS = 300, core.TALL_ROW_H, 9 -- the picker: its width beside the model, a row, and how many before it scrolls
 local TIER_W, BUDGET_W = 88, 72 -- the tier and budget dropdowns
+local EDIT_W = 62 -- the Edit button
 local REP_W, REP_BESIDE_W = 138, 102 -- the reputation dropdown, and on the sheet, where its label is shorter
 local EDGE = core.EDGE
 -- the item list's columns in the full window: the width of the names, where the sources start, and from the right,
@@ -244,7 +245,7 @@ local function ReceiveCursor(self)
   local kind, id = GetCursorInfo()
   if kind ~= "item" or not self.entry then return false end
   if not CanEdit(self.entry.slot) then
-    core.Print(ns.CanChange(set) and "Click the lock to edit the list first." or "This list can't be changed. Click the lock to make your own copy.")
+    core.Print(ns.CanChange(set) and "Click Edit at the top of the window to add items." or "This list can't be changed. Click Edit to make your own copy.")
     return true
   end
   ClearCursor()
@@ -338,7 +339,7 @@ end
 
 local function FillEnchant(b, e, compact)
   local columns = not core.Docked()
-  b:SetShown(e.enchant ~= nil)
+  b:SetShown(e.enchant ~= nil and TomzopoToolsGearDB.listEnchants)
   b:SetPoint("RIGHT", columns and -EFFECT_X - 10 or -34, 0) -- left of its text, or of the arrow
   b:SetHitRectInsets(0, columns and EFFECT_END - EFFECT_X - 10 or 0, 0, 0) -- the text has the tooltip too
   if not e.enchant then return end
@@ -399,13 +400,16 @@ local function FillItem(r, id, suffix, fallback)
 end
 
 -- The full window's rows are item, source, enchant and arrow, each at the same place on every row. On the sheet there's no
--- room, so the source goes after or under the name, in words.
-local function FillSource(r, id)
+-- room, so the source goes after or under the name, in words. The settings can hide the sources and the enchants: what's left
+-- of them gets the room.
+local function FillSource(r, id, textEnd)
+  local columns, enchants = not core.Docked(), TomzopoToolsGearDB.listEnchants
+  if not TomzopoToolsGearDB.listSources then return r:ShowNameOnly(columns and enchants and SOURCE_END or textEnd) end
   local src = id and select(3, ns.ItemText(id)) or ""
   local upgrade = ns.Upgrades[id]
   local tier = upgrade and "Tier 0.5: " .. UpgradeDrop(upgrade)
-  if not core.Docked() then
-    r:ShowSource(src, NAME_W)
+  if columns then
+    r:ShowSource(src, NAME_W, not enchants and textEnd or nil)
     if tier then
       r.source:SetText(tier)
       r.place:SetText("Quest: " .. upgrade[1])
@@ -426,14 +430,16 @@ local function FillRow(r, line)
   local e = line.entry
   r.entry = e
   FillItem(r, e.id, e.suffix, e.custom and "Added by you" or "Source unknown")
-  FillSource(r, e.id)
-  r:EndText(e.enchant and 68 or 38) -- before the enchant, or the arrow. Only used on the sheet
+  local enchant = TomzopoToolsGearDB.listEnchants and e.enchant
+  local textEnd = enchant and 68 or 38 -- before the enchant on the sheet, or the arrow
+  FillSource(r, e.id, textEnd)
+  r:EndText(textEnd)
   r.icon:SetDesaturated(not e.status)
   r.mark:SetShown(e.id ~= nil)
   r.mark:SetTexture(e.status and CHECK or CROSS)
   FillEnchant(r.enchant, e, r.compact)
   local color
-  if e.id and e.status then color = (not e.enchant or e.enchanted) and COMPLETE or UNENCHANTED end
+  if e.id and e.status then color = (not enchant or e.enchanted) and COMPLETE or UNENCHANTED end
   core.RowStatus(r, color)
   r:Show()
 end
@@ -582,14 +588,14 @@ local function OptionEnter(self)
     local slot = self.enchanted.slot
     if HANDS[slot] and not self.selected and f.left:IsShown() then Dress(true, slot, self.enchanted.id, self.enchantID); self.previewing = true end
     return EnchantTooltip(self, self.enchanted.id, ns.Enchants[self.enchanted.slot][self.enchantID], self.has,
-      not f.flyout.editing and (ns.CanChange(set) and "Click the lock to swap it." or "") or not f.flyout.choosing and "Click to swap it. Right-click for options." or self.selected and "In use. Right-click for options." or "Click to use this instead.")
+      not f.flyout.editing and (ns.CanChange(set) and "Click Edit to swap it." or "") or not f.flyout.choosing and "Click to swap it. Right-click for options." or self.selected and "In use. Right-click for options." or "Click to use this instead.")
   end
   local e = self.entry
   if not e then return end
   if not self.alt then return ItemTooltip(self, e.id, e.status, "In use. " .. (self.movable and "Drag to move it. " or "") .. "Right-click for options.", e.suffix, e.enchant) end
   local hint
   if e.cosmetic then hint = "Click to use this instead."
-  else hint = f.flyout.editing and "Drag it to BiS to use it instead, or to another section." or ns.CanChange(set) and "Click the lock to use it or move it." or "" end
+  else hint = f.flyout.editing and "Drag it to BiS to use it instead, or to another section." or ns.CanChange(set) and "Click Edit to use it or move it." or "" end
   ItemTooltip(self, self.alt, ns.GetStatus(self.alt), hint .. (self.removable and " Right-click to remove it." or ""))
   if f.left:IsShown() and ns.HasLook(self.alt) then Dress(true, e.slot, self.alt); self.previewing = true end
 end
@@ -691,7 +697,7 @@ local function ToggleEditing()
   core.Refresh()
 end
 
--- While editing, a band across the top of the item list, and of a slot's page, says so, with a button to stop: the lock alone was easy
+-- While editing, a band across the top of the item list, and of a slot's page, says so, with a button to stop: the header's button alone is easy
 -- to miss. Place it with bar:Place(parent's left, top, right).
 local EDIT_BAR_H = 30
 local function EditBar(parent, hint)
@@ -764,7 +770,7 @@ local function CreateFlyout()
   p:SetScript("OnHide", EndDrag)
   p.show = core.IconCheck(p.head, TRANSMOG_ICON, "Show on model",
     function() if p.slot then ToggleOnModel(p.slot) end end)
-  -- Off until the lock in the header is opened: nothing on the page can change by accident, not even which item or enchant is in use.
+  -- Off until Edit in the header is clicked: nothing on the page can change by accident, not even which item or enchant is in use.
   p.editing = false
   p.editBar = EditBar(p, "Drag items between sections, or onto BiS to use one.")
   p.reset = core.MenuLine(p, "", function() if p.slot and CanEdit(p.slot) then UseItem(p.slot, nil) end end)
@@ -827,7 +833,7 @@ local function SlotLines(e)
     if editing and (at ~= "bis" or not e.id) then lines[#lines + 1] = { add = "item", to = e, section = at } -- BiS holds one
     elseif #lines == top then lines[top] = nil end -- an empty section only shows while editing
   end
-  if #lines == 1 then lines[2] = { divider = ns.CanChange(set) and "Nothing here yet. Click the lock to add items." or "Nothing here yet.", slim = true } end
+  if #lines == 1 then lines[2] = { divider = ns.CanChange(set) and "Nothing here yet. Click Edit to add items." or "Nothing here yet.", slim = true } end
   return lines
 end
 
@@ -1053,7 +1059,7 @@ function module.Header(docked)
   f.lists:SetShown(not docked)
   core.SetDropdownText(f.lists, ListLabel(listed))
   if docked then
-    f.dropdown:SetWidth(core.BESIDE_W - 164 - (tier and TIER_W + 6 or 0) - (rep and repW + 6 or 0)) -- 26 for the lock
+    f.dropdown:SetWidth(core.BESIDE_W - 170 - (tier and TIER_W + 6 or 0) - (rep and repW + 6 or 0)) -- room for the Edit button and the settings icon
     core.SetDropdownText(f.dropdown, (listed.id or version.name == "Standard") and ns.ListName(listed) or version.name .. ": " .. ns.ListName(listed))
   end
 end
@@ -1141,12 +1147,6 @@ function module.Expand() TomzopoToolsGearCharDB.list.last = TomzopoToolsGearChar
 function module.Credit() return not listed.id and version.credit or nil end
 module.Source = Source
 
--- For the export module.
-function module.GearSet()
-  local name = spec.name .. ", " .. ((listed.id or version.name == "Standard") and "" or version.name .. ", ") .. ns.ListName(set)
-  return name, ns.ListGear(key, set), ns.SimSettings[set.settings]
-end
-
 local function CreateSelectors()
   f.lists = core.CreateDropdown(f, 170)
   f.lists:SetPoint("TOPLEFT", 68, -58)
@@ -1181,67 +1181,37 @@ local function CreateSelectors()
 end
 
 ---------------------------------------------------------------- the tab
--- Edit mode, for every slot's page: a lock on one of the game's square grey buttons, under the export and settings icons. Grey
--- while locked and gold while editing; a word beside it looked out of place. It locks again when the window closes.
--- The first lock the game has: atlases differ between clients, and a missing one draws nothing.
-local LOCK_ATLASES = { "common-icon-lock", "Forge-Lock", "lock" }
-local LOCK_FILE = "Interface\PetBattles\PetBattle-LockIcon"
-local function DrawLock(t)
-  for _, atlas in ipairs(LOCK_ATLASES) do if core.HasAtlas(atlas) then return t:SetAtlas(atlas) end end
-  t:SetTexture(LOCK_FILE)
-end
-
-local function LockTooltip(self)
+-- Edit mode, for every slot's page: a button that says Edit with a pencil, and Done with a tick while editing. It ends when the window closes.
+local PENCIL = "Interface\\Buttons\\UI-GuildButton-PublicNote-Up"
+local function EditTooltip(self)
   GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
   if f.flyout.editing then
     GameTooltip:SetText("Editing lists")
-    GameTooltip:AddLine("Click to lock them again, as closing the window does.", 1, 1, 1, true)
+    GameTooltip:AddLine("Click when you're done. Closing the window does it too.", 1, 1, 1, true)
   elseif not ns.CanChange(set) then
     GameTooltip:SetText("Recommended list")
     GameTooltip:AddLine("It can't be changed. Click to make your own copy, which can.", 1, 1, 1, true)
   else
-    GameTooltip:SetText("Lists locked")
-    GameTooltip:AddLine("Click to edit them: add, move and remove items, and change the BiS and enchants, on each slot's page.", 1, 1, 1, true)
+    GameTooltip:SetText("Edit lists")
+    GameTooltip:AddLine("Add, move and remove items, and change the BiS and enchants, on each slot's page.", 1, 1, 1, true)
   end
   GameTooltip:Show()
 end
 
-local function CreateLock()
-  local b = CreateFrame("Button", nil, f)
-  b:SetSize(22, 22)
-  b.back = b:CreateTexture(nil, "BACKGROUND", nil, 1)
-  b.back:SetAllPoints()
-  if core.HasAtlas("common-button-square-gray-up") then b.back:SetAtlas("common-button-square-gray-up") else b.back:SetColorTexture(0.15, 0.15, 0.15, 1) end
-  b.icon = b:CreateTexture(nil, "ARTWORK", nil, 1)
-  b.icon:SetSize(16, 16)
-  b.icon:SetPoint("CENTER")
-  DrawLock(b.icon)
-  b.glow = b:CreateTexture(nil, "HIGHLIGHT", nil, 1)
-  b.glow:SetAllPoints(b.icon)
-  DrawLock(b.glow)
-  b.glow:SetBlendMode("ADD")
-  b.glow:SetAlpha(0.4)
-  b:SetScript("OnMouseDown", function()
-    if core.HasAtlas("common-button-square-gray-down") then b.back:SetAtlas("common-button-square-gray-down") end
-    b.icon:SetPoint("CENTER", 1, -1)
-  end)
-  b:SetScript("OnMouseUp", function()
-    if core.HasAtlas("common-button-square-gray-up") then b.back:SetAtlas("common-button-square-gray-up") end
-    b.icon:SetPoint("CENTER")
-  end)
-  b:SetScript("OnClick", function(self)
+local function CreateEditButton()
+  local b = core.TextButton(f, EDIT_W, function(self)
     ToggleEditing()
-    if GameTooltip:IsOwned(self) then LockTooltip(self) end
+    if GameTooltip:IsOwned(self) then EditTooltip(self) end
   end)
-  b:SetScript("OnEnter", LockTooltip)
+  b:SetScript("OnEnter", EditTooltip)
   b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  -- The icon is part of the text, so the game centres them together. It moves a button's text itself when pressed, so anchoring
+  -- the text here made it jump.
   function b:Draw()
     local editing = f.flyout.editing
-    self.icon:SetDesaturated(not editing)
-    if editing then self.icon:SetVertexColor(1, 0.82, 0) else self.icon:SetVertexColor(0.8, 0.8, 0.8) end
-    if editing then self.back:SetVertexColor(1, 0.82, 0.3) else self.back:SetVertexColor(1, 1, 1) end -- the button lit gold too
+    self:SetText(("|T%s:14:14|t %s"):format(editing and core.CHECK or PENCIL, editing and "Done" or "Edit"))
   end
-  f.lock = b
+  f.editButton = b
 end
 
 function module.Create(window)
@@ -1268,7 +1238,7 @@ function module.Create(window)
     for _, slot in ipairs(column) do CreateSlot(left, slot) end
   end
   CreateFlyout()
-  CreateLock()
+  CreateEditButton()
 
   local list = core.SidePane(f)
   f.list = list
@@ -1296,11 +1266,11 @@ function module.Layout(shown, docked, w, h)
   f.edges:Fit(w - 2 * EDGE)
   f.viewButton:SetShown(docked and shown)
   ns.PlaceBrowser(shown)
-  f.lock:SetShown(shown)
-  f.lock:ClearAllPoints()
-  if docked then f.lock:SetPoint("RIGHT", f.export or f.settings, "LEFT", -4, 0) -- the icons are on the second row there
-  else f.lock:SetPoint("TOPRIGHT", -10, -60) end -- under the settings icon, level with the second row
-  f.lock:Draw()
+  f.editButton:SetShown(shown)
+  f.editButton:ClearAllPoints()
+  if docked then f.editButton:SetPoint("RIGHT", f.settings, "LEFT", -4, 0) -- the settings icon is on the second row there
+  else f.editButton:SetPoint("TOPRIGHT", -10, -60) end -- under the settings icon, level with the second row
+  f.editButton:Draw()
   f.viewButton:SetText(listOnly and "Dressing room" or "Item list")
   f.left:SetShown(shown and not listOnly)
   f.list:SetShown(shown and (listOnly or not docked))
@@ -1396,8 +1366,8 @@ function module.Refresh()
     table.insert(parts, 1, { have, total, "BiS " .. have .. " / " .. total, "BiS " .. have .. "/" .. total })
     for i = 2, #parts do have, total = have + parts[i][1], total + parts[i][2] end
   end
-  core.SetProgress(have, total, total > 0 and (have .. " / " .. total .. " collected") or ns.CanChange(set) and "Blank: click the lock to add items" or "Blank: click the lock to make your own", parts[1] and parts)
-  f.lock:Draw()
+  core.SetProgress(have, total, total > 0 and (have .. " / " .. total .. " collected") or ns.CanChange(set) and "Blank: click Edit to add items" or "Blank: click Edit to make your own", parts[1] and parts)
+  f.editButton:Draw()
   ns.DrawBrowser()
 end
 
@@ -1415,6 +1385,11 @@ function module.Settings(Header, Check)
   Check(TomzopoToolsGearDB, "compactGear", "Compact gear list",
     "One line for each item, so the whole list fits without scrolling. Turn this off for taller rows, "
     .. "which also say where each boss or vendor is.", core.Refresh)
+  Check(TomzopoToolsGearDB, "listSources", "Show item sources",
+    "Where each item comes from, beside or under its name. Without it, hover over an item to see its source.", core.Refresh)
+  Check(TomzopoToolsGearDB, "listEnchants", "Show enchants",
+    "Each item's enchant, at the end of its row. Without it, a row turns green once you have the item, enchanted or not. "
+    .. "Enchants in the dressing room have their own setting.", core.Refresh)
   Header("Progress")
   Check(TomzopoToolsGearDB, "trackSituational", "Track situational collection",
     "Counts the slots' situational items in the progress too, with bars under it for the BiS and for these.", core.Refresh, true)
