@@ -1,10 +1,14 @@
 -- The player's own lists, gear or consumables: what the modules' have in common. No UI in here.
 -- They belong to a class and spec, whichever version is picked, and are in the player's order, each under one of their headings. Every list has a
 -- name, an id that stays when it's renamed, its heading, and maybe an icon (the game's file number) and tags. What's in one is its module's.
+-- A list can have builds, which are lists too: list.of is the id of the one they belong to, and their name is the build's. That list is itself
+-- the first build, called list.build or Standard, with
+-- list.buildIcon if the player gave it one.
 local _, ns = ...
 
 local NAME_MAX = 40 -- bytes
 local DEFAULT = "My Lists"
+local FIRST_BUILD = "Standard"
 
 -- What a list can be tagged with: list.tags[id] = true.
 ns.TAGS = { { id = "T", name = "Tank" }, { id = "H", name = "Healer" }, { id = "D", name = "Damage" }, { id = "E", name = "PvE" }, { id = "P", name = "PvP" } }
@@ -35,10 +39,26 @@ function ns.NewBook(db, forget)
     for _, list in ipairs(book.MyLists(class, specName)) do if list.id == id then return list end end
   end
 
-  -- The name, with a number if another of the spec's lists has it.
-  local function FreeName(class, specName, name, except)
+  ---- builds
+  function book.Builds(class, specName, list) -- but for the first, which is the list
+    local builds = {}
+    for _, other in ipairs(book.MyLists(class, specName)) do if list.id and other.of == list.id then builds[#builds + 1] = other end end
+    return builds
+  end
+  -- The list a build belongs to, or the list itself.
+  function book.MainList(class, specName, list) return list.of and book.FindList(class, specName, list.of) or list end
+  function book.BuildName(list) return list.of and list.name or list.build or FIRST_BUILD end
+  -- With the list's name in front of a build's, for where it's on its own.
+  function book.FullName(class, specName, list)
+    local main = book.MainList(class, specName, list)
+    return main == list and list.name or ns.CleanName(main.name .. ": " .. list.name)
+  end
+
+  -- The name, with a number if another of the spec's lists has it, or for a build another of its list's.
+  local function FreeName(class, specName, name, list)
     local taken = {}
-    for _, list in ipairs(book.MyLists(class, specName)) do if list ~= except then taken[list.name] = true end end
+    for _, other in ipairs(book.MyLists(class, specName)) do if other ~= list and other.of == list.of then taken[other.name] = true end end
+    if list.of then taken[book.BuildName(book.MainList(class, specName, list))] = true end
     local free, n = name, 2
     while taken[free] do free, n = name .. " " .. n, n + 1 end
     return free
@@ -47,7 +67,7 @@ function ns.NewBook(db, forget)
   -- Saves a list's contents as a new one of the spec's, last, under its heading or the first.
   function book.SaveList(class, specName, name, list)
     local saved, key = db(), SpecKey(class, specName)
-    list.name = FreeName(class, specName, ns.CleanName(name) or "My list")
+    list.name = FreeName(class, specName, ns.CleanName(name) or "My list", list)
     saved.lastList = (saved.lastList or 0) + 1
     list.id = saved.lastList
     list.heading = list.heading or book.HomeHeading(class, specName)
@@ -62,7 +82,31 @@ function ns.NewBook(db, forget)
     if name then list.name = FreeName(class, specName, name, list) end
   end
 
+  -- Makes a list that's just been saved a build of another.
+  function book.MakeBuild(class, specName, main, list, name)
+    list.of, list.heading = main.id, main.heading
+    book.RenameList(class, specName, list, name)
+  end
+
+  function book.BuildIcon(list) if list.of then return list.icon end return list.buildIcon end -- the player's pick, or nil
+  function book.SetBuildIcon(list, icon) if list.of then list.icon = icon else list.buildIcon = icon end end
+
+  -- Names the first build, which is the list itself.
+  local function NameFirstBuild(class, specName, main, name)
+    name = ns.CleanName(name)
+    if not name then return end
+    local taken, free, n = {}, name, 2
+    for _, build in ipairs(book.Builds(class, specName, main)) do taken[build.name] = true end
+    while taken[free] do free, n = name .. " " .. n, n + 1 end
+    main.build = free
+  end
+  function book.NameBuild(class, specName, list, name)
+    if list.of then book.RenameList(class, specName, list, name) else NameFirstBuild(class, specName, list, name) end
+  end
+
+  -- With its builds.
   function book.DeleteList(class, specName, list)
+    for _, build in ipairs(book.Builds(class, specName, list)) do book.DeleteList(class, specName, build) end
     if forget then forget(class, specName, list) end
     local lists = book.MyLists(class, specName)
     for i, other in ipairs(lists) do
@@ -136,12 +180,12 @@ function ns.NewBook(db, forget)
     table.insert(headings, HeadingAt(class, specName, before) or #headings + 1, name)
   end
 
-  -- The player's lists under a heading, in order. One whose heading is gone goes under the first.
+  -- The player's lists under a heading, in order, without their builds. One whose heading is gone goes under the first.
   function book.ListsUnder(class, specName, name)
     local lists = {}
     for _, list in ipairs(book.MyLists(class, specName)) do
       if not HeadingAt(class, specName, list.heading) then list.heading = book.HomeHeading(class, specName) end
-      if list.heading == name then lists[#lists + 1] = list end
+      if list.heading == name and book.MainList(class, specName, list) == list then lists[#lists + 1] = list end
     end
     return lists
   end

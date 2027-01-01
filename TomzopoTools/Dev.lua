@@ -139,8 +139,9 @@ end
 -- The settings pages' switches, one page at a time, and the resets. advanced:Arrange(wide) returns its height.
 local function CreateAdvanced(dev)
   local advanced = CreateFrame("Frame", nil, dev)
-  advanced.pages = { { name = "Core", checks = {} } }
-  local function Page(module) table.insert(advanced.pages, { name = module.name, checks = {} }) end
+  advanced.pages = { { name = "Core", icon = "Interface\\AddOns\\TomzopoTools\\Media\\Minimap", checks = {} } }
+  local function Page(module) table.insert(advanced.pages, { name = module.name, icon = module.icon, checks = {} }) end
+  local function Label(page) return (page.icon and "|T" .. page.icon .. ":16:16|t " or "") .. page.name end
   local function Skip() end -- no headings here
   ns.ListSettings(Page, Skip, function(db, key, name, tooltip, onChange)
     local check = Check(advanced, name, function(on)
@@ -163,7 +164,7 @@ local function CreateAdvanced(dev)
   advanced.dropdown:SetPoint("TOPLEFT")
   advanced.dropdown:SetupMenu(function(_, root)
     for _, page in ipairs(advanced.pages) do
-      root:CreateRadio(page.name, function() return Shown() == page end, function()
+      root:CreateRadio(Label(page), function() return Shown() == page end, function()
         TomzopoToolsDB.devSettings = page.name
         dev.Arrange()
       end)
@@ -174,17 +175,17 @@ local function CreateAdvanced(dev)
   local after = "\n\nThe UI reloads. Undo Reset brings back what you have now, until the next reset."
   advanced.reset = Button(advanced, "Reset...", function(self)
     MenuUtil.CreateContextMenu(self, function(_, root)
-      local function Add(text, question, onAccept) root:CreateButton(text, function() Ask(question, onAccept) end) end
+      local function Add(icon, text, question, onAccept) root:CreateButton(ns.MenuText(icon, text), function() Ask(question, onAccept) end) end
       root:CreateTitle("Reset to defaults")
       if TomzopoToolsCharDB.devBackup then
-        Add("Undo Reset", "Undo this character's last reset? Anything changed since then is lost.\n\nThe UI reloads.", UndoReset)
+        Add("restore", "Undo Reset", "Undo this character's last reset? Anything changed since then is lost.\n\nThe UI reloads.", UndoReset)
         root:CreateDivider()
       end
-      Add("Reset Settings", "Reset the addon's settings to their defaults?\n\nThat's the switches, the window and minimap button's places, and what was "
+      Add("settings", "Reset Settings", "Reset the addon's settings to their defaults?\n\nThat's the switches, the window and minimap button's places, and what was "
         .. "last looked at. Lists and what's collected stay." .. after, function() Reset("settings") end)
-      Add("Reset Lists", "Reset all gear lists and consumables to their defaults, for every class?\n\nShirt, tabard and wanted amounts are this "
+      Add("lists", "Reset Lists", "Reset all gear lists and consumables to their defaults, for every class?\n\nShirt, tabard and wanted amounts are this "
         .. "character's only." .. after, function() Reset("lists") end)
-      Add("Reset Everything", "Reset everything the addon has saved, as for a new player?\n\nThat's settings, lists and what this character has collected. "
+      Add("remove", "Reset Everything", "Reset everything the addon has saved, as for a new player?\n\nThat's settings, lists and what this character has collected. "
         .. "What other characters have saved for themselves stays." .. after, function() Reset("everything") end)
     end)
   end)
@@ -201,7 +202,7 @@ local function CreateAdvanced(dev)
     -- The switches go between the dropdown and Reset in the full window, and under them beside the sheet. At most two rows in the full
     -- window, so it fits on a screen 768 high. Names too long for that are in full in the tooltips.
     local shown = Shown()
-    ns.SetDropdownText(self.dropdown, shown.name)
+    ns.SetDropdownText(self.dropdown, Label(shown))
     local columns, width = wide and 4 or 2, wide and 175 or 188
     local left, top = wide and 159 or 0, wide and 0 or 28
     for _, page in ipairs(self.pages) do

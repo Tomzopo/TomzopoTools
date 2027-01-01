@@ -100,25 +100,31 @@ local function SpecLabel(s, text) return "|TInterface\\Icons\\" .. s.icon .. ":1
 -- The module whose tab is open.
 function ns.Page() return page end
 
--- Class and spec over the version, and the open tab's list right of them. On the sheet one dropdown picks version and list. Modules can
+-- Class and spec over the version, or the builds of one of the player's own lists, and the open tab's list right of them. On the sheet one dropdown picks version and list. Modules can
 -- then add dropdowns, and make room for them: under the list is free.
 function ns.PlaceHeader()
   if not selected.version then return end
   local docked, lists = Docked(), page.lists
+  local listed = lists and select(4, lists.Shown())
+  local own = listed and listed.id ~= nil
   f.specDropdown:SetWidth(docked and BESIDE_W - 138 or COLUMN_W)
   ns.SetDropdownText(f.specDropdown, ns.SpecText(docked)) -- on the sheet it's always your own class, so that goes without saying
-  f.dropdown:SetEnabled(#selected.spec.versions > 1 or docked and lists ~= nil) -- grey with only one to pick
+  f.dropdown:SetEnabled(#selected.spec.versions > 1 or own or docked and lists ~= nil) -- grey with only one to pick
   f.dropdown:ClearAllPoints()
   f.dropdown:SetPoint("TOPLEFT", COLUMN_X, -58)
   f.dropdown:SetWidth(docked and BESIDE_W - COLUMN_X - 16 - BUTTONS_DOCKED_W or COLUMN_W) -- room for the Lists button
-  ns.SetDropdownText(f.dropdown, selected.version.name)
+  ns.SetDropdownText(f.dropdown, own and ns.BuildLabel(lists.BuildName(listed), listed) or ns.BuildLabel(selected.version.name))
   f.lists:SetShown(lists ~= nil and not docked)
   if lists then
-    local listed = select(4, lists.Shown())
-    ns.SetDropdownText(f.lists, ns.ListLabel(lists, listed))
+    local main = lists.MainList(selected.class, selected.spec.name, listed)
+    ns.SetDropdownText(f.lists, ns.ListLabel(lists, main))
     if docked then
-      local name = lists.Name(listed)
-      ns.SetDropdownText(f.dropdown, (listed.id or selected.version.name == "Standard") and name or selected.version.name .. ": " .. name)
+      local label = ns.ListLabel(lists, main)
+      if main ~= listed then label = ns.BuildLabel(listed.name, listed, lists.FullName(selected.class, selected.spec.name, listed))
+      elseif not own and selected.version.name ~= "Standard" then
+        label = ns.BuildLabel(selected.version.name, nil, selected.version.name .. ": " .. lists.Name(listed))
+      end
+      ns.SetDropdownText(f.dropdown, label)
     end
   end
   f.headerEnd = f.dropdown -- modules that add to the row set the last thing in it
@@ -181,15 +187,16 @@ local function CreateSelectors()
   f.dropdown = ns.CreateDropdown(f)
   f.dropdown:SetupMenu(function(_, root)
     local versions = selected.spec and selected.spec.versions or {}
-    if Docked() and selected.spec and page.lists then return ns.ListsMenu(root, page.lists, select(2, page.lists.Shown()).versions) end
+    if Docked() and selected.spec and page.lists then return ns.ListsMenu(root, page.lists) end
+    if selected.spec and page.lists and select(4, page.lists.Shown()).id then return ns.BuildsMenu(root, page.lists) end
     for _, v in ipairs(versions) do
-      root:CreateRadio(v.name, function() return selected.version == v end, function() ns.Select(selected.class, selected.spec.name, v.name) end)
+      root:CreateRadio(ns.BuildLabel(v.name), function() return selected.version == v end, function() ns.Select(selected.class, selected.spec.name, v.name) end)
     end
   end)
   f.lists = ns.CreateDropdown(f, ns.COLUMN2_W)
   f.lists:SetPoint("TOPLEFT", ns.COLUMN2_X, -29)
   f.lists:SetupMenu(function(_, root)
-    if selected.spec and page.lists then ns.ListsMenu(root, page.lists, { (select(3, page.lists.Shown())) }) end
+    if selected.spec and page.lists then ns.ListsMenu(root, page.lists) end
   end)
 end
 
@@ -303,6 +310,11 @@ function ns.SetSide(panel)
   f:SetClampRectInsets(0, ns.TabsWidth() + (side and side:GetWidth() + 4 or 0), 0, 0) -- all of it stays on screen
 end
 
+-- They're hidden while a list's name and icon are picked, in a window that opens right where they are.
+function ns.ShowTabs(shown)
+  for _, tab in pairs(f.pages) do tab:SetShown(shown and #ns.pages > 1) end
+end
+
 -- The modules that have one, as tabs on the right edge like the character sheet's own. Just one needs no tab.
 local PAGE_TABS_W = 44
 function ns.TabsWidth() return #ns.pages > 1 and PAGE_TABS_W or 0 end
@@ -328,10 +340,10 @@ local function CreatePages()
     t.Icon:SetTexture(module.icon)
     t.tooltipText = module.name
     if above then t:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -2) end
-    t:SetShown(#ns.pages > 1)
     f.pages[module.id], above = t, t
   end
   ns.SetSide(nil)
+  ns.ShowTabs(true)
 end
 
 local Expand
@@ -643,8 +655,8 @@ local function OnTabClick(button)
   if button == "RightButton" then
     return MenuUtil.CreateContextMenu(tab, function(_, root)
       root:CreateTitle("Tomzopo Tools")
-      root:CreateButton("Open the full window", function() Open("float") end)
-      root:CreateButton("Settings", function() ns.OpenSettings() end)
+      root:CreateButton(ns.MenuText("expand", "Open the full window"), function() Open("float") end)
+      root:CreateButton(ns.MenuText("settings", "Settings"), function() ns.OpenSettings() end)
     end)
   end
   if f and Docked() and f:IsShown() then

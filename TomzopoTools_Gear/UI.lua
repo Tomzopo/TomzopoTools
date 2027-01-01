@@ -1101,11 +1101,12 @@ local function RepName(darkspear)
   return core.Faction() == "Alliance" and "Theramore" or "Darkspear"
 end
 
+local function PresetLabel(preset) return core.MenuText(preset and "preset" or "bis", preset and preset.name or "BiS") end
 -- What the preset dropdown says.
 function DrawPreset()
   if not set then return end
   local preset = Preset()
-  core.SetDropdownText(f.preset, preset and preset.name or "BiS")
+  core.SetDropdownText(f.preset, PresetLabel(preset))
   f.preset:SetEnabled(set.presets ~= nil and #set.presets > 0) -- grey without any to pick
 end
 
@@ -1177,8 +1178,8 @@ function lists.Shown() return class, spec, version, listed, set end
 lists.Provided, lists.Name, lists.Icon, lists.Source = ns.BaseLists, ns.ListName, ns.ListIcon, Source
 function lists.CopyName(list) return "My " .. ns.ListName(list) end
 function lists.Options(root, list, class, spec, version) ns.TrackOption(root, class, spec, version, list) end -- in Tooltip.lua
-function lists.Status(list)
-  local _, have, total = ns.BuildEntries(ns.SetKey(class, spec, version, list), list)
+function lists.Status(list, v)
+  local _, have, total = ns.BuildEntries(ns.SetKey(class, spec, v, list), list)
   return total > 0 and have .. " / " .. total .. " collected" or "Blank"
 end
 function lists.New(c, s, v, name, from) return ns.NewList(c, s.name, name, from, from and ns.SetKey(c, s, v, from)) end
@@ -1213,8 +1214,8 @@ local function CreateSelectors()
   f.preset:SetPoint("TOPLEFT", core.COLUMN2_X, -58) -- always under the lists, even with no version left of it
   f.preset:SetupMenu(function(_, root)
     if not set then return end
-    local function Add(name, preset)
-      root:CreateRadio(name, function() return Preset() == preset end, function()
+    local function Add(preset)
+      root:CreateRadio(PresetLabel(preset), function() return Preset() == preset end, function()
         ns.PickPreset(key, preset)
         if preset and f.flyout.editing then ToggleEditing() end
         DrawPreset()
@@ -1223,8 +1224,8 @@ local function CreateSelectors()
         Dress(true)
       end)
     end
-    Add("BiS")
-    for _, preset in ipairs(set.presets or {}) do Add(preset.name, preset) end
+    Add(nil)
+    for _, preset in ipairs(set.presets or {}) do Add(preset) end
   end)
   -- A choice between versions of a list, kept for the character under a key: off (nil) or on.
   local function VariantDropdown(key, width, names)

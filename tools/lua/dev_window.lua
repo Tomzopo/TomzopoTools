@@ -38,8 +38,8 @@ dev=f.dev; local adv=dev.advanced; local docked,isDocked=core.Docked,false; core
 assert(not adv:IsShown() and dev.__h==90 and dev.toggle.__text=="Show Advanced")
 dev.toggle.__s.OnClick(dev.toggle); assert(adv:IsShown() and TomzopoToolsDB.devAdvanced and dev.toggle.__text=="Hide Advanced")
 -- one page of switches at a time, picked in the dropdown and remembered
-local function pages() local all={}; adv.dropdown.__gen(nil,{CreateRadio=function(_,name,isSel,pick) all[#all+1]=name; all[name]={on=isSel,pick=pick} end}); return all end
-local function inView(name) assert(adv.dropdown.__text==name and pages()[name].on(),name); local n=0
+local function pages() local all={}; adv.dropdown.__gen(nil,{CreateRadio=function(_,name,isSel,pick) assert(name:find("^|T"),"no icon: "..name); name=words(name); all[#all+1]=name; all[name]={on=isSel,pick=pick} end}); return all end
+local function inView(name) assert(words(adv.dropdown.__text)==name and pages()[name].on(),name); local n=0
  for _,p in ipairs(adv.pages) do for _,c in ipairs(p.checks) do assert(c:IsShown()==(p.name==name) and c.label:IsShown()==c:IsShown(),c.key); if c:IsShown() then n=n+1 end end end; assert(n>0,name.." is empty") end
 assert(table.concat(pages(),",")=="Core,Gear,Consumables",table.concat(pages(),",")); inView("Core")
 for _,name in ipairs({"Consumables","Core","Gear"}) do pages()[name].pick(); inView(name); assert(TomzopoToolsDB.devSettings==name and 588+2+dev.__h<=768,"too tall for the screen: "..dev.__h) end

@@ -12,7 +12,7 @@ Gear data comes from WowSims. Healer lists are blank for now: copy one to fill i
 ## Using it
 
 Open it with `/tzt`, the minimap button or the tab on
-the character sheet. It starts on your own class and spec when you log in. Its settings are in the game's options under AddOns: click the gear at the top right of the window, or type `/tzt settings`.
+the character sheet. It starts on your own class and spec when you log in. Its settings are in the game's options under AddOns: click the gear under the portrait at the window's top left, or type `/tzt settings`.
 
 The wardrobe opens at the left, where the game's own windows do. With one of those open, such as your professions,
 it sits to its right, and moves as they open and close. Turn off **Snap to game windows** in the settings to drag
@@ -22,8 +22,9 @@ The dropdown under the list is for presets: combinations of the list's own items
 lists that have no presets yet. Where WowSims has a cheaper Pre-Raid list, its items are among the alternatives.
 
 The Tier 1 and Pre-Raid lists can't be changed, but you can copy them. The **Manage lists** button, or the same at the end of the list dropdown, opens a window with
-every list for the spec. Your lists are in sections of your own: click the plus on one to make a blank list there, and click the small gear on
+every list for the spec, with its builds under it (such as Melee and Ranged for Survival). Your lists are in sections of your own: click the plus on one to make a blank list there, and click the small gear on
 one to share, duplicate or delete it, or to set its name, icon and tags (tank, healer, damage, PvE and PvP). Drag a list or section to move it. **Share** gives you text to send to another player, who clicks the note icon on a section to import it there. The recommended lists are always in view at the bottom.
+Your lists can have builds too, each with its own items: pick **New build** in a list's menu, or in the build dropdown while the list is open. **Name and icon** in a build's menu changes those. **Duplicate with its builds** in a list's menu copies all of it, recommended lists too. Share sends one build at a time.
 It folds out of the main window's side if there's room. **Pop out** makes it a window you can drag anywhere, and **Attach** puts it back.
 
 To see in item tooltips which lists an item is on, tick **Show in item tooltips** in a gear list's menu. It works for any number of lists, other classes' too. The tooltip then has a line for
@@ -76,6 +77,7 @@ cargo addon setup     # once
 cargo addon dev       # point the game at this checkout, then /reload after each change
 cargo addon dev NAME  # or at another worktree, by its name or branch; "main" is the main checkout
 cargo addon dev list  # the worktrees, and which one the game uses
+cargo addon screenshots  # the newest release without its version, for screenshots
 cargo addon test
 ```
 

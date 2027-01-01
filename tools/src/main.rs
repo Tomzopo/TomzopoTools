@@ -31,6 +31,7 @@ fn main() -> Result<()> {
         (["dev", name], []) => addon::dev(&repo, Some(name))?,
         (["release"], []) => addon::release(&repo, None)?,
         (["release", which], []) => addon::release(&repo, Some(which))?,
+        (["screenshots"], []) => addon::screenshots(&repo)?,
         (["status"], []) => addon::status(&repo)?,
         (["tag"], []) => addon::tag(&repo, None)?,
         (["tag", which], []) => addon::tag(&repo, Some(which))?,
