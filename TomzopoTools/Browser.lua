@@ -192,12 +192,29 @@ end
 
 local function ListMenu(owner, list)
   local lists = Lists()
-  local class, spec = lists.Shown()
+  local class, spec, version = lists.Shown()
   MenuUtil.CreateContextMenu(owner, function(_, root)
     root:CreateTitle(lists.Name(list))
+    -- in groups: what the module adds, the list itself, copies of it, and deleting it
+    if lists.Options then
+      lists.Options(root, Current(lists, list), class, spec, version)
+      root:CreateDivider()
+    end
+    if list.id then
+      root:CreateButton("Name, icon and tags...", function() ns.EditList(b, lists, class, spec.name, list) end)
+      LinkMenu(root, lists, list)
+      local move = root:CreateButton("Move to")
+      local function To(text, heading)
+        move:CreateRadio(text, function() return list.heading == heading end, function() list.heading = heading; ns.Refresh() end)
+      end
+      for _, heading in ipairs(lists.Headings(class, spec.name)) do To(heading, heading) end
+      move:CreateButton("New section...", function() AskForHeading(lists, list) end)
+      root:CreateDivider()
+    end
     root:CreateButton("Duplicate", function() AskForList(lists, Current(lists, list), list.heading) end)
     root:CreateButton("Share", function() Share(lists, Current(lists, list)) end)
     if not list.id then
+      root:CreateDivider()
       root:CreateButton("Source", function()
         local who, url = lists.Source(Current(lists, list))
         ns.ShowLink(lists.Name(list) .. ", from " .. who, url)
@@ -208,14 +225,6 @@ local function ListMenu(owner, list)
     if linked then
       root:CreateButton("Share with its " .. ns.Linkable(lists).name:lower(), function() Share(lists, list, linked) end)
     end
-    root:CreateButton("Name, icon and tags...", function() ns.EditList(b, lists, class, spec.name, list) end)
-    LinkMenu(root, lists, list)
-    local move = root:CreateButton("Move to")
-    local function To(text, heading)
-      move:CreateRadio(text, function() return list.heading == heading end, function() list.heading = heading; ns.Refresh() end)
-    end
-    for _, heading in ipairs(lists.Headings(class, spec.name)) do To(heading, heading) end
-    move:CreateButton("New section...", function() AskForHeading(lists, list) end)
     root:CreateDivider()
     root:CreateButton("Delete", function()
       StaticPopup_Show("TOMZOPOTOOLS_LIST_DELETE", list.name, nil, function()

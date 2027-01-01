@@ -19,6 +19,7 @@ const CHECKS: &str = include_str!("../lua/checks.lua");
 const DEV_WINDOW: &str = include_str!("../lua/dev_window.lua");
 const BUILD_TAG: &str = include_str!("../lua/build_tag.lua");
 const UPDATES: &str = include_str!("../lua/updates.lua");
+const TOOLTIP: &str = include_str!("../lua/tooltip.lua");
 const MADE_UP: &str = include_str!("../lua/made_up.lua");
 const MADE_UP_CONSUMES: &str = include_str!("../lua/made_up_consumes.lua");
 const LISTS: &str = include_str!("../lua/lists.lua");
@@ -51,7 +52,7 @@ impl Addons {
                 }
                 files
             }
-            GEAR => vec!["Data.lua", "Gear.lua", "Lists.lua", "UI.lua"],
+            GEAR => vec!["Data.lua", "Gear.lua", "Lists.lua", "UI.lua", "Tooltip.lua"],
             _ => vec!["Data.lua", "Consumables.lua", "Lists.lua", "UI.lua"],
         }
     }
@@ -170,6 +171,7 @@ pub fn run(folder: &Path, release: bool) -> Result<()> {
 
     run_checks(&game, "build_tag.lua", BUILD_TAG)?;
     run_checks(&game, "updates.lua", UPDATES)?;
+    run_checks(&game, "tooltip.lua", TOOLTIP)?;
 
     addons.alone(&[GEAR], &[("lists.lua", LISTS)])?;
     addons.alone(&[GEAR], &[("browser.lua", BROWSER)])?;
