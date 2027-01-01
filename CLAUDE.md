@@ -10,6 +10,7 @@ All of them run from the top folder: `cargo addon` is an alias in `.cargo/config
 - `cargo addon setup`: builds the tools, which are in Rust. Optional: `test` and `data` build them too when needed
 - `cargo addon test`: run after every change to the Lua or the tools
 - `cargo addon dev [worktree or branch]` / `dev list` / `release [vX|beta]` / `status`: which version the game loads
+- `cargo addon screenshots`: the newest release without its version in the title, for screenshots
 - `cargo addon data`: refresh the gear lists; review the diff before committing
 - `cargo addon tag feature|fix|vX`: test, tag this commit and build a zip. `feature` and `fix` work out the next beta
 
@@ -158,6 +159,7 @@ Three addons in one repo and one download. The modules need the core and never e
   has to pick a bullet. A hunter wants 1000 and the others 200 unless the player says otherwise (`ns.DefaultWant`), and one of anything else.
 - db.json has sources for gear only. Consumables' come from the files WowSims builds it from (`Sources` in consumables.rs): its
   AllTheThings, Questie and AtlasLoot extracts, and its spells' reagents for recipes. About 17 have none.
+- WowSims has phases for gear and enchants but not for consumables, so ones that aren't in the game yet are listed by hand: `UNAVAILABLE` in consumables.rs.
 - WowSims' holiday and ungrouped miscellaneous items are left out.
 - "Collected" covers equipped, bags and bank, and stays on after an item leaves.
 - `mode` is `"float"` (full window) or `"beside"` (next to the character sheet, own class
