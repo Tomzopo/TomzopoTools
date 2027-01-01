@@ -735,4 +735,7 @@ assert(f.consumeEdges.bottom:IsShown() and not f.consumeEdges.divider:IsShown() 
 gearTab.__up(gearTab,"LeftButton",true); assert(f.left:IsShown() and not f.consumes:IsShown() and f.viewButton:IsShown() and f.progress.text.__text:find("collected"))
 assert(f.lock:IsShown() and f.lock.__pt[2]==f.export and f.lock.__w==22 and f.lock.icon.__tex:find("LockIcon"),"beside the sheet the lock is by the export icon")
 sheet(false); TomzopoTools_Toggle(); assert(f.left:IsShown() and f.list:IsShown() and credit():find("Some Guide"))
+-- our text is in the game's font objects, copied in ns.FONT
+local font=TomzopoToolsGameFontNormal; assert(font and font.__base=="GameFontNormal" and font.__font==TomzopoTools.FONT and TomzopoTools.FONT=="Fonts\\2002.TTF")
+assert(TomzopoToolsGameFontHighlightSmall and TomzopoTools.Font("GameFontNormal")=="TomzopoToolsGameFontNormal")
 print("all checks passed, sets walked: "..n)

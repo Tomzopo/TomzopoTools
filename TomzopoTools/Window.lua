@@ -168,7 +168,7 @@ local function CreateSelectors()
       end
     end
   end)
-  f.heading = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  f.heading = f:CreateFontString(nil, "OVERLAY", ns.Font("GameFontNormal"))
 end
 
 ---------------------------------------------------------------- building the window
@@ -211,7 +211,7 @@ local function ProgressBar()
   bar.flare:SetPoint("RIGHT", bar.fill, "RIGHT")
   bar.flare:SetBlendMode("ADD")
   bar.flare:SetDesaturated(true)
-  bar.text = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmallOutline")
+  bar.text = bar:CreateFontString(nil, "OVERLAY", ns.Font("GameFontHighlightSmallOutline"))
   -- In the frame, the fill and flare are cut to the shape of its inside, as on the game's own bar, so their square ends don't show
   -- past its rounded ones. As long as the fill, from just inside its left end.
   local mask = ns.HasAtlas("Professions-skillbar-mask") and bar:CreateMaskTexture() or nil
