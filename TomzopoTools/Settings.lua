@@ -5,7 +5,8 @@ local category
 
 -- Every setting, the core's and then each module's: Page(module) starts a module's, and Header(text) and
 -- Check(db, key, name, tooltip, onChange, off) are called for what's on it, with off for those that are off by default.
-function ns.ListSettings(Page, Header, Check)
+-- Choose(db, key, name, tooltip, choices, onChange) is for a dropdown: choices are { value, text }, the first the default.
+function ns.ListSettings(Page, Header, Check, Choose)
   Header("Minimap")
   Check(TomzopoToolsDB, "minimap", "Show the minimap button",
     "Click the button to open or close the full window, right-click it for these settings, or drag it around the minimap.", ns.ApplyMinimapSetting)
@@ -22,7 +23,7 @@ function ns.ListSettings(Page, Header, Check)
   for _, module in ipairs(ns.modules) do
     if module.Settings then
       Page(module)
-      module.Settings(Header, Check)
+      module.Settings(Header, Check, Choose)
     end
   end
 end
@@ -45,8 +46,18 @@ function ns.RegisterSettings()
     Settings.SetOnValueChangedCallback(variable, function() onChange() end)
     Settings.CreateCheckbox(page, setting, tooltip)
   end
+  local function Choose(db, key, name, tooltip, choices, onChange)
+    local variable = prefix .. key
+    local setting = Settings.RegisterAddOnSetting(page, variable, key, db, Settings.VarType.String, name, choices[1][1])
+    Settings.SetOnValueChangedCallback(variable, function() onChange() end)
+    Settings.CreateDropdown(page, setting, function()
+      local container = Settings.CreateControlTextContainer()
+      for _, choice in ipairs(choices) do container:Add(choice[1], choice[2]) end
+      return container:GetData()
+    end, tooltip)
+  end
 
-  ns.ListSettings(Page, Header, Check)
+  ns.ListSettings(Page, Header, Check, Choose)
 
   Settings.RegisterAddOnCategory(category)
 end
