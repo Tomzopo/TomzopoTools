@@ -105,8 +105,31 @@ function ns.TalentPoints()
   return points
 end
 
+-- Whether the player has the talent that teaches a spell, or nil if the game can't say.
+local function HasTalent(spellID)
+  if not (C_Traits and C_Traits.GetTreeNodes and C_Traits.GetNodeInfo and C_Traits.GetEntryInfo and C_Traits.GetDefinitionInfo) then return end
+  local config = C_ClassTalents.GetActiveConfigID()
+  for _, id in ipairs(C_Traits.GetTreeNodes(C_Traits.GetConfigInfo(config).treeIDs[1]) or {}) do
+    local node = C_Traits.GetNodeInfo(config, id)
+    for _, entryID in ipairs(node and node.entryIDs or {}) do
+      local entry = C_Traits.GetEntryInfo(config, entryID)
+      local talent = entry and entry.definitionID and C_Traits.GetDefinitionInfo(entry.definitionID)
+      if talent and talent.spellID == spellID then return node.ranksPurchased > 0 end
+    end
+  end
+end
+
+-- Cats and bears share a tree, but only bears take Primal Bite. It needs 30 points in the tree first, so until a druid could have it, or if the
+-- game can't say, it's whichever of the two was last looked at, or cat.
+local PRIMAL_BITE, PRIMAL_BITE_POINTS = 407995, 31
+local function IsBear(points, last)
+  local ok, has = pcall(HasTalent, PRIMAL_BITE)
+  if ok and has ~= nil and (has or points >= PRIMAL_BITE_POINTS) then return has end
+  return (TomzopoToolsCharDB.feral or last and last.name) == "Feral Bear"
+end
+
 -- The player's spec: the talent tree with the most points. With none spent or a tie, the one last looked at in the window,
--- or the first. Cats and bears share a tree, so for those it's whichever was last looked at, or cat.
+-- or the first.
 function ns.PlayerSpec()
   local class = ns.PlayerClass()
   local specs, last = ns.Classes[class], ns.LastSpec(class)
@@ -117,7 +140,7 @@ function ns.PlayerSpec()
   end
   if not best or tie then return last or specs[1] end
   if class == "DRUID" then
-    if best == 2 and (TomzopoToolsCharDB.feral or last and last.name) == "Feral Bear" then return specs[3] end
+    if best == 2 and IsBear(most, last) then return specs[3] end
     if best == 3 then best = 4 end
   end
   return specs[best] or last or specs[1]
