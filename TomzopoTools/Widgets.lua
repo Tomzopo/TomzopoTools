@@ -32,7 +32,20 @@ function ns.HasAtlas(name) return C_Texture and C_Texture.GetAtlasInfo and C_Tex
 local MENU_ICONS = {
   swap = { nil, "Interface\\Buttons\\UI-RefreshButton" },
   add = { "UI-Character-Info-Icon-Add", "Interface\\PaperDollInfoFrame\\Character-Plus" },
+  blank = { nil, "Interface\\Icons\\INV_Misc_Note_01" },
   remove = { "common-icon-redx", ns.CROSS },
+  edit = { nil, "Interface\\Buttons\\UI-GuildButton-PublicNote-Up" },
+  copy = { nil, "Interface\\Buttons\\UI-GuildButton-OfficerNote-Up" },
+  move = { "common-icon-forwardarrow", "Interface\\Buttons\\UI-SpellbookIcon-NextPage-Up" },
+  share = { nil, "Interface\\Icons\\INV_Letter_15" },
+  source = { nil, "Interface\\FriendsFrame\\InformationIcon" },
+  lists = { "questlog-storylineicon", "Interface\\Icons\\INV_Misc_Book_09" },
+  settings = { "QuestLog-icon-setting", "Interface\\Icons\\INV_Misc_Gear_01" },
+  expand = { "RedButton-Expand", "Interface\\Buttons\\UI-SpellbookIcon-NextPage-Up" },
+  none = { nil, "Interface\\PaperDollInfoFrame\\UI-GearManager-LeaveItem-Transparent" }, -- the "no" sign of the game's equipment sets
+  tooltip = { nil, "Interface\\GossipFrame\\GossipGossipIcon" }, -- a speech bubble
+  bis = { nil, "Interface\\GroupFrame\\UI-Group-LeaderIcon" }, -- a crown and a skull, as in the item tooltips
+  preset = { nil, "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8" },
   restore = { "common-icon-undo", "Interface\\Buttons\\UI-RotationLeft-Button-Up" },
 }
 function ns.MenuText(icon, text)
@@ -171,7 +184,7 @@ function ns.CreateRow(parent)
   -- On one line the name comes first: the source gets what's left, and goes if that's next to nothing.
   function r:Fit()
     if self.columns or not self.compact then return end
-    local room = (self:GetWidth() or 0) - 28 - TEXT_X - self.textEnd -- the icon ends at 28
+    local room = (self:GetWidth() or 0) - 28 - (self.indent or 0) - TEXT_X - self.textEnd -- the icon ends at 28
     if room <= 0 then return end -- not laid out yet
     self.name:SetWidth(0)
     local width = self.name:GetStringWidth() or 0
@@ -275,7 +288,8 @@ end
 
 -- A scrolling column of rows: list:SetLines({ line, ... }). create(parent) makes a row, fill(row, line) draws a line on it.
 -- compact: a function that says whether the rows have one line, for a list with a setting for it. Without it they have two.
--- list:RowHeight() is how high they are now. A line with slim is a heading or divider, and lower.
+-- list:RowHeight() is how high they are now. A line with slim is a heading or divider, and lower, and one with short
+-- is a row with one line whatever the others have.
 -- Every other row is striped (row.stripe), counting again after each heading, divider or add button.
 function ns.CreateRowList(parent, create, fill, compact)
   local s = CreateFrame("ScrollFrame", nil, parent)
@@ -302,12 +316,11 @@ function ns.CreateRowList(parent, create, fill, compact)
   s:SetScript("OnMouseWheel", function(_, delta) s:ScrollBy(-delta * s:RowHeight() * 2) end)
   function s:LinesHeight(lines)
     local y = 0
-    for _, line in ipairs(lines) do y = y + (line.slim and ns.HEADING_H or self:RowHeight()) end
+    for _, line in ipairs(lines) do y = y + (line.slim and ns.HEADING_H or line.short and ns.ROW_H or self:RowHeight()) end
     return y
   end
   function s:SetLines(lines)
     local rowHeight, y = self:RowHeight(), 0
-    local short = rowHeight == ns.ROW_H
     local count = 0 -- rows since the last break
     for i, line in ipairs(lines) do
       local r = self.rows[i]
@@ -315,7 +328,8 @@ function ns.CreateRowList(parent, create, fill, compact)
         r = create(self.child)
         self.rows[i] = r
       end
-      local tall = line.slim and ns.HEADING_H or rowHeight
+      local tall = line.slim and ns.HEADING_H or line.short and ns.ROW_H or rowHeight
+      local short = line.short or rowHeight == ns.ROW_H
       if r.y ~= y or r.height ~= tall or r.compact ~= short then -- new, or something above it or the setting changed
         r.y, r.height = y, tall
         r:Place(y, tall, short)
@@ -359,6 +373,11 @@ function ns.MakeRowButton(r)
     ListButtonArt(self.box, on and "-hover" or self.selected and not self.unlit and "-selected" or "")
     if self.arrowButton then self.arrowButton:Light(on) end
     if self.grip then self.grip:Light(on) end
+  end
+  function r:Indent(x) -- for a row that belongs to the one above it
+    self.indent = x
+    self.box:SetPoint("TOPLEFT", x, -1)
+    self.icon:SetPoint("LEFT", 4 + INSET + x, 0)
   end
   function r:Press(down)
     down = down and not self.still

@@ -4,9 +4,9 @@ equip=setmetatable({},{__index=function() return "INVTYPE_HEAD" end})
 local KEY="DRUID/Balance/Standard"; local rec=con.ConsumeSets[con.Classes.DRUID[1].versions[1].consumes]
 local sp=con.Classes.DRUID[1]; local other=con.GetConsumeOptions("DRUID",sp,sp.versions[1],"flask",rec.flask)[1]; assert(other)
 local function build(gen) local out={order={}}
-  local function root(into) return {CreateTitle=function(_,t) into.order[#into.order+1]="= "..t end,CreateDivider=function() end,CreateCheckbox=function(_,t,_,fn) out[t]=fn end,
-    CreateRadio=function(_,t,isSel,fn) t=t:gsub("^|T.-|t ",""); into[t]=fn; into.order[#into.order+1]=(isSel() and "*" or "")..t end,
-    CreateButton=function(_,t,fn) t=t:gsub("^|%a.-|[ta] ",""); into.order[#into.order+1]=t; if fn then into[t]=fn else into[t]={order={}}; return root(into[t]) end end} end
+  local function root(into) return {CreateTitle=function(_,t) into.order[#into.order+1]="= "..t end,CreateDivider=function() end,CreateCheckbox=function(_,t,_,fn) out[words(t)]=fn end,
+    CreateRadio=function(_,t,isSel,fn) t=t:gsub("^|T.-|t ",""); into.order[#into.order+1]=(isSel() and "*" or "")..t; if fn then into[t]=fn else into[t]={order={}}; return root(into[t]) end end,
+    CreateButton=function(_,t,fn) assert(t:find("^|%a"),"no icon: "..t); t=t:gsub("^|%a.-|[ta] ",""); into.order[#into.order+1]=t; if fn then into[t]=fn else into[t]={order={}}; return root(into[t]) end end} end
   gen(nil,root(out)); return out end
 local menu; MenuUtil.CreateContextMenu=function(_,gen) menu=build(gen) end
 local dialog; StaticPopup_Show=function(which,a,b,data) local box={GetText=function(s) return s.t end,SetText=function(s,t) s.t=t end,HighlightText=function() end,SetFocus=function() end,SetCursorPosition=function() end}
@@ -29,7 +29,7 @@ TomzopoToolsConsumablesCharDB={wants={[KEY]={flask=7}}}; login(); assert(opened(
 TomzopoToolsConsumablesDB,TomzopoToolsConsumablesCharDB=nil,nil; login(); db=TomzopoToolsConsumablesDB; local char=TomzopoToolsConsumablesCharDB; said={}
 
 -- each tab has its own lists in the same dropdown
-TomzopoTools_Toggle(); local f=TomzopoToolsFrame; local gearTab,conTab=f.pages.gear,f.pages.consumes
+TomzopoTools_Toggle(); local f=TomzopoToolsFrame; local gearTab,conTab=f.pages.gear,f.pages.consumes; assert(gearTab:IsShown() and conTab:IsShown()); core.ShowTabs(false); core.ApplyLayout(); assert(not gearTab:IsShown() and not conTab:IsShown()); core.ShowTabs(true); assert(gearTab:IsShown() and conTab:IsShown())
 local function tab(t) t.__up(t,"LeftButton",true) end
 local function lists() return build(f.lists.__gen) end
 local function order() return table.concat(lists().order,",") end
@@ -49,11 +49,17 @@ click(row("flask")); click(row("flask",rec.flask)); assert(raid.picks.flask[1].w
 
 -- the browser stays open from tab to tab, with that tab's lists
 lists()["Manage lists..."](); local b=TomzopoToolsListsFrame; assert(b:IsShown() and b.__title=="Consumable Lists",b.__title)
-local function rows() local t={}; for _,l in ipairs({b.rows,b.provided}) do for _,r in ipairs(l.rows) do if r:IsShown() then t[#t+1]=r.list and (r.selected and "*" or "")..r.name.__text or "= "..r.title.__text end end end; return table.concat(t,",") end
+-- a list's only build, always in a row under it, is left out here, and a * on the list says that it's lit; only() is that row
+local function rows() local t={}; for _,l in ipairs({b.rows,b.provided}) do for i,r in ipairs(l.rows) do if r:IsShown() then local up,down=l.rows[i-1],l.rows[i+1]
+  if r.part=="list" then assert(down and down:IsShown() and down.part=="build","a list without its builds"); assert(not r.selected) end
+  if not (r.part=="build" and up.part=="list" and up.count==1) then t[#t+1]=r.list and ((r.selected or r.count==1 and down.selected) and "*" or "")..r.name.__text or "= "..r.title.__text end end end end; return table.concat(t,",") end
 local function is(text) assert(rows()==text,rows().." instead of "..text) end
 local function line(name) for _,l in ipairs({b.rows,b.provided}) do for _,r in ipairs(l.rows) do if r:IsShown() and (r.list and r.name.__text==name or r.heading==name) then return r end end end; error("no row "..name) end
-local function options(name) local o=line(name).options; o.__s.OnClick(o) end
-is("= My Lists,*Raid,Cheap,= Recommended,Default"); assert(line("Raid").source.__text:find("^0 / %d+ ready$") and line("Default").source.__text:find("ready, from WowSims$"),line("Default").source.__text)
+local function only(name) for _,l in ipairs({b.rows,b.provided}) do for i,r in ipairs(l.rows) do if r:IsShown() and r.part=="list" and r.name.__text==name then assert(r.count==1); return l.rows[i+1] end end end; error("no list "..name) end
+-- a list's menu, with what its only build's has besides that
+local function options(name) local r=line(name); local of; if r.count==1 then local o=only(name).options; assert(o:IsShown()); o.__s.OnClick(o); of=menu end
+ assert(r.options:IsShown()); r.options.__s.OnClick(r.options); if of then setmetatable(menu,{__index=of}); menu.build=of end end
+is("= My Lists,*Raid,Cheap,= Recommended,Default"); assert(only("Raid").source.__text:find("^0 / %d+ ready$") and line("Default").source.__text=="1 build, from WowSims" and only("Default").source.__text:find("ready$"),line("Default").source.__text)
 options("Raid"); assert(menu.Duplicate and menu["Move to"] and not menu["Linked consumables"],"only gear lists link")
 tab(gearTab); assert(b:IsShown() and b.__title=="Gear Lists"); is("= My Lists,= Recommended,*Tier 1,Pre-Raid")
 -- sections are each tab's own
@@ -63,8 +69,8 @@ b.section.__s.OnClick(b.section); accept("Gear only"); assert(rows():find("Gear 
 local function gearList(name) ns.NewList("DRUID","Balance",name); core.Refresh(); return ns.MyLists("DRUID","Balance")[#ns.MyLists("DRUID","Balance")] end
 local one,two=gearList("One"),gearList("Two"); local function now() return char.list[KEY] end
 options("Tier 1"); assert(not menu["Linked consumables"]); options("One"); assert(table.concat(menu["Linked consumables"].order,",")=="*None,Recommended,Raid,Cheap" and not menu["Share with its consumables"]); menu["Linked consumables"].Cheap()
-assert(one.link==raid.id+1 and now()=="#"..raid.id,"it isn't open, so nothing should change"); assert(line("One").tags.__text:find("INV_Potion_41") and line("Two").tags.__text=="")
-line("One").__s.OnEnter(line("One")); click(line("One")); assert(now()=="#"..one.link); tab(conTab); assert(f.lists.__text:find("Cheap"))
+assert(one.link==raid.id+1 and now()=="#"..raid.id,"it isn't open, so nothing should change"); assert(only("One").tags.__text:find("INV_Potion_41") and only("Two").tags.__text=="")
+only("One").__s.OnEnter(only("One")); click(line("One")); assert(now()=="#"..one.link); tab(conTab); assert(f.lists.__text:find("Cheap"))
 -- others can be picked after, which showing the window again doesn't undo; an unlinked list changes nothing
 lists().Raid(); f:Hide(); TomzopoTools_Toggle(); core.Select("DRUID","Balance"); assert(f.lists.__text:find("Raid")); tab(gearTab); lists().Two(); assert(now()=="#"..raid.id); lists().One(); assert(now()=="#"..one.link)
 options("One"); menu["Linked consumables"].Recommended(); assert(one.link=="recommended" and now()=="recommended","linking the open list should open it")
@@ -74,7 +80,7 @@ options("Three"); menu["Linked consumables"].None(); assert(three.link==nil and 
 -- shared with its consumables, both come back, linked to each other
 options("One"); menu.Share(); assert(not dialog.data:find("+",1,true)); options("One"); menu["Share with its consumables"](); local text=dialog.data; assert(text:find("^TZT1!.*%+TZC1!") and not text:find("[|%s]"),text)
 local gears,cons=#ns.MyLists("DRUID","Balance"),#con.MyLists("DRUID","Balance"); local function import(t) said={}; local i=b.rows.rows[1].import; i.__s.OnClick(i); accept(t) end
-import(text); local g,c=ns.MyLists("DRUID","Balance")[gears+1],con.MyLists("DRUID","Balance")[cons+1]; assert(#said==2 and g.name=="One 2" and c.name=="Raid 2" and g.link==c.id and now()=="#"..c.id and line("One 2").selected and c.picks.flask[1].id==other and c.picks.flask[1].want==4)
+import(text); local g,c=ns.MyLists("DRUID","Balance")[gears+1],con.MyLists("DRUID","Balance")[cons+1]; assert(#said==2 and g.name=="One 2" and c.name=="Raid 2" and g.link==c.id and now()=="#"..c.id and only("One 2").selected and c.picks.flask[1].id==other and c.picks.flask[1].want==4)
 -- all of it or nothing
 import(text:sub(1,-3)); assert(#said==1 and said[1]:find("missing or changed") and #ns.MyLists("DRUID","Balance")==gears+1); import(""); assert(said[1]:find("isn't a list")); import("TZX1!x"); assert(#said==1 and said[1]:find("turned off"))
 -- consumables on their own open on their tab, whichever one they're pasted on
@@ -88,13 +94,13 @@ for class,specs in pairs(con.Classes) do for _,sp in ipairs(specs) do for _,v in
   for slot,picks in pairs(from.picks) do assert(read.list.picks[slot][1].id==picks[1].id,slot) end end end end
 
 -- deleting a list takes it out of the links, and what's open goes back to the recommended one
-lists().Raid(); options("Raid"); menu.Delete(); accept(); assert(f.lists.__text:find("Default") and not rows():find("Raid,")); tab(gearTab); assert(line("Two").tags.__text=="" and ns.MyLists("DRUID","Balance")[2].link==raid.id); lists().Two(); assert(f.lists.__text:find("Two"))
+lists().Raid(); options("Raid"); menu.Delete(); accept(); assert(f.lists.__text:find("Default") and not rows():find("Raid,")); tab(gearTab); assert(only("Two").tags.__text=="" and ns.MyLists("DRUID","Balance")[2].link==raid.id); lists().Two(); assert(f.lists.__text:find("Two"))
 -- a blank one has every recommended slot in view, to fill
-tab(conTab); local a=line("My Lists").add; a.__s.OnClick(a); accept("Empty"); assert(row("flask").entry.id==nil and line("Empty").source.__text=="Blank" and f.progress.text.__text:find("^Blank"))
+tab(conTab); local a=line("My Lists").add; a.__s.OnClick(a); accept("Empty"); assert(row("flask").entry.id==nil and only("Empty").source.__text=="Blank" and f.progress.text.__text:find("^Blank"))
 click(row("flask")); click(row("flask",other)); assert(row("flask").entry.id==other and f.progress.text.__text=="0 / 1 ready")
 
 -- beside the sheet, in the one dropdown for lists and versions
 f:Hide(); CharacterFrame=new("f"); CharacterFrame.__shown=true; CharacterFrame.__w=540; for _,x in ipairs(frames) do if x.__ev and x.__ev.PLAYER_ENTERING_WORLD then x.__s.OnEvent(x,"PLAYER_ENTERING_WORLD") end end; flush()
-core.Select("DRUID","Feral Bear"); local function sheet() return build(f.dropdown.__gen) end; assert(f.dropdown.__text=="Bear: Default" and not f.lists:IsShown() and table.concat(sheet().order,",")=="= Recommended: Bear,*Default,= Recommended: Hybrid,Default,Manage lists...",f.dropdown.__text)
-click(row("Strength"),"RightButton"); menu["Clear slot"](); accept("Tank"); assert(f.dropdown.__text=="Tank" and row("Strength").entry.id==nil)
+core.Select("DRUID","Feral Bear"); local function sheet() return build(f.dropdown.__gen) end; assert(words(f.dropdown.__text)=="Bear: Default" and not f.lists:IsShown() and table.concat(sheet().order,",")=="= Recommended,*Default,Manage lists..." and table.concat(sheet().Default.order,",")=="*Bear,Hybrid",f.dropdown.__text)
+click(row("Strength"),"RightButton"); menu["Clear slot"](); accept("Tank"); assert(words(f.dropdown.__text)=="Tank" and row("Strength").entry.id==nil)
 print=oldPrint; print("consumable lists checked")
