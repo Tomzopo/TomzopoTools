@@ -359,18 +359,27 @@ local function ListButtonArt(texture, kind)
 end
 
 -- Makes a row look and act like a button: it lights up under the mouse and gives when pressed.
--- Call it after setting the row's scripts. row.selected: draw it as the one in use.
+-- Call it after setting the row's scripts. row.selected: draw it as the one in use, in gold, unless it's row.unlit.
+-- A gold row stays gold under the mouse, only a little brighter, and doesn't give.
 -- row.still: it does nothing when clicked, so it doesn't light up.
 function ns.MakeRowButton(r)
   r.box = r:CreateTexture(nil, "BACKGROUND", nil, -1)
   r.box:SetPoint("TOPLEFT", 0, -1)
   r.box:SetPoint("BOTTOMRIGHT", 0, 1)
+  r.glow = r:CreateTexture(nil, "BACKGROUND") -- a gold row's under the mouse, over the box: the same art again, added to it
+  r.glow:SetAllPoints(r.box)
+  ListButtonArt(r.glow, "-selected")
+  r.glow:SetBlendMode("ADD")
+  r.glow:SetAlpha(0.35)
+  r.glow:Hide()
   r.tint:ClearAllPoints()
   r.tint:SetPoint("TOPLEFT", r.box, 2, -2)
   r.tint:SetPoint("BOTTOMRIGHT", r.box, -2, 2)
-  function r:Light(on) -- row.selected is lit all the time, unless it's row.unlit
-    on = on and not self.still
-    ListButtonArt(self.box, on and "-hover" or self.selected and not self.unlit and "-selected" or "")
+  local function Gold() return r.selected and not r.unlit or false end
+  function r:Light(on)
+    on = on and not self.still or false
+    self.glow:SetShown(on and Gold())
+    ListButtonArt(self.box, Gold() and "-selected" or on and "-hover" or "")
     if self.arrowButton then self.arrowButton:Light(on) end
     if self.grip then self.grip:Light(on) end
   end
@@ -380,7 +389,7 @@ function ns.MakeRowButton(r)
     self.icon:SetPoint("LEFT", 4 + INSET + x, 0)
   end
   function r:Press(down)
-    down = down and not self.still
+    down = down and not self.still and not Gold()
     self.box:SetAlpha(down and 0.6 or 1)
     if self.arrowButton then self.arrowButton:Press(down) end
   end

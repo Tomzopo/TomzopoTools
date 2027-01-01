@@ -520,7 +520,7 @@ end
 -- With the item list in view it takes the list's place, with an arrow back. On the sheet with the dressing room
 -- in view there's no list, so it's a menu beside it. It has a heading for the gear and one for the enchant (row.enchanted). Under Gear are
 -- three sections, each with a divider: Equipped ("bis"), Situational and Alternatives. The item in use (row.entry) is lit in the first, the others are
--- row.alt. Each ends in a button to add an item to it. What the player added has a grip, and can be dragged to another place or section.
+-- row.alt. Each ends in a button to add an item to it. While editing they all have a grip, and can be dragged to another place or section.
 -- The enchant has a panel of its own (flyout.panel) under the gear so it's in view however far that scrolls.
 -- The enchant's row swaps it, and without one there's a button to add it. Both open a list of all there are (flyout.choosing), with an arrow back to the slot.
 -- "Choose another item" in a slot's menu opens its page to swap the item (flyout.swapping): only then does a click put one in use.
@@ -547,6 +547,7 @@ local function OpenAddedMenu(self)
   local slot, id = self.entry.slot, self.alt
   MenuUtil.CreateContextMenu(self, function(_, root)
     root:CreateTitle((ns.ItemText(id)))
+    if not ns.COSMETIC[slot] then root:CreateButton(core.MenuText("swap", "Equip"), function() UseItem(slot, id) end) end -- a click picks those
     root:CreateButton(core.MenuText("remove", "Remove item"), function() ns.TakeOver(key, set, slot); ns.RemoveItem(key, slot, id); core.Refresh() end)
   end)
 end
@@ -598,7 +599,8 @@ local function OptionClick(self, button)
   end
 end
 
----- dragging an item the player added to another place, or another section (row.section). It only moves: what's in use stays in use.
+---- dragging an item to another place, or another section (row.section). Onto Equipped it swaps with the one there, and the one in use
+---- dragged out of it leaves the slot empty.
 local drag -- its icon under the mouse, with drag.what, the item, while there is one
 
 -- The section under the mouse, what the item goes in front of (nil: last), and the row to draw the line over.
@@ -653,7 +655,9 @@ local function OptionDragStop()
   if not section or slot ~= f.flyout.slot then return end
   if section == "bis" then return UseItem(slot, id) end -- the one there takes its place
   ns.TakeOver(key, set, slot)
+  local inUse = id == ns.GetSlotItem(key, set, slot)
   ns.MoveItem(key, slot, id, section, before)
+  if inUse then return SetSlot(slot, 0) end
   core.Refresh()
 end
 
@@ -667,11 +671,11 @@ local function OptionEnter(self)
   end
   local e = self.entry
   if not e then return end
-  if not self.alt then return ItemTooltip(self, e.id, e.status, "In use." .. (self.movable and " Drag to move it." or "") .. MenuHint(e), e.suffix, e.enchant) end
+  if not self.alt then return ItemTooltip(self, e.id, e.status, "In use." .. (self.movable and " Drag it to another section to empty the slot." or "") .. MenuHint(e), e.suffix, e.enchant) end
   local hint
   if e.cosmetic or f.flyout.swapping then hint = "Click to use this instead."
   else hint = f.flyout.editing and "Drag it to Equipped to use it instead, or to another section." or EditHint("Click Edit to use it or move it.") end
-  ItemTooltip(self, self.alt, ns.GetStatus(self.alt), hint .. (self.removable and " Right-click to remove it." or ""))
+  ItemTooltip(self, self.alt, ns.GetStatus(self.alt), hint .. (self.removable and (e.cosmetic and " Right-click to remove it." or " Right-click to equip or remove it.") or ""))
   if f.left:IsShown() and ns.HasLook(self.alt) then Dress(true, e.slot, self.alt); self.previewing = true end
 end
 
@@ -808,7 +812,7 @@ local function EditBar(parent, hint)
   return bar
 end
 
-local PAGE_HINT = "Drag items between sections, or onto Equipped to use one."
+local PAGE_HINT = "Drag items between sections, or right-click one to equip it."
 local function CreateFlyout()
   local p = CreateFrame("Frame", nil, f)
   p:Hide()
@@ -905,7 +909,7 @@ local function SlotLines(e)
     for _, id in ipairs(all) do -- Equipped is the one in use, lit
       if sections[id] == at then
         local other = id ~= e.id
-        lines[#lines + 1] = { entry = e, alt = other and id or nil, mine = mine[id], section = at, movable = editing and other, removable = editing and other,
+        lines[#lines + 1] = { entry = e, alt = other and id or nil, mine = mine[id], section = at, movable = editing, removable = editing and other,
           swap = swapping and other }
       end
     end
