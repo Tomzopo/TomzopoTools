@@ -102,11 +102,18 @@ button, an **Open after reload** checkbox, and the version, worktree and branch 
 ## Releasing
 
 The version is the Git tag. Each `.toc` says `@project-version@`, which is filled in when a release is
-built; seeing that in the game's addon list means you're on the working copy. With everything committed on `main`:
+built; seeing that in the game's addon list means you're on the working copy. **Pushing a version's tag
+publishes it right away**, on CurseForge and GitHub, and taking it back on CurseForge is by hand.
+
+In Delta or Claude Code, `/release` goes through all of it: it checks `main`, drafts the version and notes, asks before it tags or publishes
+anything, and checks what was published. Its steps are in `.agents/skills/release/SKILL.md`.
+
+By hand, with everything merged and `main` the same as on GitHub:
 
 ```
 cargo addon tag feature                   # the next beta; or "fix", or a version of your own
-git push origin main v0.8.0-beta         # the version it says
+git push origin v0.8.0-beta               # the version it says; this publishes it
+cargo addon check-zip FILE                # check a zip, such as the published one from the GitHub release
 cargo addon release beta                  # put the newest one in the game; without "beta", the last full release
 ```
 
@@ -116,13 +123,12 @@ Every release gets a new version, betas too:
 - The second is for new features: `cargo addon tag feature` goes from `v0.7.2-beta` to `v0.8.0-beta`.
 - The third is for bug fixes and very minor features: `cargo addon tag fix` goes from `v0.8.0-beta` to `v0.8.1-beta`.
 
-Pushing the tag (`git push origin main vX.Y.Z`) runs `.github/workflows/release.yml`, which tests
-and packages it. The zip is kept on the workflow run and nothing is published until CurseForge is set up:
+`cargo addon tag` builds a zip in `dist/` and checks it before it makes the tag. `check-zip` does the same for any release's zip: the versions, that every file
+the `.toc` files name is there, that nothing from the working copy is left in, and the licences.
 
-1. Create the project on CurseForge, and an API token for your account there.
-2. In the GitHub repo's Actions settings, add the token as the secret `CF_API_TOKEN`.
-3. Last, add the project's ID as the variable `CURSEFORGE_PROJECT_ID`. This turns publishing on:
-   from then on each `v*` tag goes to CurseForge and to a GitHub release.
+Pushing the tag runs `.github/workflows/release.yml`, which tests it, packages it again, and sends that to CurseForge and to a GitHub release. That's
+turned on by the variable `CURSEFORGE_PROJECT_ID` in the GitHub repo's Actions settings, with a CurseForge API token as the secret
+`CF_API_TOKEN`. Without the variable, as in a fork, nothing is published and the zip is only kept on the workflow run.
 
 `v0.8.0-beta` is published as a beta (a pre-release on GitHub), `v0.8.0-alpha` as an alpha and `v0.8.0` as a
 full release. Any other suffix is refused.

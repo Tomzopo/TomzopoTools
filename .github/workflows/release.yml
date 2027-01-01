@@ -1,5 +1,5 @@
-# Tests and packages each version tag. It uploads only for a tag, and only once the repository
-# variable CURSEFORGE_PROJECT_ID is set. Run by hand on a branch, it is always a dry run.
+# Tests and packages each version tag, and publishes it to CurseForge and GitHub right away. It uploads only for a tag, and only
+# with the repository variable CURSEFORGE_PROJECT_ID, which is set. Run by hand on a branch, it is always a dry run.
 name: Release
 
 on:

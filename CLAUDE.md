@@ -13,7 +13,8 @@ All of them run from the top folder: `cargo addon` is an alias in `.cargo/config
 - `cargo addon screenshots`: the newest release without its version in the title, for screenshots
 - `cargo addon data`: refresh the gear lists; review the diff before committing. It ends with what changed in WowSims' lists: new ones, added or to add by hand, and renamed ones.
   It stops, with nothing written, if one of ours has gone missing
-- `cargo addon tag feature|fix|vX`: test, tag this commit and build a zip. `feature` and `fix` work out the next beta
+- `cargo addon tag feature|fix|vX`: test, build a zip, check it and tag this commit. `feature` and `fix` work out the next beta
+- `cargo addon check-zip FILE`: check a release's zip, from `dist/` or published. Its name has to say the version
 
 Never edit the copy in the game's AddOns folder: a release install is replaced on the next
 switch, and a dev install is a link to this repo. Check `cargo addon status` first when a
@@ -47,6 +48,9 @@ Three addons in one repo and one download. The modules need the core and never e
 - `tools/src/addon.rs`: `dev`, `release`, `status`, `tag`, and what `test` and `data` run. A dev install is symlinks, or junctions on
   Windows, where symlinks need admin rights. The game's folder is `WOW_ADDONS`, or the usual one on a Mac, or where Battle.net installed it on
   Windows. Its tests switch made-up folders, never the game's. A module that's dropped goes in `GONE`, so old installs of it are taken out.
+- `tools/src/check_zip.rs`: what `check-zip` looks for, which `tag` runs on what it builds, and `test` on what the working copy would make.
+- `.agents/skills/release/SKILL.md`: the `/release` skill, for doing a release. Delta reads skills from there. Claude Code reads `.claude/skills/`, where
+  a short one of the same name only points to it, so change the steps in the first. The packager leaves out everything that starts with a dot.
 - `tools/src/new_lists.rs`: adds lists that are on WowSims' pages but not in `classes` in `build_data.rs`, and keeps our names for them.
   `tools/wowsims_lists.json` is its record of them: commit it with the data.
 - `tools/src/consumables.rs`: the consumables part of the data: slots, WowSims' picks and their options.
@@ -395,8 +399,8 @@ made-up lists. Leave that code in.
   which one a release is, ask. The first tags, `v0.1.1-beta1` to `-beta3`, are from before this.
 - The version is the Git tag (`v1.2.3`, `v1.2.3-beta`, `v1.2.3-alpha`). Leave `@project-version@` in the
   `.toc`: `addon.rs` and the packager fill it in.
-- Pushing a `v*` tag runs `.github/workflows/release.yml`. It publishes to CurseForge only if the
-  repo variable `CURSEFORGE_PROJECT_ID` is set: only the user sets it, once they're ready to publish.
+- Releases are done with the `/release` skill, which only the user starts. Pushing a `v*` tag runs `.github/workflows/release.yml`, which publishes to CurseForge
+  and GitHub right away, since the repo variable `CURSEFORGE_PROJECT_ID` is set: never push one without the user's yes to that version, commit and notes.
   `.pkgmeta` lists what stays out of the zip, so add new top-level dev files there.
 
 ## To do
