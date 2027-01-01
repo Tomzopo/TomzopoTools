@@ -41,8 +41,8 @@ local wide=dev.__h; assert(588+2+wide<=768,"too tall for the screen: "..wide)
 isDocked=true; f.__s.OnSizeChanged(f); assert(dev.__h>wide); isDocked=false; f.__s.OnSizeChanged(f); assert(dev.__h==wide)
 dev.toggle.__s.OnClick(dev.toggle); assert(not adv:IsShown() and TomzopoToolsDB.devAdvanced==nil and dev.__h==90)
 dev.toggle.__s.OnClick(dev.toggle); core.Docked=docked
--- its switches are the settings page's, and do the same
-local n,switch=0,{}; for k in pairs(options) do if k~="registered" then n=n+1 end end
+-- its switches are the settings page's, without its dropdowns, and do the same
+local n,switch=0,{}; for k,s in pairs(options) do if k~="registered" and not s.choices then n=n+1 end end
 for _,c in ipairs(adv.checks) do switch[c.key]=c; assert(option(c.key).db==c.db) end; assert(#adv.checks==n and n>=5)
 adv:Update(); local mini=switch.minimap; assert(mini:GetChecked()==TomzopoToolsDB.minimap)
 for _,on in ipairs({false,true}) do mini:SetChecked(on); mini.__s.OnClick(mini); assert(TomzopoToolsDB.minimap==on and TomzopoToolsMinimapButton:IsShown()==on) end
