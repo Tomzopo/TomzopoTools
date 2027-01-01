@@ -11,6 +11,7 @@ function module.Init()
 end
 module.saved = {
   ["TomzopoToolsConsumablesDB.lists"] = "lists", ["TomzopoToolsConsumablesDB.lastList"] = "lists", ["TomzopoToolsConsumablesDB.headings"] = "lists",
+  ["TomzopoToolsConsumablesDB.favourites"] = "lists",
   ["TomzopoToolsConsumablesCharDB.list"] = "lists",
   ["TomzopoToolsConsumablesDB.picks"] = "lists", ["TomzopoToolsConsumablesCharDB.wants"] = "lists", -- from before there were lists
 }
@@ -400,12 +401,14 @@ function module.Layout(shown, docked, w)
   edges:Fit(w - 2 * EDGE)
 end
 
-function module.Select()
+local picked -- a list was just opened, here or by a link to it, so the favourite doesn't take its place
+function module.Select(opening)
   local was = class and class .. "/" .. spec.name
   class = core.selected.class
   spec = core.Named(ns.Classes[class], core.selected.spec.name)
   version = core.Named(spec.versions, core.selected.version.name)
-  if was ~= class .. "/" .. spec.name then ns.OpenFirstList(class, spec, version) end
+  if opening or was ~= class .. "/" .. spec.name then ns.OpenFirstList(class, spec, version, picked) end
+  picked = nil
   listed = ns.OpenedList(class, spec, version)
   ClosePage()
 end
@@ -426,11 +429,15 @@ function lists.Status(list, v)
 end
 function lists.New(c, s, _, name, from) return ns.NewList(c, s.name, name, from) end
 function lists.Open(list, newClass, newSpec, newVersion)
-  ns.ChooseList(newClass, newSpec, newVersion or version.name, list.id or "recommended")
+  lists.Choose(newClass, newSpec, newVersion or version.name, list.id or "recommended")
   core.Select(newClass, newSpec, newVersion or version.name)
 end
 function lists.Export(list, c, s, _, as) return ns.ExportList(c, s.name, list, as) end
-lists.Read, lists.Import, lists.Choose = ns.ReadList, ns.ImportList, ns.ChooseList
+function lists.Choose(...)
+  ns.ChooseList(...)
+  picked = true
+end
+lists.Read, lists.Import = ns.ReadList, ns.ImportList
 
 -- Draws a list that ends side from the right and foot from the bottom, with room for the scroll bar only when there is one.
 local function DrawList(list, lines, side, foot)

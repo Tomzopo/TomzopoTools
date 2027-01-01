@@ -20,7 +20,7 @@ ns.selected = {} -- class, spec and version, the last two from ns.Classes. Only 
 --   Settings(Header, Check, Choose) fills its own page of settings, under the core's. Keep them in its own saved data
 --   Scan()                          bags, bank or worn gear changed, even with the window closed
 --   Create(f)                       builds its part of the window, once
---   Select()                        ns.selected changed
+--   Select(opening)                 ns.selected changed, or the window is being opened: then it starts on the favourite or first list again
 --   Header(docked, shown)           the core has placed the dropdowns; add to them or move them if its tab is open (shown), and hide its own if not
 --   Layout(shown, docked, w, h)     shows, hides and places its part; shown is whether its tab is open
 --   Show(), Hide()                  its tab was opened or left, or the window was with it open

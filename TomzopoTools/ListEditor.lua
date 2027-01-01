@@ -18,8 +18,9 @@ local function Save()
     p.lists.NameBuild(p.class, p.specName, p.list, name)
     if icon ~= p.iconBefore then p.lists.SetBuildIcon(p.list, icon) end -- without a pick it goes by the build's name, which may have changed
   else
-    p.lists.RenameList(p.class, p.specName, p.list, name)
-    p.list.icon, p.list.tags = icon, tags
+    local list = p.lists.MainList(p.class, p.specName, p.list) -- another build may have been put first since
+    p.lists.RenameList(p.class, p.specName, list, name)
+    list.icon, list.tags = icon, tags
   end
   p:Hide()
   ns.PlaceHeader() -- the dropdown has its name and icon

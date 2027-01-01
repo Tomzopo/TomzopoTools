@@ -3,7 +3,8 @@
 -- name, an id that stays when it's renamed, its heading, and maybe an icon (the game's file number) and tags. What's in one is its module's.
 -- A list can have builds, which are lists too: list.of is the id of the one they belong to, and their name is the build's. That list is itself
 -- the first build, called list.build or Standard, with
--- list.buildIcon if the player gave it one.
+-- list.buildIcon if the player gave it one. They're in the player's order too, and when another is put first it becomes the list (book.PlaceBuild).
+-- One build of all a spec's lists, provided ones too, can be the player's favourite (book.Favourite): the spec opens on it.
 local _, ns = ...
 
 local NAME_MAX = 40 -- bytes
@@ -50,7 +51,7 @@ end
 
 ---------------------------------------------------------------- books
 -- A module's lists: the functions to read and change them. db(): its saved data, which keeps them in lists["CLASS/Spec"], the headings in
--- headings["CLASS/Spec"] and the last id given in lastList. forget(class, specName, list), if given: a list is being deleted.
+-- headings["CLASS/Spec"], the favourite in favourites["CLASS/Spec"] and the last id given in lastList. forget(class, specName, list), if given: a list is being deleted.
 function ns.NewBook(db, forget)
   local book = {}
 
@@ -107,6 +108,7 @@ function ns.NewBook(db, forget)
 
   -- Makes a list that's just been saved a build of another.
   function book.MakeBuild(class, specName, main, list, name)
+    main = book.MainList(class, specName, main)
     list.of, list.heading = main.id, main.heading
     book.RenameList(class, specName, list, name)
   end
@@ -131,6 +133,7 @@ function ns.NewBook(db, forget)
   function book.DeleteList(class, specName, list)
     for _, build in ipairs(book.Builds(class, specName, list)) do book.DeleteList(class, specName, build) end
     if forget then forget(class, specName, list) end
+    if book.IsFavourite(class, specName, list) then book.SetFavourite(class, specName, nil) end
     if ns.IsFolded(book, class, specName, list) then ns.SetFolded(book, class, specName, list, false) end
     local lists = book.MyLists(class, specName)
     for i, other in ipairs(lists) do
@@ -151,6 +154,42 @@ function ns.NewBook(db, forget)
     for i, other in ipairs(lists) do if other == before then at = i end end
     list.heading = heading
     table.insert(lists, at, list)
+  end
+
+  -- Makes another build the list, and the one that was a build of it. What's about the list goes over: its name, place, tags, icon,
+  -- being folded and the links to it. Both keep their ids, and so what's in them, what's saved about that and which of them is open.
+  local function HandOver(class, specName, old, new)
+    local name, icon = book.BuildName(old), old.buildIcon
+    new.build, new.buildIcon, new.of = new.name, new.icon, nil
+    new.name, new.icon, new.tags, new.heading = old.name, old.icon, old.tags, old.heading
+    old.name, old.icon, old.tags, old.build, old.buildIcon = name, icon, nil, nil, nil
+    for _, other in ipairs(book.MyLists(class, specName)) do if other.of == old.id then other.of = new.id end end
+    old.of = new.id
+    if ns.IsFolded(book, class, specName, old) then
+      ns.SetFolded(book, class, specName, new, true)
+      ns.SetFolded(book, class, specName, old, false)
+    end
+    ns.MoveLinks(book, class, specName, old.id, new.id)
+  end
+
+  -- Puts a build in front of another of the same list, or last.
+  function book.PlaceBuild(class, specName, build, before)
+    local lists, main = book.MyLists(class, specName), book.MainList(class, specName, build)
+    if build == before or before and book.MainList(class, specName, before) ~= main then return end
+    local builds, places = { main }, {}
+    for i, other in ipairs(lists) do
+      if other == main then table.insert(places, 1, i) -- the list's place among the others
+      elseif other.of == main.id then
+        builds[#builds + 1] = other
+        places[#places + 1] = i
+      end
+    end
+    for i, other in ipairs(builds) do if other == build then table.remove(builds, i) break end end
+    local at = #builds + 1
+    for i, other in ipairs(builds) do if other == before then at = i end end
+    table.insert(builds, at, build)
+    for i, place in ipairs(places) do lists[place] = builds[i] end
+    if builds[1] ~= main then HandOver(class, specName, main, builds[1]) end
   end
 
   ---- headings
@@ -214,8 +253,37 @@ function ns.NewBook(db, forget)
     return lists
   end
 
-  -- The first of the player's lists, in the order they're shown, or nil. It's what a spec opens on until another is picked.
+  ---- the favourite
+  -- A build of any list: the id of one of the player's, or { version, list }, the names of a provided one.
+  local function SavedFavourite(class, specName) return (db().favourites or {})[SpecKey(class, specName)] end
+
+  -- The player's list, or nil and the names if it's a provided one.
+  function book.Favourite(class, specName)
+    local saved = SavedFavourite(class, specName)
+    if type(saved) == "table" then return nil, saved end
+    return saved and book.FindList(class, specName, saved)
+  end
+
+  -- version: the one a provided list is for.
+  function book.IsFavourite(class, specName, list, version)
+    local saved = SavedFavourite(class, specName)
+    if not saved then return false end
+    if list.id then return saved == list.id end
+    return type(saved) == "table" and saved.list == list.name and saved.version == version.name
+  end
+
+  -- list: nil for none.
+  function book.SetFavourite(class, specName, list, version)
+    local saved = db()
+    saved.favourites = saved.favourites or {}
+    saved.favourites[SpecKey(class, specName)] = list and (list.id or { version = version.name, list = list.name }) or nil
+  end
+
+  -- What a spec opens on until another is picked: the favourite, as book.Favourite gives it, or the first of the player's lists in the order
+  -- they're shown, or nil.
   function book.FirstList(class, specName)
+    local favourite, provided = book.Favourite(class, specName)
+    if favourite or provided then return favourite, provided end
     if not book.MyLists(class, specName)[1] then return end
     for _, name in ipairs(book.Headings(class, specName)) do
       local first = book.ListsUnder(class, specName, name)[1]
@@ -256,18 +324,31 @@ function ns.Linkable(lists)
   end
 end
 
+-- One of a module's lists is another one now, so the links to it are too.
+function ns.MoveLinks(lists, class, specName, from, to)
+  for _, page in ipairs(ns.pages) do
+    local linkable = page.lists and ns.Linkable(page.lists)
+    if linkable and linkable.lists == lists then
+      for _, list in ipairs(page.lists.MyLists(class, specName)) do if list.link == from then list.link = to end end
+    end
+  end
+end
+
 -- The name of the list one is linked to, and the list unless it's the recommended one. nil without a link, or if that list is gone.
 function ns.LinkedList(lists, class, specName, list)
   local page = list.id and list.link and ns.Linkable(lists)
   if not page then return end
   if list.link == "recommended" then return "Recommended" end
   local linked = page.lists.FindList(class, specName, list.link)
-  if linked then return linked.name, linked end
+  if not linked then return end
+  linked = page.lists.MainList(class, specName, linked) -- the links weren't moved if this module was off then
+  return linked.name, linked
 end
 
 -- Makes the linked list the one that's open in its module, from the next ns.Select.
 function ns.FollowLink(lists, class, specName, versionName, list)
-  if ns.LinkedList(lists, class, specName, list) then ns.Linkable(lists).lists.Choose(class, specName, versionName, list.link) end
+  local name, linked = ns.LinkedList(lists, class, specName, list)
+  if name then ns.Linkable(lists).lists.Choose(class, specName, versionName, linked and linked.id or "recommended") end
 end
 
 ---------------------------------------------------------------- sharing

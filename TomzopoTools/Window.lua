@@ -144,15 +144,28 @@ function ns.DrawTitle()
     .. (ns.update and not Docked() and " |cff40ff59(" .. ns.update .. " is available)|r" or ""))
 end
 
--- Unknown or missing names fall back to the first of each.
-function ns.Select(class, specName, versionName)
+-- The version of the spec's favourite, if that's a recommended list: the open tab's, or else another's.
+local function FavouriteVersion(class, specName)
+  local function Of(module)
+    local _, provided
+    if module and module.lists then _, provided = module.lists.Favourite(class, specName) end
+    return provided and provided.version
+  end
+  local version = Of(page)
+  for _, other in ipairs(ns.pages) do version = version or Of(other) end
+  return version
+end
+
+-- Without a version it's the favourite's. Unknown or missing names fall back to the first of each.
+-- opening: the window is being opened, rather than something picked in it.
+function ns.Select(class, specName, versionName, opening)
   local spec = ns.Named(ns.Classes[class], specName)
-  local version = ns.Named(spec.versions, versionName)
+  local version = ns.Named(spec.versions, versionName or FavouriteVersion(class, spec.name))
   selected.class, selected.spec, selected.version = class, spec, version
   TomzopoToolsCharDB[ns.PlaceKey()] = { class = class, spec = spec.name, version = version.name }
   if spec.name:find("^Feral") then TomzopoToolsCharDB.feral = spec.name end -- for ns.PlayerSpec
   ns.DrawTitle()
-  ns.CallModules("Select")
+  ns.CallModules("Select", opening)
   ns.PlaceHeader()
   ns.Refresh()
 end
@@ -189,8 +202,10 @@ local function CreateSelectors()
     local versions = selected.spec and selected.spec.versions or {}
     if Docked() and selected.spec and page.lists then return ns.ListsMenu(root, page.lists) end
     if selected.spec and page.lists and select(4, page.lists.Shown()).id then return ns.BuildsMenu(root, page.lists) end
+    local Add = page.lists and selected.spec and ns.StarRadios(root, page.lists) or function(...) root:CreateRadio(...) end
+    local listed = page.lists and selected.spec and select(4, page.lists.Shown())
     for _, v in ipairs(versions) do
-      root:CreateRadio(ns.BuildLabel(v.name), function() return selected.version == v end, function() ns.Select(selected.class, selected.spec.name, v.name) end)
+      Add(ns.BuildLabel(v.name), function() return selected.version == v end, function() ns.Select(selected.class, selected.spec.name, v.name) end, listed, v)
     end
   end)
   f.lists = ns.CreateDropdown(f, ns.COLUMN2_W)
@@ -609,22 +624,16 @@ if ShowUIPanel then
   end)
 end
 
--- On login both the sheet and the full window start on the player's own spec, then stay where they're left, even
--- through a /reload.
-local fresh = {}
+-- Each time they open, both the sheet and the full window start on the player's own spec, and on their favourite there or the first of their own
+-- lists (the modules' Select). Without either it's as they left it, the version too.
 local function StartingPlace()
-  local key, class = ns.PlaceKey(), ns.PlayerClass()
-  local at = TomzopoToolsCharDB[key]
-  if fresh[key] or not at or not ns.Classes[at.class] or (Docked() and at.class ~= class) then
-    fresh[key] = nil
-    local spec = ns.PlayerSpec().name
-    if not (at and at.class == class and at.spec == spec) then at = { class = class, spec = spec } end -- else keep its version
-  end
-  return at
+  local at, class, spec = TomzopoToolsCharDB[ns.PlaceKey()], ns.PlayerClass(), ns.PlayerSpec().name
+  local version = FavouriteVersion(class, spec) or at and at.class == class and at.spec == spec and at.version or nil
+  return { class = class, spec = spec, version = version }
 end
 
--- auto: it opens along with the sheet, rather than by the player.
-local function Open(newMode, auto)
+-- auto: it opens along with the sheet, rather than by the player. at: the class, spec and version to stay on, if it isn't to start afresh.
+local function Open(newMode, auto, at)
   if #ns.pages == 0 then
     return ns.Print("There's nothing to show. Turn on a module, such as TZT: Gear, in the game's AddOns list.")
   end
@@ -633,8 +642,8 @@ local function Open(newMode, auto)
   ns.ApplyLayout()
   if not Place(not auto) then return end
   f:Show()
-  local at = StartingPlace()
-  ns.Select(at.class, at.spec, at.version)
+  local place = at or StartingPlace()
+  ns.Select(place.class, place.spec, place.version, not at)
   ns.UpdateTab()
 end
 
@@ -642,9 +651,8 @@ end
 -- with the sheet next time.
 function Expand()
   TomzopoToolsCharDB.last = CopyTable(TomzopoToolsCharDB.sheet)
-  fresh.last = nil -- or the first time after login it would start on the player's own spec
   ns.CallModules("Expand")
-  Open("float")
+  Open("float", false, TomzopoToolsCharDB.last)
 end
 
 function ns.UpdateTab()
@@ -728,8 +736,7 @@ end
 
 local loader = CreateFrame("Frame")
 loader:RegisterEvent("PLAYER_ENTERING_WORLD")
-loader:SetScript("OnEvent", function(_, _, isLogin)
-  if isLogin then fresh.last, fresh.sheet = true, true end
+loader:SetScript("OnEvent", function()
   CreateTab()
 end)
 

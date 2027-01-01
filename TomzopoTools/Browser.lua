@@ -127,6 +127,59 @@ function ns.BuildIcon(name, list)
 end
 function ns.BuildLabel(name, list, text) return "|T" .. ns.BuildIcon(name, list) .. ":18:18:0:0:64:64:5:59:5:59|t " .. (text or name) end
 
+---------------------------------------------------------------- the favourite's star
+local function DrawStar(t, on)
+  local atlas = on and "auctionhouse-icon-favorite" or "auctionhouse-icon-favorite-off"
+  if ns.HasAtlas(atlas) then return t:SetAtlas(atlas) end
+  t:SetTexture("Interface\\TargetingFrame\\UI-RaidTargetingIcon_1")
+  t:SetDesaturated(not on)
+end
+
+-- list: a build, and the version it's for if it's provided.
+local function IsFavourite(lists, list, version)
+  local class, spec = lists.Shown()
+  return list ~= nil and lists.IsFavourite(class, spec.name, list, version)
+end
+local function StarTip(...) return IsFavourite(...) and "Favourite: this spec opens on it" or "Make this the favourite, which the spec opens on" end
+
+local function ToggleFavourite(lists, list, version)
+  local class, spec = lists.Shown()
+  lists.SetFavourite(class, spec.name, not IsFavourite(lists, list, version) and list or nil, version)
+  PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
+  ns.Refresh()
+end
+
+-- Builds in a dropdown, with a star at the right of each to click, which leaves the menu open. Returns Add(text, isSelected, pick, list, version).
+function ns.StarRadios(root, lists)
+  local draws = {} -- by row, since a click on one star can put out another
+  local canStar = MenuTemplates and MenuTemplates.AttachBasicButton
+  return function(text, isSelected, pick, list, version)
+    local radio = root:CreateRadio(canStar and text .. "        " or text, isSelected, pick) -- room for the star
+    if not (canStar and radio and radio.AddInitializer) then return end
+    radio:AddInitializer(function(row)
+      local star = row:AttachTexture() -- the menu takes back what's attached, so nothing is made on its rows
+      star:SetSize(16, 16)
+      star:SetPoint("RIGHT", -6, 0)
+      draws[radio] = function() DrawStar(star, IsFavourite(lists, list, version)) end
+      draws[radio]()
+      local button = MenuTemplates.AttachBasicButton(row, 26, 20)
+      button:SetPoint("RIGHT", -1, 0)
+      local function Tip()
+        GameTooltip:SetOwner(button, "ANCHOR_RIGHT")
+        GameTooltip:SetText(StarTip(lists, list, version))
+        GameTooltip:Show()
+      end
+      button:SetScript("OnEnter", Tip)
+      button:SetScript("OnLeave", function() GameTooltip:Hide() end)
+      button:SetScript("OnClick", function()
+        ToggleFavourite(lists, list, version)
+        for _, draw in pairs(draws) do draw() end
+        Tip()
+      end)
+    end)
+  end
+end
+
 -- The provided lists of a spec, each once however many versions have it: { { list, version, builds = { { list, version }, ... } }, ... }, where
 -- list and version are the open version's, or the first that has it.
 local function ProvidedLists(lists, spec, open)
@@ -272,9 +325,10 @@ function ns.BuildsMenu(root, lists)
   local main = lists.MainList(class, spec.name, listed)
   local builds = lists.Builds(class, spec.name, main)
   table.insert(builds, 1, main)
+  local Add = ns.StarRadios(root, lists)
   for _, build in ipairs(builds) do
-    root:CreateRadio(ns.BuildLabel(lists.BuildName(build), build), function() return select(4, lists.Shown()) == build end,
-      function() lists.Open(build, class, spec.name, version.name) end)
+    Add(ns.BuildLabel(lists.BuildName(build), build), function() return select(4, lists.Shown()) == build end,
+      function() lists.Open(build, class, spec.name, version.name) end, build)
   end
   root:CreateDivider()
   NewBuildMenu(root, lists, main)
@@ -370,10 +424,12 @@ local function LinkMenu(root, lists, list)
   local page = ns.Linkable(lists)
   if not page then return end
   local class, spec, version, listed = lists.Shown()
+  local _, linked = ns.LinkedList(lists, class, spec.name, list)
+  local now = linked and linked.id or list.link
   local menu = root:CreateButton("|T" .. page.icon .. ":16:16:0:0:64:64:5:59:5:59|t Linked " .. page.name:lower())
   local function Add(text, link)
-    menu:CreateRadio(text, function() return list.link == link end, function()
-      list.link = link
+    menu:CreateRadio(text, function() return now == link end, function()
+      list.link, now = link, link
       if list == listed then
         ns.FollowLink(lists, class, spec.name, version.name, list)
         Reopen()
@@ -523,8 +579,28 @@ local function RowEnter(self)
   GameTooltip:Show()
 end
 
----- dragging one of the player's lists to another place or heading, or a heading with its lists to another place
-local drag -- drag.what is the row's { list } or { heading } while there is one
+---- dragging one of the player's lists to another place or heading, a build within its list, or a heading with its lists to another place
+local drag -- drag.what is the row's { list, build = it's that build and not the list } or { heading } while there is one
+
+-- Whether the mouse is in the lower half of a row.
+local function InLowerHalf(row)
+  local _, middle = row:GetCenter()
+  local _, y = GetCursorPosition()
+  return middle and y / row:GetEffectiveScale() < middle
+end
+
+-- The same as DragTarget for a build: only among the rows of its own list. at: the row the mouse is on.
+local function BuildTarget(at)
+  local rows, lists = b.rows.rows, Lists()
+  local class, spec = lists.Shown()
+  local main = lists.MainList(class, spec.name, drag.what.list)
+  local function Own(r) return r ~= nil and r:IsShown() and r.list ~= nil and lists.MainList(class, spec.name, r.list) == main end
+  if not Own(rows[at]) then return end
+  if rows[at].part == "list" or InLowerHalf(rows[at]) then at = at + 1 end -- on the list itself it goes first
+  if Own(rows[at]) and rows[at].list == drag.what.list then at = at + 1 end
+  if Own(rows[at]) then return rows[at], false, nil, rows[at].list end
+  return rows[at - 1], true
+end
 
 -- Where it would go: the row to draw the line at, whether that's under it, the heading, and what it goes in front of (nil: last).
 local function DragTarget()
@@ -533,6 +609,7 @@ local function DragTarget()
   local at
   for i, r in ipairs(rows) do if r:IsShown() and r.group and r:IsMouseOver() then at = i end end
   if not at then return end
+  if what.build then return BuildTarget(at) end
   local group = rows[at].group
   local function Ends(i) return not (rows[i] and rows[i]:IsShown() and rows[i].group == group) end
   local first, last = at, at
@@ -549,9 +626,7 @@ local function DragTarget()
     if to > from then return rows[last], true, group, headings[to + 1] end
     return rows[first], false, group, group
   end
-  local _, middle = rows[at]:GetCenter()
-  local _, y = GetCursorPosition()
-  if at == first or middle and y / rows[at]:GetEffectiveScale() < middle then at = at + 1 end -- after this one; a heading's first place is under it
+  if at == first or InLowerHalf(rows[at]) then at = at + 1 end -- after this one; a heading's first place is under it
   if rows[at] and rows[at].list == what.list then at = at + 1 end
   while at <= last and rows[at].part == "build" do at = at + 1 end -- not between a list and its builds
   if at > last then return rows[last], true, group, nil end
@@ -575,7 +650,9 @@ local function RowDragStart(self)
     LightGroup(group)
     return row, under
   end)
-  drag:Begin(self, self.list and Lists().Icon(self.list) or "Interface\\Icons\\INV_Misc_Note_01", { list = self.list, heading = self.heading })
+  local lists, list, build = Lists(), self.list, self.part == "build"
+  local icon = build and ns.BuildIcon(lists.BuildName(list), list) or list and lists.Icon(list) or "Interface\\Icons\\INV_Misc_Note_01"
+  drag:Begin(self, icon, { list = list, build = build, heading = self.heading })
 end
 
 local function RowDragStop()
@@ -586,6 +663,10 @@ local function RowDragStop()
   local lists = Lists()
   local class, spec = lists.Shown()
   if what.heading then lists.PlaceHeading(class, spec.name, what.heading, before)
+  elseif what.build then
+    StaticPopup_Hide("TOMZOPOTOOLS_LIST_DELETE") -- what it asks about, the list or just a build, may be the other now
+    lists.PlaceBuild(class, spec.name, what.list, before)
+    ns.PlaceHeader() -- on the sheet only builds after the first have the list's name with theirs
   else lists.PlaceList(class, spec.name, what.list, group, before) end
   ns.Refresh()
 end
@@ -656,6 +737,12 @@ local function CreateRow(parent)
   r.fold = ns.IconButton(r, function() return FoldTip(r) end, function(t) DrawFold(t, r.folded) end, function() FoldClick(r) end)
   r.fold:SetSize(FOLD_W, ns.TALL_ROW_H - 4)
   r.fold:SetPoint("LEFT", 3, 0)
+  r.star = ns.IconButton(r, function() return StarTip(Lists(), r.list, r.version) end,
+    function(t) DrawStar(t, IsFavourite(Lists(), r.list, r.version)) end, function(self) -- on builds
+      ToggleFavourite(Lists(), r.list, r.version)
+      self:GetScript("OnEnter")(self) -- its tooltip has changed
+    end)
+  r.star:SetPoint("LEFT", 1, 0) -- in the room that builds are indented by
   r.add = ns.IconButton(r, "New list", DrawPlus, function() NewList(r.heading) end) -- on the player's headings: a list under it
   r.import = ns.IconButton(r, "Import list", DrawImport, function() AskForImport(r.heading) end) -- and one that goes under it
   r.import:SetPoint("RIGHT", r.options, "LEFT", -4, 0)
@@ -671,7 +758,7 @@ local function FillRow(r, line)
   r.list, r.version, r.heading, r.group = list, line.version, line.mine and line.heading or nil, line.group
   local part = line.part
   r.part, r.count = part, line.count
-  r.movable = r.heading ~= nil or list ~= nil and list.id ~= nil and part ~= "build"
+  r.movable = r.heading ~= nil or list ~= nil and list.id ~= nil and (part ~= "build" or line.count > 1) -- a list's only build has nowhere to go
   r:Indent(part == "build" and 24 or 0)
   r.folded = line.folded or false
   local folds = part == "list" or line.folds or false
@@ -693,6 +780,9 @@ local function FillRow(r, line)
   r.title:SetPoint("RIGHT", r.heading and -110 or -4, 0) -- the provided lists' has no buttons
   r.options:SetShown(list ~= nil or r.heading ~= nil)
   r.options:SetPoint("RIGHT", r.movable and -r.grip.width or -4, 0)
+  local starred = part == "build"
+  r.star:SetShown(starred)
+  if starred then r.star:Draw() end
   r.add:SetShown(r.heading ~= nil)
   r.import:SetShown(r.heading ~= nil)
   r.tags:SetText(list and TagText(list, part) or "")
@@ -724,7 +814,7 @@ local function Lines()
       local builds, folded = lists.Builds(class, spec.name, list), ns.IsFolded(lists, class, spec.name, list)
       lines[#lines + 1] = { list = list, group = heading, part = "list", count = #builds + 1, folded = folded }
       table.insert(builds, 1, list)
-      for _, build in ipairs(folded and {} or builds) do lines[#lines + 1] = { list = build, group = heading, part = "build", short = true } end
+      for _, build in ipairs(folded and {} or builds) do lines[#lines + 1] = { list = build, group = heading, part = "build", count = #builds, short = true } end
     end
   end
   if lists.HidesRecommended("Browser") then return lines, {} end

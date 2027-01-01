@@ -71,8 +71,8 @@ local one,two=gearList("One"),gearList("Two"); local function now() return char.
 options("Tier 1"); assert(not menu["Linked consumables"]); options("One"); assert(table.concat(menu["Linked consumables"].order,",")=="*None,Recommended,Raid,Cheap" and not menu["Share with its consumables"]); menu["Linked consumables"].Cheap()
 assert(one.link==raid.id+1 and now()=="#"..raid.id,"it isn't open, so nothing should change"); assert(only("One").tags.__text:find("INV_Potion_41") and only("Two").tags.__text=="")
 only("One").__s.OnEnter(only("One")); click(line("One")); assert(now()=="#"..one.link); tab(conTab); assert(f.lists.__text:find("Cheap"))
--- others can be picked after, which showing the window again doesn't undo; an unlinked list changes nothing
-lists().Raid(); f:Hide(); TomzopoTools_Toggle(); core.Select("DRUID","Balance"); assert(f.lists.__text:find("Raid")); tab(gearTab); lists().Two(); assert(now()=="#"..raid.id); lists().One(); assert(now()=="#"..one.link)
+-- others can be picked after, until the window is opened again, which starts afresh; an unlinked list changes nothing
+lists().Raid(); core.Select("DRUID","Balance"); assert(f.lists.__text:find("Raid")); f:Hide(); TomzopoTools_Toggle(); assert(f.lists.__text:find("Cheap"),f.lists.__text); lists().Raid(); tab(gearTab); lists().Two(); assert(now()=="#"..raid.id); lists().One(); assert(now()=="#"..one.link)
 options("One"); menu["Linked consumables"].Recommended(); assert(one.link=="recommended" and now()=="recommended","linking the open list should open it")
 options("One"); menu.Duplicate(); accept("Three"); local three=ns.MyLists("DRUID","Balance")[3]; assert(three.link=="recommended"); options("Three"); menu["Linked consumables"].Raid(); assert(now()=="#"..raid.id)
 options("Three"); menu["Linked consumables"].None(); assert(three.link==nil and now()=="#"..raid.id); options("One"); menu["Linked consumables"].Raid(); options("Two"); menu["Linked consumables"].Raid(); assert(one.link==two.link,"two can share one")
@@ -123,6 +123,20 @@ do local H,S="HUNTER","Survival"; core.Select("DRUID","Balance"); tab(conTab); l
  core.Select(H,S,"Melee"); assert(open()=="Mine",open()); core.Select(H,S,"Ranged"); assert(open()=="Default",open()); core.Select(H,S,"Melee"); assert(open()=="Mine"); lists().Default()
  core.Select("DRUID","Balance"); core.Select(H,S,"Melee"); assert(open()=="Default","the one picked was forgotten"); core.Select("DRUID","Balance"); core.Select(H,S,"Ranged"); assert(open()=="Mine")
  con.DeleteList(H,S,mine); core.Select("DRUID","Balance"); core.Select(H,S,"Ranged"); assert(open()=="Second","one that's gone") end
+-- their favourite opens over one picked before, but not over the consumables a gear list is linked to, nor when a list is opened there
+do local H,S="HUNTER","Survival"; core.Select("DRUID","Balance"); tab(conTab); local function open() return words(f.lists.__text) end; local one,two=con.MyLists(H,S)[1],con.NewList(H,S,"Star"); local g_name=one.name; local function back() core.Select("DRUID","Balance"); core.Select(H,S,"Ranged") end
+ back(); lists().Default(); back(); assert(open()=="Default"); con.SetFavourite(H,S,two); back(); assert(open()=="Star",open()); lists()[one.name](); core.Select(H,S,"Ranged"); assert(open()==one.name,"only another spec opens it")
+ core.Select("DRUID","Balance"); con.book.Open(one,H,S,"Ranged"); assert(open()==one.name,"another was opened")
+ local g=ns.NewList(H,S,"Linked"); g.link=one.id; back(); assert(open()==one.name,"the link comes first")
+ -- the recommended one too, and its version comes with it, from either tab
+ do local was=g.link; g.link=nil; con.SetFavourite(H,S,con.Recommended(con.Classes[H][3].versions[3]),con.Classes[H][3].versions[3]); local v=con.Classes[H][3].versions[3].name; con.ChooseList(H,S,v,one.id)
+  core.Select("DRUID","Balance"); core.Select(H,S); assert(core.selected.version.name==v and open()=="Default",open()); tab(gearTab); core.Select("DRUID","Balance"); core.Select(H,S); assert(core.selected.version.name==v); tab(conTab); con.SetFavourite(H,S,two); g.link=was end
+ -- builds are in the order the player puts them, and links stay with the list when another build is first
+ local b2=con.NewList(H,S,"Night"); con.MakeBuild(H,S,one,b2,"Night"); con.PlaceBuild(H,S,b2,one); assert(b2.of==nil and b2.name==g_name and one.of==b2.id and g.link==b2.id); back(); assert(open()==g_name and words(f.dropdown.__text)=="Night",f.dropdown.__text)
+ tab(gearTab); core.Refresh(); options("Linked"); assert(table.concat(menu["Linked consumables"].order,","):find("*"..g_name,1,true)); con.DeleteList(H,S,one); assert(select(2,core.LinkedList(ns.book,H,S,g))==b2)
+ -- a link that wasn't moved, as with TZT: Gear off, is still to the list
+ con.MakeBuild(H,S,b2,con.NewList(H,S,"Third"),"Third"); local third=con.Builds(H,S,b2)[1]; g.link=third.id; assert(select(2,core.LinkedList(ns.book,H,S,g))==b2); con.book.Choose("DRUID","Balance",core.selected.spec and con.Classes.DRUID[1].versions[1].name,"recommended"); back(); tab(conTab); assert(words(f.dropdown.__text)=="Night")
+ ns.DeleteList(H,S,g); con.DeleteList(H,S,b2); con.DeleteList(H,S,two) end
 -- beside the sheet, in the one dropdown for lists and versions
 f:Hide(); CharacterFrame=new("f"); CharacterFrame.__shown=true; CharacterFrame.__w=540; for _,x in ipairs(frames) do if x.__ev and x.__ev.PLAYER_ENTERING_WORLD then x.__s.OnEvent(x,"PLAYER_ENTERING_WORLD") end end; flush()
 core.Select("DRUID","Feral Bear"); local function sheet() return build(f.dropdown.__gen) end; assert(words(f.dropdown.__text)=="Bear: Default" and not f.lists:IsShown() and table.concat(sheet().order,",")=="= Recommended,*Default,Manage lists..." and table.concat(sheet().Default.order,",")=="*Bear,Hybrid",f.dropdown.__text)

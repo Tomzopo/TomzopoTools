@@ -12,7 +12,7 @@ Gear data comes from WowSims. Healer lists are blank for now: copy one to fill i
 ## Using it
 
 Open it with `/tzt`, the minimap button or the tab on
-the character sheet. It starts on your own class and spec when you log in. Its settings are in the game's options under AddOns: click the gear under the portrait at the window's top left, or type `/tzt settings`.
+the character sheet. It opens on your own class and spec, with your favourite build there, or the first of your lists. Its settings are in the game's options under AddOns: click the gear under the portrait at the window's top left, or type `/tzt settings`.
 
 The wardrobe opens at the left, where the game's own windows do. With one of those open, such as your professions,
 it sits to its right, and moves as they open and close. Turn off **Snap to game windows** in the settings to drag
@@ -23,8 +23,8 @@ lists that have no presets yet. Where WowSims has a cheaper Pre-Raid list, its i
 
 The Tier 1 and Pre-Raid lists can't be changed, but you can copy them. The **Manage lists** button, or the same at the end of the list dropdown, opens a window with
 every list for the spec, with its builds under it (such as Melee and Ranged for Survival). Your lists are in sections of your own: click the plus on one to make a blank list there, and click the small gear on
-one to share, duplicate or delete it, or to set its name, icon and tags (tank, healer, damage, PvE and PvP). Drag a list or section to move it. **Share** gives you text to send to another player, who clicks the note icon on a section to import it there. The recommended lists are always in view at the bottom: drag the divider above them to give them less room or more.
-Your lists can have builds too, each with its own items: pick **New build** in a list's menu, or in the build dropdown while the list is open. **Name and icon** in a build's menu changes those. **Duplicate with its builds** in a list's menu copies all of it, recommended lists too. **Share** in a list's menu sends it with all its builds too, and in a build's menu just that one. The recommended lists have no Share, as they come with the addon.
+one to share, duplicate or delete it, or to set its name, icon and tags (tank, healer, damage, PvE and PvP). Drag a list or section to move it. Click the star on any build, here or in the build dropdown, recommended ones too, to make it your favourite: opening the window or picking the spec then opens that one, and not the first list. **Share** gives you text to send to another player, who clicks the note icon on a section to import it there. The recommended lists are always in view at the bottom: drag the divider above them to give them less room or more.
+Your lists can have builds too, each with its own items: pick **New build** in a list's menu, or in the build dropdown while the list is open. **Name and icon** in a build's menu changes those. Drag a build to move it within its list: the first is the one the list opens on. **Duplicate with its builds** in a list's menu copies all of it, recommended lists too. **Share** in a list's menu sends it with all its builds too, and in a build's menu just that one. The recommended lists have no Share, as they come with the addon.
 It folds out of the main window's side if there's room. **Pop out** makes it a window you can drag anywhere, and **Attach** puts it back.
 The minus on a list hides its builds, and the one on **Recommended** that whole section. They stay folded until you click the plus. **Hide all recommended lists** takes those out of Manage lists and the list dropdown, or untick it to pick just one of them. Gear and Consumables have their own, on their pages of the settings. The dropdown keeps them for a spec you have no lists of your own for.
 

@@ -581,7 +581,7 @@ tab.__up(tab,"LeftButton",true); tab.__up(tab,"LeftButton",true); assert(f:IsSho
 assert(68+f.specDropdown.__w<=410-10-104,"spec under the view button")
 assert(f.rep.__pt[2]==f.dropdown and 68+f.dropdown.__w+6+f.rep.__w<=410-10-f.browse.__w,"reputation under the Lists button"); assert(f.rep.__text=="Alterac")
 UnitClass=druid; TomzopoToolsCharDB.sheet=kept; tab.__up(tab,"LeftButton",true); tab.__up(tab,"LeftButton",true)
-TomzopoTools_Toggle(); assert(f:IsShown() and f.__w==980 and f.list:IsShown() and f.left:IsShown() and #specMenu()==9 and f.specDropdown.__text:find(core.ClassName("MAGE"),1,true)); sheet(false); assert(f:IsShown(),"floating window closed with sheet")
+TomzopoTools_Toggle(); assert(f:IsShown() and f.__w==980 and f.list:IsShown() and f.left:IsShown() and #specMenu()==9 and f.specDropdown.__text:find(core.ClassName("DRUID"),1,true)); sheet(false); assert(f:IsShown(),"floating window closed with sheet")
 assert(f.browse.__text:find("Manage lists |T.-NextPage%-Up:16:16|t$") and f.browse.__w==f.editButton.__w and 450+f.progress.__w<980-10-f.browse.__w,"the progress is under the buttons")
 TomzopoTools_Toggle(); assert(not f:IsShown())
 assert(f.settings)
@@ -689,14 +689,14 @@ do local function feral(points,ranks,spell) specWith(0,points,5); local T=C_Trai
  TomzopoToolsCharDB.feral="Feral Bear"; assert(feral(46,0)=="Feral Cat" and feral(20,0)=="Feral Bear","a bear that's levelling"); assert(feral(46,0,2)=="Feral Bear","the talent isn't there")
  feral(46,1); C_Traits.GetNodeInfo=function() error("not loaded") end; assert(core.PlayerSpec().name=="Feral Bear"); TomzopoToolsCharDB.feral=nil end
 for c,n in pairs({WARRIOR="warrior/protection",PRIEST="priest/dps",PALADIN="paladin/retribution",SHAMAN="shaman/restoration"}) do local was=UnitClass; UnitClass=function() return c,c end; assert(specWith(1,2,40)==n,c); UnitClass=was end
--- on login the window and the sheet start on that spec, once; a reload or loading screen leaves them where they were
+-- the window and the sheet start on that spec each time they open, and keep its version
 do f:Hide(); CharacterFrame.__shown=false
   local function enter(login,reload) for _,x in ipairs(frames) do if x.__ev and x.__ev.PLAYER_ENTERING_WORLD and x~=ev then x.__s.OnEvent(x,"PLAYER_ENTERING_WORLD",login,reload) end end; flush(); f:Hide() end
   local function open() TomzopoTools_Toggle(); local l=TomzopoToolsCharDB.last; f:Hide(); return l.class.."/"..l.spec.."/"..l.version end
   specWith(0,40,5); TomzopoToolsCharDB.feral="Feral Bear"; TomzopoToolsCharDB.last={class="MAGE",spec="Fire",version="Standard"}
-  enter(false,true); assert(open()=="MAGE/Fire/Standard","moved by a reload"); enter(true,false); assert(open()=="DRUID/Feral Bear/Bear",open())
-  TomzopoTools_Toggle(); versions(function(n,_,pick) if n=="Hybrid" then pick() end end); f:Hide(); enter(true,false); assert(open()=="DRUID/Feral Bear/Hybrid","version forgotten")
-  TomzopoTools_Toggle(); pickClass("MAGE"); f:Hide(); assert(open():find("^MAGE"),"moved again in the same session"); enter(false,false); assert(open():find("^MAGE"),"moved by a loading screen")
+  enter(false,true); assert(open()=="DRUID/Feral Bear/Bear",open())
+  TomzopoTools_Toggle(); versions(function(n,_,pick) if n=="Hybrid" then pick() end end); f:Hide(); assert(open()=="DRUID/Feral Bear/Hybrid","version forgotten")
+  TomzopoTools_Toggle(); pickClass("MAGE"); f:Hide(); assert(open():find("^DRUID/Feral Bear"),"still on another class")
   TomzopoToolsCharDB.sheet={class="DRUID",spec="Balance",version="Standard"}; enter(true,false); sheet(true); if not f:IsShown() then tab.__up(tab,"LeftButton",true) end
   assert(f.__w==410 and TomzopoToolsCharDB.sheet.spec=="Feral Bear",TomzopoToolsCharDB.sheet.spec); sheet(false); TomzopoToolsCharDB.sheet=nil; TomzopoTools_Toggle(); pickClass("DRUID"); pickSpec(1) end
 C_Traits.GetConfigInfo=function() error("not loaded") end; assert(core.PlayerSpec().sim=="druid/balance","talents not loaded")
@@ -854,7 +854,7 @@ do local function slot(n) for _,x in ipairs(frames) do if x.empty and x.entry an
  local id,said,old=slot(1).entry.id,nil,print; print=function(t) said=t end; cursor=777; slot(1).__s.OnReceiveDrag(slot(1)); cursor=nil; print=old; assert(said:find("full window") and slot(1).entry.id==id)
  TomzopoTools_Toggle(); edit(true); assert(f.__w==980 and f.editButton:IsShown() and f.flyout.editing); if not CharacterFrame:IsShown() then sheet(true) end
  if f.__w~=410 then tab.__up(tab,"LeftButton",true) end; assert(f:IsShown() and f.__w==410 and not f.flyout.editing and not f.editButton:IsShown() and not f.editBar:IsShown(),"still editing beside the sheet") end
-sheet(false); TomzopoTools_Toggle(); assert(f.left:IsShown() and f.list:IsShown() and credit():find("Some Guide"))
+sheet(false); TomzopoTools_Toggle(); madeUp("ROGUE",1); assert(f.left:IsShown() and f.list:IsShown() and credit():find("Some Guide"))
 -- our text is in the game's font objects, copied in ns.FONT
 local font=TomzopoToolsGameFontNormal; assert(font and font.__base=="GameFontNormal" and font.__font==TomzopoTools.FONT and TomzopoTools.FONT=="Fonts\\2002.TTF")
 assert(TomzopoToolsGameFontHighlightSmall and TomzopoTools.Font("GameFontNormal")=="TomzopoToolsGameFontNormal")
