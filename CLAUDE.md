@@ -119,6 +119,8 @@ Four addons in one repo and one download. The modules need the core and never ea
 - The main lists' rows are compact, each tab with a setting of its own (`TomzopoToolsGearDB.compactGear` and
   `TomzopoToolsConsumablesDB.compactConsumes`, on by default): one line, so a full gear list fits without scrolling. Off, they have
   two lines and scroll. `list:RowHeight()` gives the height. A slot's page always has two lines.
+- Gear's list can hide its sources (`TomzopoToolsGearDB.listSources`) and its enchants (`.listEnchants`), both shown by default. What's left gets the room.
+  Without the enchants a row is green with the item alone. A slot's page and the tooltips still have both.
 - In the full window, rows have a source column (`AddSourceColumn` and `SplitSource` in Widgets.lua): an icon for the kind, and who.
 - What a consumable does is the game's own description of its spell (`ns.ItemEffect`), so it's in the player's language and not in
   the data. Until it loads, and where another pick covers some of the stats, it's the stats, the covered ones in grey.
