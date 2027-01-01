@@ -64,6 +64,8 @@ function setOption(key,v) local s=option(key); assert(s.row); s.db[s.key]=v; s.c
 function flush() local t=timers; timers={}; for _,fn in ipairs(t) do fn() end end
 -- what only the dev window uses
 M.GetFontString=function(s) s.__fs=s.__fs or new("fs"); return s.__fs end
+M.CopyFontObject=function(s,base) assert(type(base)=="string" and base:match("^GameFont"),"copies one of the game's fonts") s.__base=base end; M.GetFont=function(s) return "Fonts\\FRIZQT__.TTF",12,"" end; M.SetFont=function(s,file,size,flags) s.__font=file end
+function CreateFont(name) local o=new("font",name); o.__name=name; return o end
 cvars={scriptErrors="0"}; SetCVar=function(k,v) assert(type(v)=="string"); cvars[k]=v end; GetCVarBool=function(k) return cvars[k]=="1" end
 ScriptErrorsFrame=new("f"); ScriptErrorsFrame:Hide(); errors=0; ScriptErrorsFrame.GetCount=function() return errors end
 installed={{"Questie",true},{"TomzopoTools",true},{"TomzopoTools_Gear",true},{"TomzopoTools_Export",false}}

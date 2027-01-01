@@ -7,6 +7,25 @@ ns.EDGE = 3 -- from the window's edge to the panes: its border covers the join
 ns.ROW_INSET = 1.25 -- the border's line runs just inside its texture and cuts the corners, so icons sit this far in
 local INSET = ns.ROW_INSET
 
+-- Our text's font: one of the game's own font objects (size, colour, shadow), in ns.FONT. Gives the name of a copy,
+-- made the first time; without ns.FONT, the game's own. The game's controls, like the dropdowns, keep the game's font.
+-- 2002 comes with every client but the Chinese ones (see LibSharedMedia's list).
+local locale = GetLocale and GetLocale() or "enUS"
+ns.FONT = locale ~= "zhCN" and locale ~= "zhTW" and "Fonts\\2002.TTF" or nil
+local fonts = {}
+function ns.Font(base)
+  if not ns.FONT then return base end
+  local name = "TomzopoTools" .. base
+  if not fonts[base] then
+    local font = CreateFont(name)
+    font:CopyFontObject(base)
+    local _, size, flags = font:GetFont()
+    font:SetFont(ns.FONT, size, flags or "")
+    fonts[base] = font
+  end
+  return name
+end
+
 function ns.HasAtlas(name) return C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(name) ~= nil end
 function ns.ClassName(c) return LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[c] or c end
 function ns.QualityColor(q)
@@ -84,10 +103,10 @@ function ns.CreateRow(parent)
   r.border:SetPoint("TOPLEFT", r.icon, -INSET, INSET)
   r.border:SetPoint("BOTTOMRIGHT", r.icon, INSET, -INSET)
   r.mark = ns.CornerMark(r, r.border)
-  r.name = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  r.name = r:CreateFontString(nil, "OVERLAY", ns.Font("GameFontHighlightSmall"))
   r.name:SetJustifyH("LEFT")
   r.name:SetWordWrap(false)
-  r.source = r:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  r.source = r:CreateFontString(nil, "OVERLAY", ns.Font("GameFontDisableSmall"))
   r.source:SetWordWrap(false)
   r.textEnd = 18
   function r:EndText(x)
@@ -172,7 +191,7 @@ function ns.AddSourceColumn(r, x, stop)
   r.sourceIcon = r:CreateTexture(nil, "ARTWORK")
   r.sourceIcon:SetSize(16, 16)
   r.sourceIcon:SetPoint("LEFT", x, 0)
-  r.place = r:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  r.place = r:CreateFontString(nil, "OVERLAY", ns.Font("GameFontDisableSmall"))
   r.place:SetJustifyH("LEFT")
   r.place:SetWordWrap(false)
   r.place:SetPoint("BOTTOMLEFT", r, "LEFT", x + 22, -12) -- level with the foot of the item's icon
@@ -325,7 +344,7 @@ end
 -- Two circling arrows and a word at the right end of a row, in a soft yellow. It's the row's arrowButton, so the row
 -- lights and presses it. swap.width is the room it takes.
 function ns.SwapMark(row, text)
-  local label = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  local label = row:CreateFontString(nil, "OVERLAY", ns.Font("GameFontNormalSmall"))
   label:SetPoint("RIGHT", -10, 0)
   label:SetText(text)
   local icon = row:CreateTexture(nil, "ARTWORK")
@@ -363,7 +382,7 @@ function ns.BackButton(parent, onClick)
   ns.ListHighlight(hover, "Hover")
   local arrow = ns.ArrowButton(b, "Prev")
   arrow.texture:SetPoint("LEFT", 2, 0)
-  b.title = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  b.title = b:CreateFontString(nil, "OVERLAY", ns.Font("GameFontNormal"))
   b.title:SetPoint("LEFT", 30, 0)
   b:SetScript("OnEnter", function() arrow:Light(true) end)
   b:SetScript("OnLeave", function() arrow:Light(false); arrow:Press(false) end)
@@ -392,7 +411,7 @@ end
 -- Gives a slim row a label with a gold line under it, lighter than a heading, as the professions have over the recipes
 -- not learned yet. row:ShowDivider(text), or nil for none.
 function ns.AddDivider(r)
-  local label = r:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  local label = r:CreateFontString(nil, "OVERLAY", ns.Font("GameFontNormalSmall"))
   label:SetPoint("BOTTOMLEFT", 4, 5)
   local line = r:CreateTexture(nil, "ARTWORK")
   if ns.HasAtlas("Options_HorizontalDivider") then
@@ -529,12 +548,12 @@ function ns.AddButton(parent)
     plus:SetTexture("Interface\\PaperDollInfoFrame\\Character-Plus")
     plus:SetSize(16, 16)
   end
-  b.text = b:CreateFontString(nil, "OVERLAY", "GameFontGreen")
+  b.text = b:CreateFontString(nil, "OVERLAY", ns.Font("GameFontGreen"))
   b.text:SetPoint("LEFT", 35, 0)
   function b:Setup(text, tooltip, onClick)
     self.label, self.tooltip, self.onClick = text, tooltip, onClick
     self.text:SetText(text)
-    self.text:SetFontObject(onClick and "GameFontGreen" or "GameFontDisable")
+    self.text:SetFontObject(onClick and ns.Font("GameFontGreen") or ns.Font("GameFontDisable"))
     plus:SetDesaturated(not onClick)
     plus:SetAlpha(onClick and 1 or 0.5)
     self:SetEnabled(onClick ~= nil)
@@ -586,7 +605,7 @@ function ns.MenuLine(parent, text, onClick)
   local hover = b:CreateTexture(nil, "HIGHLIGHT")
   hover:SetAllPoints()
   ns.ListHighlight(hover, "Hover")
-  b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  b.text = b:CreateFontString(nil, "OVERLAY", ns.Font("GameFontHighlightSmall"))
   b.text:SetPoint("LEFT", 8, 0)
   b.text:SetText(text)
   b:SetScript("OnClick", onClick)
