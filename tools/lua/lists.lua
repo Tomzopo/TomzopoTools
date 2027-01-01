@@ -47,11 +47,11 @@ do local l=ns.NewList("MAGE","Fire","Café! 100%",(set("MAGE",2,1,1))); local te
 do local s,sp,_,key=set("DRUID",1,1,1); local first=s.items[1]
   ns.Promote(key,s,1,901); ns.AddItem(key,2,902,"situational"); ns.SetSlotItem(key,s,3,0); ns.SetSlotEnchant(key,s,5,0)
   local _,_,_,same=set("DRUID",1,1,2); db.owned[same]={[1]=true}; db.custom["DRUID/Gone/Standard/BiS"]={[1]=5}
-  local hs,hsp,hv,hkey=set("DRUID",3,2,1); ns.SetSlotItem(hkey,hs,1,903)
+  local hs,hsp,hv,hkey=set("DRUID",2,3,1); ns.SetSlotItem(hkey,hs,1,903)
   assert(ns.MoveChanges()==2,"not two lists"); local l=ns.MyLists("DRUID","Balance"); assert(#l==1 and l[1].name=="My Tier 1",l[1].name); l=l[1]
   assert(l.items[1]==901 and l.alts[1][1]==first and l.situational[2][1]==902 and l.items[3]==nil and l.enchant[5]==nil and l.items[6]==s.items[6])
   assert(ns.GetSlotItem(key,s,1)==first and db.custom[key]==nil and db.owned[key]==nil and db.owned[same]==nil and db.custom["DRUID/Gone/Standard/BiS"])
-  local h=ns.MyLists("DRUID","Feral Bear")[1]; assert(h.name=="My Hybrid Default" and h.items[1]==903,h.name); assert(ns.MoveChanges()==0 and #ns.MyLists("DRUID","Balance")==1,"moved twice") end
+  local h=ns.MyLists("DRUID","Feral")[1]; assert(h.name=="My Hybrid Pre-Raid" and h.items[1]==903,h.name); assert(ns.MoveChanges()==0 and #ns.MyLists("DRUID","Balance")==1,"moved twice") end
 -- changes to a cheap list, from before there was none, end up in the player's own copy of the Pre-Raid list
 do db.lists={}; db.custom["SHAMAN/Elemental/Standard/PreBiS (Budget)"]={[1]=905}; ns.InitDB(); assert(ns.MoveChanges()==1); local l=ns.MyLists("SHAMAN","Elemental")[1]
   assert(l.name=="My Pre-Raid" and table.concat(l.alts[1],","):find("905") and l.items[1]==set("SHAMAN",1,1,2).items[1],l.name); db.lists={} end

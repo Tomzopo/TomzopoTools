@@ -16,14 +16,14 @@ local function accept(text) local d=dialog; dialog=nil; if text then d.editBox.t
 local function opened(class,i,v) local sp=con.Classes[class][i]; return con.OpenedList(class,sp,sp.versions[v or 1]) end
 
 -- what was picked before becomes a list with its amounts, open for the character. Those of a version that's gone stay
-TomzopoToolsConsumablesDB={picks={[KEY]={flask=other,food=0},["DRUID/Gone/Standard"]={food=5}}}; TomzopoToolsConsumablesCharDB={wants={[KEY]={flask=5,food=3},["DRUID/Feral Bear/Bear"]={Strength=2}}}
+TomzopoToolsConsumablesDB={picks={[KEY]={flask=other,food=0},["DRUID/Gone/Standard"]={food=5}}}; TomzopoToolsConsumablesCharDB={wants={[KEY]={flask=5,food=3},["DRUID/Feral/Bear"]={Strength=2}}}
 local plainLogin=login; login=function() options={}; plainLogin() end -- the settings are registered once each
 login(); local db=TomzopoToolsConsumablesDB; local l=opened("DRUID",1)
 assert(#said==1 and said[1]:find("lists of your own") and l.name=="My Consumables" and l.picks.flask[1].id==other and l.picks.flask[1].want==5 and l.picks.food==nil and l.picks.mh_imbue[1].id==rec.mh_imbue)
-assert(opened("DRUID",3).name=="My Bear Consumables" and opened("DRUID",3).picks.Strength[1].want==2 and opened("DRUID",3,2).name=="Default" and opened("MAGE",1).name=="Default")
+assert(opened("DRUID",2).name=="My Bear Consumables" and opened("DRUID",2).picks.Strength[1].want==2 and opened("DRUID",2,2).name=="Default" and opened("MAGE",1).name=="Default")
 assert(db.picks["DRUID/Gone/Standard"].food==5 and db.picks[KEY]==nil and TomzopoToolsConsumablesCharDB.wants==nil and con.Recommended(con.Classes.DRUID[1].versions[1]).picks.flask[1].want==nil)
 -- another character: the same picks, and a list of their own only for other amounts
-TomzopoToolsConsumablesCharDB={}; login(); assert(#con.MyLists("DRUID","Balance")==1 and opened("DRUID",1)==l and opened("DRUID",3).name=="Default")
+TomzopoToolsConsumablesCharDB={}; login(); assert(#con.MyLists("DRUID","Balance")==1 and opened("DRUID",1)==l and opened("DRUID",2).name=="Default")
 TomzopoToolsConsumablesCharDB={wants={[KEY]={flask=5}}}; login(); assert(#con.MyLists("DRUID","Balance")==1 and opened("DRUID",1)==l)
 TomzopoToolsConsumablesCharDB={wants={[KEY]={flask=7}}}; login(); assert(opened("DRUID",1).name=="My Consumables 2" and opened("DRUID",1).picks.flask[1].want==7 and l.picks.flask[1].want==5)
 TomzopoToolsConsumablesDB,TomzopoToolsConsumablesCharDB=nil,nil; login(); db=TomzopoToolsConsumablesDB; local char=TomzopoToolsConsumablesCharDB; said={}
@@ -139,6 +139,6 @@ do local H,S="HUNTER","Survival"; core.Select("DRUID","Balance"); tab(conTab); l
  ns.DeleteList(H,S,g); con.DeleteList(H,S,b2); con.DeleteList(H,S,two) end
 -- beside the sheet, in the one dropdown for lists and versions
 f:Hide(); CharacterFrame=new("f"); CharacterFrame.__shown=true; CharacterFrame.__w=540; for _,x in ipairs(frames) do if x.__ev and x.__ev.PLAYER_ENTERING_WORLD then x.__s.OnEvent(x,"PLAYER_ENTERING_WORLD") end end; flush()
-core.Select("DRUID","Feral Bear"); local function sheet() return build(f.dropdown.__gen) end; assert(words(f.dropdown.__text)=="Bear: Default" and not f.lists:IsShown() and table.concat(sheet().order,",")=="= Recommended,*Default,Manage lists..." and table.concat(sheet().Default.order,",")=="*Bear,Hybrid",f.dropdown.__text)
+core.Select("DRUID","Feral"); local function sheet() return build(f.dropdown.__gen) end; assert(words(f.dropdown.__text)=="Bear: Default" and not f.lists:IsShown() and table.concat(sheet().order,",")=="= Recommended,*Default,Manage lists..." and table.concat(sheet().Default.order,",")=="*Bear,Cat,Hybrid",f.dropdown.__text)
 click(row("Strength"),"RightButton"); menu["Clear slot"](); accept("Tank"); assert(words(f.dropdown.__text)=="Tank" and row("Strength").entry.id==nil)
 print=oldPrint; print("consumable lists checked")

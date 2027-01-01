@@ -25,6 +25,7 @@ const MADE_UP_CONSUMES: &str = include_str!("../lua/made_up_consumes.lua");
 const LISTS: &str = include_str!("../lua/lists.lua");
 const BROWSER: &str = include_str!("../lua/browser.lua");
 const CONSUME_LISTS: &str = include_str!("../lua/consume_lists.lua");
+const OLD_SPECS: &str = include_str!("../lua/old_specs.lua");
 const SHEET: &str = include_str!("../lua/sheet.lua");
 const ALONE: &str = include_str!("../lua/alone.lua");
 const ALONE_GEAR: &str = include_str!("../lua/alone_gear.lua");
@@ -198,6 +199,7 @@ pub fn run(folder: &Path, release: bool) -> Result<()> {
     addons.alone(&[GEAR], &[("lists.lua", LISTS)])?;
     addons.alone(&[GEAR], &[("browser.lua", BROWSER)])?;
     addons.alone(&[GEAR, CONS], &[("consume_lists.lua", CONSUME_LISTS)])?;
+    addons.alone(&[GEAR, CONS], &[("old_specs.lua", OLD_SPECS)])?;
 
     // Each module on its own. With only one there are no tabs, and a tab saved for one that's off is ignored.
     let (gear, consumes) = (("", "ID,OTHER=\"gear\",\"consumes\" "), ("", "ID,OTHER=\"consumes\",\"gear\" "));

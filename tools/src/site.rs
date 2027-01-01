@@ -288,9 +288,9 @@ fn item(i: &Value, tip: &Value, spells: &Value, places: &Places, suffixes: &mut 
 /// WowSims' talents for a version of a spec: (name, points). The healers' and the druid's healing spec may have none.
 fn talents(specs: &Path, class: &str, spec: &str, version: &str) -> Result<Vec<(String, String)>> {
     let named: &[&str] = match (class, spec, version) {
-        ("DRUID", "Feral Cat", _) => &["CatTalents"],
-        ("DRUID", "Feral Bear", "Bear") => &["BearTalents"],
-        ("DRUID", "Feral Bear", _) => &["HybridTalents"],
+        ("DRUID", "Feral", "Cat") => &["CatTalents"],
+        ("DRUID", "Feral", "Bear") => &["BearTalents"],
+        ("DRUID", "Feral", _) => &["HybridTalents"],
         ("DRUID", "Restoration", _) => return Ok(vec![]), // none yet
         ("MAGE", "Arcane", _) => &["ArcaneTalents", "ArcaneFireTalents"],
         ("MAGE", "Fire", _) => &["FireTalents", "FFBTalents"],

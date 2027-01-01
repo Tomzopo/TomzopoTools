@@ -181,15 +181,21 @@ function ns.StarRadios(root, lists)
 end
 
 -- The provided lists of a spec, each once however many versions have it: { { list, version, builds = { { list, version }, ... } }, ... }, where
--- list and version are the open version's, or the first that has it.
+-- list and version are the open version's, or the first that has it. They're in the versions' own order: one that only a later version has goes
+-- in front of what comes after it there, so Tier 1 is over Pre-Raid also if the first version has no Tier 1.
 local function ProvidedLists(lists, spec, open)
   local all, byName = {}, {}
   for _, version in ipairs(spec.versions) do
-    for _, list in ipairs(lists.Provided(version)) do
+    local provided = lists.Provided(version)
+    for i, list in ipairs(provided) do
       local one = byName[list.name]
       if not one then
         one = { list = list, version = version, builds = {} }
-        all[#all + 1], byName[list.name] = one, one
+        local after, at
+        for j = i + 1, #provided do after = after or byName[provided[j].name] end
+        for j, other in ipairs(all) do if other == after then at = j end end
+        table.insert(all, at or #all + 1, one)
+        byName[list.name] = one
       end
       if version == open then one.list, one.version = list, version end
       table.insert(one.builds, { list = list, version = version })
@@ -497,7 +503,7 @@ local function ListMenu(owner, list, listVersion, part, count)
     if not list.id then
       root:CreateDivider()
       root:CreateButton(ns.MenuText("source", "Source"), function()
-        local who, url = lists.Source(Current(lists, list))
+        local who, url = lists.Source(Current(lists, list), version)
         ns.ShowLink(lists.Name(list) .. ", from " .. who, url)
       end)
       return

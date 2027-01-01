@@ -239,9 +239,10 @@ local function AskForItems(slot, section)
   StaticPopup_Show("TOMZOPOTOOLS_ADD_TO_SECTION", section == "situational" and section or "alternative", ns.SLOT_INFO[slot][2], { key = key, slot = slot, section = section })
 end
 
--- list: the open one if it's left out.
-local function Source(list)
-  return (version.credit or "WowSims"):match("from (.-) by ") or "WowSims", (list or set).url or core.SimPage(core.selected.spec)
+-- list and its version: the open one if they're left out.
+local function Source(list, of)
+  of = of or version
+  return (of.credit or "WowSims"):match("from (.-) by ") or "WowSims", (list or set).url or core.SimPage(of)
 end
 
 local function OnLinkInserted(link)

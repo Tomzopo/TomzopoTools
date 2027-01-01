@@ -37,7 +37,7 @@ ns.selected = {} -- class, spec and version, the last two from ns.Classes. Only 
 --     Provided(version)             the lists that come with the addon
 --     Name(list), Icon(list)        as shown
 --     Status(list, version)         how much of it there is, for the browser, which has every version's lists
---     Source(list)                  who a provided one is from: a name and link
+--     Source(list, version)         who a provided one is from: a name and link. Without a version, for the open one
 --     CopyName(list)                what to call a copy of a provided one
 --     New(class, spec, version, name, from)   makes one of the player's, blank or as a copy of from, which is the spec's
 --     Open(list, class, specName, versionName, editing)   opens it. Without a version, the open one
@@ -78,6 +78,37 @@ function ns.Named(list, name)
   return list[1], 1
 end
 
+-- A class's spec by its name, or by one it had when it was several (`was` in Specs.lua): cat and bear are both Feral now. nil if there's none.
+function ns.SpecNamed(class, name)
+  for _, spec in ipairs(ns.Classes[class] or {}) do
+    if spec.name == name then return spec end
+    for _, old in ipairs(spec.was or {}) do if old == name then return spec end end
+  end
+end
+
+-- fn(old, new) for each spec that's part of another now, as "CLASS/Spec", in the order their lists go in.
+function ns.EachOldSpec(fn)
+  for class, specs in pairs(ns.Classes) do
+    for _, spec in ipairs(specs) do
+      for _, old in ipairs(spec.was or {}) do fn(class .. "/" .. old, class .. "/" .. spec.name, class, spec.name) end
+    end
+  end
+end
+
+-- Moves what's saved under those specs, in a table with keys like "CLASS/Spec" or "CLASS/Spec/...". What the new one has already stays. It's done
+-- on each login, as every character has data of its own, and an older version may have been used in between.
+function ns.MoveSpecKeys(saved)
+  ns.EachOldSpec(function(old, new)
+    local found = {}
+    for key in pairs(saved or {}) do if key == old or key:sub(1, #old + 1) == old .. "/" then found[#found + 1] = key end end
+    for _, key in ipairs(found) do
+      local now = new .. key:sub(#old + 1)
+      if saved[now] == nil then saved[now] = saved[key] end
+      saved[key] = nil
+    end
+  end)
+end
+
 -- The spec of a class last looked at, beside the sheet or in the full window, or nil.
 function ns.LastSpec(class)
   for _, key in ipairs({ "sheet", "last" }) do
@@ -105,29 +136,6 @@ function ns.TalentPoints()
   return points
 end
 
--- Whether the player has the talent that teaches a spell, or nil if the game can't say.
-local function HasTalent(spellID)
-  if not (C_Traits and C_Traits.GetTreeNodes and C_Traits.GetNodeInfo and C_Traits.GetEntryInfo and C_Traits.GetDefinitionInfo) then return end
-  local config = C_ClassTalents.GetActiveConfigID()
-  for _, id in ipairs(C_Traits.GetTreeNodes(C_Traits.GetConfigInfo(config).treeIDs[1]) or {}) do
-    local node = C_Traits.GetNodeInfo(config, id)
-    for _, entryID in ipairs(node and node.entryIDs or {}) do
-      local entry = C_Traits.GetEntryInfo(config, entryID)
-      local talent = entry and entry.definitionID and C_Traits.GetDefinitionInfo(entry.definitionID)
-      if talent and talent.spellID == spellID then return node.ranksPurchased > 0 end
-    end
-  end
-end
-
--- Cats and bears share a tree, but only bears take Primal Bite. It needs 30 points in the tree first, so until a druid could have it, or if the
--- game can't say, it's whichever of the two was last looked at, or cat.
-local PRIMAL_BITE, PRIMAL_BITE_POINTS = 407995, 31
-local function IsBear(points, last)
-  local ok, has = pcall(HasTalent, PRIMAL_BITE)
-  if ok and has ~= nil and (has or points >= PRIMAL_BITE_POINTS) then return has end
-  return (TomzopoToolsCharDB.feral or last and last.name) == "Feral Bear"
-end
-
 -- The player's spec: the talent tree with the most points. With none spent or a tie, the one last looked at in the window,
 -- or the first.
 function ns.PlayerSpec()
@@ -139,15 +147,14 @@ function ns.PlayerSpec()
     if n > most then best, most, tie = i, n, false elseif n == most then tie = true end
   end
   if not best or tie then return last or specs[1] end
-  if class == "DRUID" then
-    if best == 2 and IsBear(most, last) then return specs[3] end
-    if best == 3 then best = 4 end
-  end
   return specs[best] or last or specs[1]
 end
 
--- The spec's page on WowSims.
-function ns.SimPage(spec) return "https://www.wowsims.com/forever/" .. spec.sim .. "/" end
+-- The open spec's page on WowSims, for one of its versions, the core's or a module's. Cats and bears have a page each.
+function ns.SimPage(version)
+  local spec = ns.selected.spec
+  return "https://www.wowsims.com/forever/" .. (ns.Named(spec.versions, version.name).sim or spec.sim) .. "/"
+end
 
 -- The game's name and quality for an item, or the ones given until it has loaded.
 function ns.ItemName(id, name, quality)
@@ -178,6 +185,13 @@ local function InitDB()
   for _, key in ipairs({ "dock", "sheetTab", "besideWindows", "minimap" }) do
     if TomzopoToolsDB[key] == nil then TomzopoToolsDB[key] = true end
   end
+  for _, folded in pairs(TomzopoToolsDB.folded or {}) do ns.MoveSpecKeys(folded) end
+  for _, key in ipairs({ "sheet", "last" }) do
+    local place = TomzopoToolsCharDB[key]
+    local spec = place and ns.SpecNamed(place.class, place.spec)
+    if spec then place.spec = spec.name end
+  end
+  TomzopoToolsCharDB.feral = nil -- cat or bear, from when those were specs
 end
 
 local pending, needScan

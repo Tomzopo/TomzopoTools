@@ -15,7 +15,9 @@
   }
   let side = load("side", "Horde");
   const have = new Set(load("have", []));
-  let mine = load("lists", []);
+  // A list saved for a spec that's part of another now is for that one.
+  const loadMine = () => load("lists", []).map(l => ({ ...l, spec: Lists.spec(l.cls, l.spec)?.name ?? l.spec }));
+  let mine = loadMine();
   const undo = []; // the open list, as it was before each change
 
   // The same item under each side's name: lists keep either, and the page shows the player's.
@@ -110,7 +112,7 @@
     const [page, a, b, c, d, e] = location.hash.slice(1).split("/");
     const known = tab => (["consumables", "talents"].includes(tab) ? tab : "gear");
     if (page === "list") {
-      const cls = (a || "").toUpperCase(), spec = Object.hasOwn(CLASSES, cls) && DATA.classes[cls].find(s => slug(s.name) === b);
+      const cls = (a || "").toUpperCase(), spec = Object.hasOwn(CLASSES, cls) && DATA.classes[cls].find(s => [s.name, ...(s.was || [])].some(n => slug(n) === b));
       if (!spec) return { page: "home" };
       const version = spec.versions.find(v => slug(v.name) === c) || spec.versions[0];
       const set = version.sets.find(s => slug(s.name) === d) || version.sets[0];
@@ -557,7 +559,7 @@
   document.addEventListener("scroll", hideTip, true);
 
   // another tab of this page may have changed them
-  addEventListener("storage", e => { if (e.key === "tzt.lists") { mine = load("lists", []); go(); } });
+  addEventListener("storage", e => { if (e.key === "tzt.lists") { mine = loadMine(); go(); } });
   addEventListener("hashchange", go);
   $("version").textContent = `Data from ${DATA.version}.`;
   go();

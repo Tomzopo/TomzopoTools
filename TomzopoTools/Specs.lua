@@ -4,8 +4,7 @@ ns.DataVersion = "ecea465 2027-01-01"
 ns.Classes = {
   DRUID = {
     { name = "Balance", icon = "Spell_Nature_StarFall", sim = "druid/balance", versions = { { name = "Standard" } } },
-    { name = "Feral Cat", icon = "Ability_Druid_CatForm", sim = "druid/feralcat", versions = { { name = "Cat" } } },
-    { name = "Feral Bear", icon = "Ability_Racial_BearForm", sim = "druid/feralbear", versions = { { name = "Bear", icon = "Ability_Racial_BearForm" }, { name = "Hybrid", icon = "Ability_Druid_CatForm" } } },
+    { name = "Feral", was = { "Feral Cat", "Feral Bear" }, icon = "Ability_Druid_CatForm", sim = "druid/feralbear", versions = { { name = "Bear", icon = "Ability_Racial_BearForm" }, { name = "Cat", icon = "Ability_Druid_CatForm", sim = "druid/feralcat" }, { name = "Hybrid", icon = "Ability_Druid_PrimalAgression" } } },
     { name = "Restoration", icon = "Spell_Nature_HealingTouch", sim = "druid/restoration", versions = { { name = "Standard" } } },
   },
   HUNTER = {

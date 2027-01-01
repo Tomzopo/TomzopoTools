@@ -421,7 +421,7 @@ function lists.Shown() return class, spec, version, listed, listed end
 function lists.Provided(v) return { ns.Recommended(v) } end
 function lists.Name(list) return list.name end
 function lists.Icon(list) return list.icon or module.icon end
-function lists.Source() return "WowSims", core.SimPage(core.selected.spec) end
+function lists.Source(_, of) return "WowSims", core.SimPage(of or version) end
 function lists.CopyName() return "My Consumables" end
 function lists.Status(list, v)
   local _, ready, _, total = ns.BuildConsumes(class, v, list)

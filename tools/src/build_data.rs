@@ -142,12 +142,14 @@ pub struct Version {
 }
 pub struct Spec {
     pub name: &'static str,
+    /// What it was when it was several specs: what players saved and shared under those names is moved to this one.
+    was: &'static [&'static str],
     icon: &'static str,
     pub versions: Vec<Version>,
 }
 
 pub fn spec(name: &'static str, icon: &'static str, versions: Vec<Version>) -> Spec {
-    Spec { name, icon, versions }
+    Spec { name, was: &[], icon, versions }
 }
 pub fn version(name: &'static str, lists: Lists) -> Version {
     Version { name, icon: None, lists, credit: None }
@@ -219,10 +221,10 @@ fn classes() -> Vec<(&'static str, Vec<Spec>)> {
     vec![
         ("DRUID", vec![
             spec("Balance", "Spell_Nature_StarFall", one(two("druid/balance", "defaults.siml", "gear_sets/pre_raid.gear.siml"))),
-            spec("Feral Cat", "Ability_Druid_CatForm", vec![version("Cat", two(cat, "phase_1.gear.siml", "cat.gear.siml"))]),
-            spec("Feral Bear", "Ability_Racial_BearForm", vec![
-                build("Bear", "Ability_Racial_BearForm", only("Default", bear, "bear.gear.siml")),
-                build("Hybrid", "Ability_Druid_CatForm", only("Default", bear, "hybrid.gear.siml"))]),
+            Spec { was: &["Feral Cat", "Feral Bear"], ..spec("Feral", "Ability_Druid_CatForm", vec![
+                build("Bear", "Ability_Racial_BearForm", only("PreBiS", bear, "bear.gear.siml")),
+                build("Cat", "Ability_Druid_CatForm", two(cat, "phase_1.gear.siml", "cat.gear.siml")),
+                build("Hybrid", "Ability_Druid_PrimalAgression", only("PreBiS", bear, "hybrid.gear.siml"))]) },
             spec("Restoration", "Spell_Nature_HealingTouch", healer())]),
         ("HUNTER", vec![
             spec("Beast Mastery", "Ability_Druid_FerociousBite", one(hunter("turret"))),
@@ -416,8 +418,13 @@ impl Builder {
         Ok(gear)
     }
 
-    /// The sim's page for a spec: its own where there is one, otherwise the class's.
-    fn sim_page(&self, class: &str, spec: &str) -> Result<String> {
+    /// The sim's page for a version of a spec: the spec's own where there is one, otherwise the class's. Cats and bears have one each.
+    fn sim_page(&self, class: &str, spec: &str, version: &str) -> Result<String> {
+        let spec = match (spec, version) {
+            ("Feral", "Cat") => "Feral Cat",
+            ("Feral", _) => "Feral Bear",
+            _ => spec,
+        };
         let shared = if class == "PRIEST" && spec != "Shadow" { "healer" } else { "dps" };
         let pages = [&spec.to_lowercase().replace(' ', ""), shared].map(|page| format!("{}/{page}", class.to_lowercase()));
         pages.into_iter().find(|p| self.specs.join(p).join("spec.ts").exists()).with_context(|| format!("no sim page for {class} {spec}"))
@@ -628,9 +635,20 @@ pub fn run(repo: &Path, out: &Path) -> Result<Vec<String>> {
             part.push(format!("  {class} = {{"));
         }
         for spec in specs {
-            let page = b.sim_page(class, spec.name)?;
-            let versions = join(spec.versions.iter().map(|v| format!("{{ name = {}{} }}", q(v.name), v.icon.map_or(String::new(), |i| format!(", icon = {}", q(i))))), ", ");
-            core.push(format!("    {{ name = {}, icon = {}, sim = {}, versions = {{ {versions} }} }},", q(spec.name), q(spec.icon), q(&page)));
+            let pages = spec.versions.iter().map(|v| b.sim_page(class, spec.name, v.name)).collect::<Result<Vec<_>>>()?;
+            let versions = spec.versions.iter().zip(&pages).map(|(v, page)| {
+                let icon = v.icon.map_or(String::new(), |i| format!(", icon = {}", q(i)));
+                let sim = if *page == pages[0] { String::new() } else { format!(", sim = {}", q(page)) }; // where it isn't the spec's
+                format!("{{ name = {}{icon}{sim} }}", q(v.name))
+            });
+            let was = if spec.was.is_empty() { String::new() } else { format!("was = {{ {} }}, ", join(spec.was.iter().map(|n| q(n)), ", ")) };
+            core.push(format!(
+                "    {{ name = {}, {was}icon = {}, sim = {}, versions = {{ {} }} }},",
+                q(spec.name),
+                q(spec.icon),
+                q(&pages[0]),
+                join(versions, ", ")
+            ));
             gear.push(format!("    {{ name = {}, versions = {{", q(spec.name)));
             let mut picks = vec![];
             for v in &spec.versions {
@@ -652,7 +670,10 @@ pub fn run(repo: &Path, out: &Path) -> Result<Vec<String>> {
                 gear.push("     } },".into());
             }
             gear.push("    } },".into());
-            let stats = join(consumes.relevant(&page)?.into_iter().map(|s| format!("[{}] = true", q(s))), ", ");
+            // for all its versions, since the player's own lists aren't for one of them
+            let wanted = pages.iter().map(|page| consumes.relevant(page)).collect::<Result<Vec<_>>>()?;
+            let wanted: BTreeSet<_> = wanted.into_iter().flatten().collect();
+            let stats = join(wanted.into_iter().map(|s| format!("[{}] = true", q(s))), ", ");
             cons.push(format!("    {{ name = {}, stats = {{ {stats} }}, versions = {{ {} }} }},", q(spec.name), picks.join(", ")));
         }
         for part in [&mut core, &mut gear, &mut cons] {
