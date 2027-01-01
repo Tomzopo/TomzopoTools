@@ -1393,9 +1393,9 @@ function module.Settings(Header, Check)
     .. "which also say where each boss or vendor is.", core.Refresh)
   Header("Progress")
   Check(TomzopoToolsGearDB, "trackSituational", "Track situational collection",
-    "Counts the slots' situational items in the progress too, with bars under it for the BiS and for these.", core.Refresh)
+    "Counts the slots' situational items in the progress too, with bars under it for the BiS and for these.", core.Refresh, true)
   Check(TomzopoToolsGearDB, "trackAlternatives", "Track alternative collection",
-    "Counts the slots' alternatives in the progress too, with bars under it for the BiS and for these.", core.Refresh)
+    "Counts the slots' alternatives in the progress too, with bars under it for the BiS and for these.", core.Refresh, true)
   Header("Dressing room")
   Check(TomzopoToolsGearDB, "showEnchants", "Enchants in the dressing room",
     "A small icon beside each slot that has an enchant. Click it to swap the enchant.", core.Refresh)
