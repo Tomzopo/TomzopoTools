@@ -59,8 +59,9 @@ local function SavedData()
   return all
 end
 
--- "settings" unless its module says otherwise.
+-- "settings" unless the core or its module says otherwise.
 local function Kind(name, key)
+  if ns.saved[name .. "." .. key] then return ns.saved[name .. "." .. key] end
   for _, module in ipairs(ns.modules) do
     local kind = module.saved and module.saved[name .. "." .. key]
     if kind then return kind end
@@ -143,12 +144,12 @@ local function CreateAdvanced(dev)
   local function Page(module) table.insert(advanced.pages, { name = module.name, icon = module.icon, checks = {} }) end
   local function Label(page) return (page.icon and "|T" .. page.icon .. ":16:16|t " or "") .. page.name end
   local function Skip() end -- no headings here
-  ns.ListSettings(Page, Skip, function(db, key, name, tooltip, onChange)
+  ns.ListSettings(Page, Skip, function(db, key, name, tooltip, onChange, _, above)
     local check = Check(advanced, name, function(on)
       db[key] = on
       onChange()
     end)
-    check.db, check.key = db, key
+    check.db, check.key, check.above = db, key, above
     Tooltip(check, name, tooltip)
     table.insert(advanced.pages[#advanced.pages].checks, check)
   end, Skip) -- nor room for the settings that are dropdowns
@@ -195,7 +196,12 @@ local function CreateAdvanced(dev)
 
   function advanced:Update()
     for _, page in ipairs(self.pages) do
-      for _, check in ipairs(page.checks) do check:SetChecked(check.db[check.key] == true) end
+      for _, check in ipairs(page.checks) do
+        local covered = check.above and check.db[check.above] == true -- ticked and grey, as in the options
+        check:SetChecked(covered or check.db[check.key] == true)
+        check:SetEnabled(not covered)
+        check.label:SetAlpha(covered and 0.5 or 1)
+      end
     end
   end
   function advanced:Arrange(wide)
@@ -203,7 +209,8 @@ local function CreateAdvanced(dev)
     -- window, so it fits on a screen 768 high. Names too long for that are in full in the tooltips.
     local shown = Shown()
     ns.SetDropdownText(self.dropdown, Label(shown))
-    local columns, width = wide and 4 or 2, wide and 175 or 188
+    local columns = wide and math.max(4, math.ceil(#shown.checks / 2)) or 2
+    local width = wide and math.floor(700 / columns) or 188
     local left, top = wide and 159 or 0, wide and 0 or 28
     for _, page in ipairs(self.pages) do
       for i, check in ipairs(page.checks) do

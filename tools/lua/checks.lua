@@ -185,7 +185,7 @@ do local art=f.flyout.icon.__tex; assert(art and art==h.empty.__tex); local rows
  and rows[4].divider.__text=="Situational" and rows[5].add.label=="Add situational item" and rows[6].divider.__text=="Alternatives" and rows[7].alt and rows[2].count:IsShown() and rows[2].count.__text:find("^%d / 1$") and not rows[4].count:IsShown(),"the gear's three sections") end
 -- tracking the situational items and the alternatives: the progress has them all, with a bar each under it for the BiS and those tracked
 do local db=TomzopoToolsGearDB; assert(option("trackSituational") and option("trackAlternatives") and db.trackSituational==false and db.trackAlternatives==false and f.partsShown==0)
- for var,s in pairs(options) do if var~="registered" and not s.choices then assert(s.default==(s.key~="trackAlternatives"),"the game's Defaults button: "..s.key) end end
+ for var,s in pairs(options) do if var~="registered" and not s.choices then assert(s.default==(s.key~="trackAlternatives" and not s.key:find("^hideRecommended")),"the game's Defaults button: "..s.key) end end
  local function nums() local a,b=f.progress.text.__text:match("^(%d+) / (%d+) collected"); return tonumber(a),tonumber(b) end
  local h0,t0=nums(); setOption("trackSituational",true); assert(f.partsShown==0 and select(2,nums())==t0,"a bar for a section with nothing in it")
  cursor=778; add("Add situational item").__s.OnReceiveDrag(add("Add situational item")); assert(f.partsShown==2 and f.parts[2]:IsShown() and f.parts[1].texts[1]=="BiS "..h0.." / "..t0)

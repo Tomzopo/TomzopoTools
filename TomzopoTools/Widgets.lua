@@ -837,7 +837,8 @@ function ns.SetDropdownText(dropdown, text)
 end
 
 -- A small grey icon that lights up under the mouse, like the gear in the game's quest log.
--- draw puts the art on a texture; it is laid over itself on hover, which doubles its brightness.
+-- draw puts the art on a texture; it is laid over itself on hover, which doubles its brightness. If what it draws changes, call b:Draw().
+-- tooltip: its text, or a function that gives it.
 function ns.IconButton(parent, tooltip, draw, onClick)
   local b = CreateFrame("Button", nil, parent)
   b:SetSize(22, 22)
@@ -849,12 +850,16 @@ function ns.IconButton(parent, tooltip, draw, onClick)
   glow:SetAllPoints(b.icon)
   glow:SetBlendMode("ADD")
   draw(glow)
+  function b:Draw()
+    draw(self.icon)
+    draw(glow)
+  end
   b:SetScript("OnClick", onClick)
   b:SetScript("OnMouseDown", function() b.icon:SetPoint("CENTER", 1, -1) end)
   b:SetScript("OnMouseUp", function() b.icon:SetPoint("CENTER") end)
   b:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
-    GameTooltip:SetText(tooltip)
+    GameTooltip:SetText(type(tooltip) == "function" and tooltip() or tooltip)
     GameTooltip:Show()
   end)
   b:SetScript("OnLeave", function() GameTooltip:Hide() end)

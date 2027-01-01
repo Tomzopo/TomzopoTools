@@ -32,20 +32,25 @@ local wide=UIParent.__r; UIParent.__r=600; lists()["Manage lists..."](); local b
 f.browse.__s.OnEnter(f.browse); f.browse.__s.OnLeave(f.browse); f.browse.__s.OnClick(f.browse); assert(not b:IsShown() and f.browse.__text:find("NextPage")); f.browse.__s.OnClick(f.browse); assert(b:IsShown())
 do local m=specMenu(b.spec); assert(#m==9); for _,c in ipairs(m) do if c.name:lower():find("classicon_mage") then c[2].pick(); assert(c.isSel() and c[2].isSel()) end end
  assert(core.selected.class=="MAGE" and b.spec.__text:find("Fire "..core.ClassName("MAGE"),1,true) and f.specDropdown.__text==b.spec.__text); core.Select("DRUID","Balance"); lists()["Raid"](); assert(b.spec.__text:find("Balance",1,true)) end
--- a list's only build, always in a row under it, is left out here, and a * on the list says that it's lit; one() is that row
+-- a list's only build, in a row under it unless it's folded, is left out here, and a * on the list says that it's lit; one() is that row. A + is a folded list
 local function rows() local t={}; for _,l in ipairs({b.rows,b.provided}) do for i,r in ipairs(l.rows) do if r:IsShown() then local up,down=l.rows[i-1],l.rows[i+1]
-  if r.part=="list" then assert(down and down:IsShown() and down.part=="build","a list without its builds"); assert(not r.selected) end
-  if not (r.part=="build" and up.part=="list" and up.count==1) then t[#t+1]=r.list and ((r.selected or r.count==1 and down.selected) and "*" or "")..r.name.__text or "= "..r.title.__text end end end end; return table.concat(t,",") end
+  assert(r.fold:IsShown()==(r.part=="list" or r.title.__text=="Recommended")); if r.part=="list" then local has=down~=nil and down:IsShown() and down.part=="build"; assert(has==not r.folded,"a list without its builds, or folded with them"); assert(r.folded or not r.selected) end
+  if not (r.part=="build" and up.part=="list" and up.count==1) then t[#t+1]=r.list and (r.folded and "+" or "")..((r.selected or r.part=="list" and r.count==1 and not r.folded and down.selected) and "*" or "")..r.name.__text or "= "..(r.folded and "+" or "")..r.title.__text end end end end; return table.concat(t,",") end
 local function is(want) assert(rows()==want,rows().." instead of "..want) end
 local function row(name) for _,l in ipairs({b.rows,b.provided}) do for _,r in ipairs(l.rows) do if r:IsShown() and (r.list and r.name.__text==name or r.heading==name) then return r end end end; error("no row "..name) end
-local function one(name) for _,l in ipairs({b.rows,b.provided}) do for i,r in ipairs(l.rows) do if r:IsShown() and r.part=="list" and r.name.__text==name then assert(r.count==1); return l.rows[i+1] end end end; error("no list "..name) end
+local function one(name) for _,l in ipairs({b.rows,b.provided}) do for i,r in ipairs(l.rows) do if r:IsShown() and r.part=="list" and r.name.__text==name then assert(r.count==1 and not r.folded); return l.rows[i+1] end end end; error("no list "..name) end
 -- a list's menu, with what its only build's has besides that
 local function options(name) local r=row(name); local of; if r.count==1 then local o=one(name).options; assert(o:IsShown()); o.__s.OnClick(o); of=menu end
  assert(r.options:IsShown()); r.options.__s.OnClick(r.options); if of then setmetatable(menu,{__index=of}); menu.build=of end end
+local function fold(name) local a=row(name).fold; assert(a:IsShown()); a.__s.OnEnter(a); a.__s.OnClick(a) end -- and the minus or plus that hides and shows its builds
 local function import(name) local i=row(name).import; assert(i:IsShown()); i.__s.OnClick(i) end -- and its note icon
 local function add(name) local a=row(name).add; assert(a:IsShown()); a.__s.OnClick(a) end -- the plus on a section
 is("= My Lists,My Tier 1,*Raid,= Recommended,Tier 1,Pre-Raid"); assert(one("Raid").source.__text=="0 / 16 collected" and one("Raid").name.__text=="Standard" and row("Raid").source.__text=="1 build" and row("Tier 1").source.__text=="1 build, from WowSims")
 row("Pre-Raid").__s.OnClick(row("Pre-Raid"),"LeftButton"); assert(char.list.last=="PreBiS" and one("Pre-Raid").selected and not one("Raid").selected)
+-- folded, a list's only build is hidden too. The list is lit for it, if it's the open one, and keeps its menu
+do local open=rows(); fold("Raid"); is("= My Lists,My Tier 1,+Raid,= Recommended,Tier 1,*Pre-Raid"); fold("Pre-Raid"); is("= My Lists,My Tier 1,+Raid,= Recommended,Tier 1,+*Pre-Raid"); assert(char.list.last=="PreBiS","the arrow opened a list")
+ row("Raid").__s.OnClick(row("Raid"),"LeftButton"); is("= My Lists,My Tier 1,+*Raid,= Recommended,Tier 1,+Pre-Raid"); row("Raid").options.__s.OnClick(row("Raid").options); assert(menu["Move to"] and menu.Duplicate)
+ row("Pre-Raid").__s.OnClick(row("Pre-Raid"),"LeftButton"); fold("Raid"); fold("Pre-Raid"); is(open); assert(next(place.folded.gear)==nil) end
 for name,gold in pairs({["Pre-Raid"]=true,Raid=false}) do local r=one(name); r.__s.OnEnter(r); assert(r.glow:IsShown()==gold,"only the open list glows"); r.__s.OnLeave(r); assert(not r.glow:IsShown()) end
 options("Tier 1"); assert(menu.Duplicate and not menu.Share and not menu.build.Share and not menu.Rename and not menu.Delete and row("Tier 1").source.__text:find("from WowSims$")); menu.Source(); assert(dialog.title=="Tier 1, from WowSims" and dialog.data:find("^https://www.wowsims.com/"),dialog.title)
 -- each list's menu has whether it's shown in item tooltips, provided or the player's own, whichever is open
@@ -112,6 +117,36 @@ import("PvP"); accept(text); do local mine=ns.MyLists("DRUID","Balance"); local 
 -- the provided lists are in a pane of their own at the foot, without that icon
 for _,r in ipairs(b.rows.rows) do assert(not r:IsShown() or r.group,"a provided list among the player's") end
 do local r=b.provided.rows[1]; assert(r.title.__text=="Recommended" and not r.import:IsShown() and b.providedPane.__h==3*core.TALL_ROW_H+2*core.ROW_H+20) end
+-- the divider over it is dragged to give either pane more room, and is kept; dragged all the way back up, the pane is sized by itself again
+do local s,pane,at=b.split,b.providedPane,mouse; local full,least,was=pane.__h,2*core.TALL_ROW_H+20,b.__h; b.__h=700; core.DrawBrowser(); assert(s:IsShown() and pane.__h==full and core.TALL_ROW_H*3+20<full)
+ local function pull(by) mouse={100,100}; s.__s.OnEnter(s); s.__s.OnMouseDown(s,"LeftButton"); mouse={100,100+by}; s.__s.OnUpdate(s); s.__s.OnMouseUp(s,"LeftButton"); assert(not s.__s.OnUpdate,"still follows the cursor") end
+ pull(-10); assert(pane.__h==full-10 and TomzopoToolsDB.recommendedHeight==full-10); core.DrawBrowser(); assert(pane.__h==full-10,"not kept"); pull(-900); assert(pane.__h==least)
+ b.provided.rows[1].fold.__s.OnClick(b.provided.rows[1].fold); assert(pane.__h==core.TALL_ROW_H+20,"folded, it's just the heading"); b.provided.rows[1].fold.__s.OnClick(b.provided.rows[1].fold); assert(pane.__h==least)
+ pull(900); assert(pane.__h==full and TomzopoToolsDB.recommendedHeight==nil)
+ -- without room for all of it, it can take more than it has by itself, but leaves the player's own two rows
+ b.__h=62+34+2+full+least-5; core.DrawBrowser(); local auto=pane.__h; assert(auto<full-5); pull(900); assert(pane.__h==full-5 and TomzopoToolsDB.recommendedHeight==full-5)
+ s.__s.OnMouseDown(s,"RightButton"); assert(not s.__s.OnUpdate); mouse=at; TomzopoToolsDB.recommendedHeight=nil; b.__h=was; core.DrawBrowser(); assert(pane.__h==full) end
+-- the whole section folds too, down to its heading, on every spec's. The lists in it keep their own, and the open one stays open
+do local open=rows(); local function section() local a=b.provided.rows[1].fold; a.__s.OnEnter(a); a.__s.OnClick(a) end; local mine=open:match("^(.*),= Recommended"); local last,tall=char.list.last,b.providedPane.__h
+ fold("Pre-Raid"); section(); is(mine..",= +Recommended"); assert(b.providedPane.__h==core.TALL_ROW_H+20 and b.providedPane:IsShown() and char.list.last==last and place.folded.gear.recommended)
+ core.Select("MAGE","Fire"); assert(b.provided.rows[1].folded and not b.provided.rows[2]:IsShown()); core.Select("DRUID","Balance"); lists()["Tier 1"](); is(mine..",= +Recommended")
+ section(); assert(row("Pre-Raid").folded and one("Tier 1").selected); fold("Pre-Raid"); assert(next(place.folded.gear)==nil)
+ -- settings hide it here, in the dropdown or both, off by default. Here, the player's own get the room
+ local own,name=b.ownPane,ns.MyLists("DRUID","Balance")[1].name; assert(own.__pt[2]==b.providedPane); local function dropped() return not table.concat(lists().order,","):find("Recommended",1,true) end
+ -- in the options those two are under the first: ticked and grey while it's on, with what was picked kept
+ do local all,one=option("hideRecommended",db),option("hideRecommendedBrowser",db); assert(all.row==true and one.row.data.indent and one.row.data.above==all and option("hideRecommendedDropdown",db).row.data.above==all)
+  local r=optionRow(one); local function looks(ticked,on) assert((r.Checkbox:GetChecked() and true or false)==ticked and r.Checkbox.__en==on,"the switch under another") end
+  looks(false,true); setOption("hideRecommended",true,db); looks(true,false); assert(db.hideRecommendedBrowser==false); setOption("hideRecommendedBrowser",true,db); setOption("hideRecommendedBrowser",false,db); looks(true,false)
+  setOption("hideRecommended",false,db); looks(false,true); setOption("hideRecommendedBrowser",true,db); looks(true,true); setOption("hideRecommended",true,db); setOption("hideRecommended",false,db); looks(true,true); setOption("hideRecommendedBrowser",false,db); looks(false,true) end
+ local function check(all,browser,dropdown,here,there) for key,on in pairs({hideRecommended=all,hideRecommendedBrowser=browser,hideRecommendedDropdown=dropdown}) do assert(option(key).default==false); setOption(key,on) end
+  assert(b.providedPane:IsShown()==not here and (rows():find("Recommended")==nil)==here and dropped()==there,"hidden in the wrong place")
+  if here then assert(own.__pt[1]=="BOTTOMRIGHT" and own.__pt[2]==-core.EDGE and own.__pt[3]==34) else assert(b.providedPane.__h==tall and own.__pt[2]==b.providedPane) end end
+ assert(db.hideRecommended==false and db.hideRecommendedBrowser==false and db.hideRecommendedDropdown==false and place.hideRecommended==nil)
+ check(true,false,false,true,true); is(mine); assert(char.list.last=="BiS" and f.lists.__text:find("Tier 1")) -- one that's open stays open, and Edit still copies it
+ f.editButton.__s.OnClick(f.editButton); assert(dialog.editBox.t=="My Tier 1"); dialog=nil
+ lists()[name](); check(false,false,false,false,false); check(true,false,false,true,true); check(false,true,false,true,false); check(false,false,true,false,true); check(false,true,true,true,true)
+ assert(lists().order[#lists().order]=="Manage lists..."); core.Select("WARRIOR",core.Classes.WARRIOR[1].name); assert(#ns.MyLists("WARRIOR",core.selected.spec.name)==0 and not dropped(),"nothing left to open"); core.Select("DRUID","Balance")
+ check(false,false,false,false,false); lists()["Tier 1"](); is(open) end
 -- there's room for a scroll bar only while there's something to scroll
 do b.rows.__h,b.provided.__h=5000,5000; core.DrawBrowser(); assert(b.right==-10); b.rows.__h=20; core.DrawBrowser(); assert(b.right==-24 and b.provided.__pt[2]==-24); b.rows.__h,b.provided.__h=5000,5000; core.DrawBrowser(); assert(b.right==-10) end
 -- a copy of a copy, and deleting the open one goes back to the first list and takes its changes along
@@ -196,8 +231,25 @@ do core.OpenBrowser(); core.Select("HUNTER","Survival","Melee weave"); local _,s
  -- a list is duplicated and deleted with its builds, and deleting the open build goes back to its list
  do local l=mineAt(1); l.tags={T=true}; l.icon=1011; core.Refresh() end; menuOf(row("Shots")); menu["Duplicate with its builds"](); accept("Two"); do local n=0; for _,r in ipairs(b.rows.rows) do if r:IsShown() and r.part=="build" and r.icon.__tex==1011 then n=n+1 end end; assert(n==2 and row("Two").icon.__tex==1011 and row("Two").tags.__text=="Tank","icons and tags in a copy") end; do local n=0; for _,r in ipairs(b.rows.rows) do if r:IsShown() and r.part=="build" and r.icon.__tex==1009 then n=n+1 end end; assert(n==2,"the first build's icon wasn't copied") end; assert(#ns.MyLists("HUNTER","Survival")==6 and row("Two").source.__text=="3 builds"); is("= My Lists,Shots,Ranged,Melee,Standard 2,Two,*Ranged,Melee,Standard 2,= Recommended,Tier 1,Melee weave,Melee,Ranged,Pre-Raid,Melee weave,Melee,Ranged")
  drag("Two","Shots"); assert(rows():find("^= My Lists,Two,%*Ranged,Melee,Standard 2,Shots,Ranged,Melee,Standard 2,")); drag("Two","Shots",true); assert(rows():find("^= My Lists,Shots,Ranged,Melee,Standard 2,Two,%*Ranged,Melee,Standard 2,"),rows())
- dd().Melee(); assert(first()==902); for _,r in ipairs(b.rows.rows) do if r:IsShown() and r.selected then menuOf(r) break end end; menu.Delete(); assert(dialog.title=="Two: Melee"); accept(); assert(char.list.last=="#"..row("Two").list.id and words(f.dropdown.__text)=="Ranged")
- menuOf(row("Two")); menu.Delete(); assert(dialog.title=="Two and its builds"); accept(); assert(#ns.MyLists("HUNTER","Survival")==3 and words(f.dropdown.__text)=="Melee"); menuOf(row("Shots")); menu.Delete(); accept(); assert(#ns.MyLists("HUNTER","Survival")==0 and next(db.custom)==nil); b:Hide() end
+ -- folding hides just its builds, and the list is lit if one of them is open, whichever it is
+ do local tier=",= Recommended,Tier 1,Melee weave,Melee,Ranged,Pre-Raid,Melee weave,Melee,Ranged"; local open=rows(); local two=row("Two").list
+  fold("Two"); is("= My Lists,Shots,Ranged,Melee,Standard 2,+*Two"..tier); assert(row("Two").source.__text=="3 builds"); dd().Melee(); is("= My Lists,Shots,Ranged,Melee,Standard 2,+*Two"..tier); dd().Ranged()
+  -- dragged, its builds go along, and others go before and after it
+  drag("Two","Shots"); is("= My Lists,+*Two,Shots,Ranged,Melee,Standard 2"..tier); fold("Two"); is("= My Lists,Two,*Ranged,Melee,Standard 2,Shots,Ranged,Melee,Standard 2"..tier); fold("Two")
+  drag("Shots","Two"); is("= My Lists,Shots,Ranged,Melee,Standard 2,+*Two"..tier); drag("Shots","Two",true); is("= My Lists,+*Two,Shots,Ranged,Melee,Standard 2"..tier); drag("Two","Two"); drag("Two","Two",true); is("= My Lists,+*Two,Shots,Ranged,Melee,Standard 2"..tier)
+  fold("Shots"); drag("Two","Shots",true); is("= My Lists,+Shots,+*Two"..tier); local was=rows(); drag("Two","Shots",true); drag("Shots","Two"); assert(rows()==was); fold("Shots")
+  -- a click opens it still, and renaming it keeps it folded
+  click(row("Shots")); is("= My Lists,Shots,*Ranged,Melee,Standard 2,+Two"..tier); click(row("Two")); assert(row("Two").folded and row("Two").selected); ns.RenameList("HUNTER","Survival",two,"Second"); core.DrawBrowser(); assert(row("Second").folded); ns.RenameList("HUNTER","Survival",two,"Two"); core.DrawBrowser()
+  -- a recommended one is folded in every version, but not in other specs, and the pane at the foot gets shorter
+  local tall=b.__h; b.__h=900; core.DrawBrowser(); fold("Tier 1"); is("= My Lists,Shots,Ranged,Melee,Standard 2,+*Two,= Recommended,+Tier 1,Pre-Raid,Melee weave,Melee,Ranged"); assert(b.providedPane.__h==3*core.TALL_ROW_H+3*core.ROW_H+20); b.__h=tall
+  core.Select("HUNTER","Survival","Ranged"); assert(row("Tier 1").folded); core.Select("DRUID","Balance"); assert(not row("Tier 1").folded); core.Select("HUNTER","Survival","Melee"); click(row("Tier 1")); assert(row("Tier 1").selected and not row("Two").selected)
+  -- it's in the saved data, which is all there is after a /reload
+  assert(place.folded.gear["#"..two.id] and place.folded.gear["HUNTER/Survival/BiS"] and place.folded.consumes==nil); place.folded=CopyTable(place.folded); core.DrawBrowser(); assert(row("Two").folded and row("Tier 1").folded)
+  -- the game's art, where the client has it
+  do local a,had=row("Two").fold.icon,C_Texture; a.SetAtlas=function(s,name) s.atlas=name end; C_Texture={GetAtlasInfo=function() return {} end}; fold("Two"); assert(a.atlas=="ui-questtrackerbutton-secondary-collapse"); fold("Two"); assert(a.atlas=="ui-questtrackerbutton-secondary-expand" and not a.__desat); a.SetAtlas,C_Texture=nil,had end
+  fold("Tier 1"); click(row("Two")); fold("Two"); is(open); fold("Two") end
+ assert(row("Two").folded); fold("Two"); dd().Melee(); assert(first()==902); for _,r in ipairs(b.rows.rows) do if r:IsShown() and r.selected then menuOf(r) break end end; menu.Delete(); assert(dialog.title=="Two: Melee"); accept(); assert(char.list.last=="#"..row("Two").list.id and words(f.dropdown.__text)=="Ranged")
+ fold("Two"); assert(next(place.folded.gear)); menuOf(row("Two")); menu.Delete(); assert(dialog.title=="Two and its builds"); accept(); assert(next(place.folded.gear)==nil,"a deleted list is still folded"); assert(#ns.MyLists("HUNTER","Survival")==3 and words(f.dropdown.__text)=="Melee"); menuOf(row("Shots")); menu.Delete(); accept(); assert(#ns.MyLists("HUNTER","Survival")==0 and next(db.custom)==nil); b:Hide() end
 -- a spec opens on the first of the player's own lists, in the order they're shown, and on a recommended one only without any
 do local P,S="PRIEST","Shadow"; local function open() return words(f.lists.__text) end; local function back() core.Select("ROGUE","Combat"); assert(open()=="Pre-Raid" or open()=="Tier 1",open()); core.Select(P,S); return open() end
  local one,two=ns.NewList(P,S,"One"),ns.NewList(P,S,"Two"); ns.MakeBuild(P,S,one,ns.NewList(P,S,"Other"),"Other"); assert(back()=="One",open())

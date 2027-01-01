@@ -26,6 +26,29 @@ end
 
 local function SpecKey(class, specName) return class .. "/" .. specName end
 
+---------------------------------------------------------------- folded
+-- Lists whose builds are hidden in the list browser: TomzopoToolsDB.folded[the tab's id][key]. Ids are each module's own, so each tab has a
+-- table. The player's lists go by their id, which stays when they're renamed, and the provided ones by class, spec and name, for all versions.
+-- lists: a page's. Without a list, it's the whole Recommended section, for every spec.
+local function FoldPlace(lists, class, specName, list)
+  for _, page in ipairs(ns.pages) do
+    if page.lists == lists then return page.id, not list and "recommended" or list.id and "#" .. list.id or SpecKey(class, specName) .. "/" .. list.name end
+  end
+end
+function ns.IsFolded(lists, class, specName, list)
+  local id, key = FoldPlace(lists, class, specName, list)
+  local folded = TomzopoToolsDB.folded and TomzopoToolsDB.folded[id]
+  return folded and folded[key] or false
+end
+function ns.SetFolded(lists, class, specName, list, on)
+  local id, key = FoldPlace(lists, class, specName, list)
+  if not id then return end
+  TomzopoToolsDB.folded = TomzopoToolsDB.folded or {}
+  TomzopoToolsDB.folded[id] = TomzopoToolsDB.folded[id] or {}
+  TomzopoToolsDB.folded[id][key] = on or nil
+end
+
+---------------------------------------------------------------- books
 -- A module's lists: the functions to read and change them. db(): its saved data, which keeps them in lists["CLASS/Spec"], the headings in
 -- headings["CLASS/Spec"] and the last id given in lastList. forget(class, specName, list), if given: a list is being deleted.
 function ns.NewBook(db, forget)
@@ -108,6 +131,7 @@ function ns.NewBook(db, forget)
   function book.DeleteList(class, specName, list)
     for _, build in ipairs(book.Builds(class, specName, list)) do book.DeleteList(class, specName, build) end
     if forget then forget(class, specName, list) end
+    if ns.IsFolded(book, class, specName, list) then ns.SetFolded(book, class, specName, list, false) end
     local lists = book.MyLists(class, specName)
     for i, other in ipairs(lists) do
       if other == list then
@@ -197,6 +221,27 @@ function ns.NewBook(db, forget)
       local first = book.ListsUnder(class, specName, name)[1]
       if first then return first end
     end
+  end
+
+  ---- hiding the provided lists
+  -- Settings of the module's own, in its saved data: in one place, "Browser" or "Dropdown", or both with the one over them.
+  function book.HidesRecommended(where) return db().hideRecommended or db()["hideRecommended" .. where] end
+
+  -- For the module to call from its Settings, with what that's given.
+  function book.RecommendedSettings(Header, Check)
+    local saved = db()
+    local function Add(key, name, tooltip, above)
+      if saved[key] == nil then saved[key] = false end
+      Check(saved, key, name, tooltip, ns.DrawBrowser, true, above)
+    end
+    local stay = "\n\nThe dropdown still has them for a spec you have no lists of your own for."
+    Header("Recommended lists")
+    Add("hideRecommended", "Hide all recommended lists",
+      "Hides them both in Manage lists and in the list dropdown on this tab. Untick it to pick just one of the two." .. stay)
+    Add("hideRecommendedBrowser", "Hide them in Manage lists",
+      "Leaves the Recommended section out of Manage lists on this tab, so your own lists have all the room.", "hideRecommended")
+    Add("hideRecommendedDropdown", "Hide them in the dropdown",
+      "Leaves only your own lists in this tab's dropdown, in the full window and beside the character sheet." .. stay, "hideRecommended")
   end
 
   return book

@@ -497,6 +497,7 @@ function module.Settings(Header, Check)
   Check(TomzopoToolsConsumablesDB, "compactConsumes", "Compact consumables lists",
     "One line for each consumable, in your picks and the shopping list, so more fit without scrolling. Turn this off for taller rows, "
     .. "with more room for what each one does.", core.Refresh)
+  ns.book.RecommendedSettings(Header, Check)
 end
 
 module.Hide = ClosePage
