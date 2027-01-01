@@ -9,7 +9,7 @@ var Lists = (function () {
   const home = slot => (slot === 12 || slot === 14 ? slot - 1 : slot); // two rings or trinkets share their sections, kept under the first
   const SECTIONS = [["situational", "Situational"], ["alts", "Alternatives"]];
   const TAGS = [["T", "Tank"], ["H", "Healer"], ["D", "Damage"], ["E", "PvE"], ["P", "PvP"]];
-  const SLOT_MAX = 40, PRESET_MAX = 30, PICKS_MAX = 10, WANT_MAX = 9999, NAME_MAX = 40;
+  const SLOT_MAX = 40, PRESET_MAX = 30, PICKS_MAX = 10, WANT_MAX = 9999, NAME_MAX = 40, BUILDS_MAX = 30;
 
   // WowSims' types of armor and weapon. armor: the heaviest they wear. one and two: weapons for one hand and two.
   const AXE = 1, DAGGER = 2, FIST = 3, MACE = 4, HELD = 5, POLEARM = 6, SHIELD = 7, STAFF = 8, SWORD = 9;
@@ -174,11 +174,14 @@ var Lists = (function () {
     return out.trim();
   }
 
-  function pack(format, list, body) {
+  // list.build: { name, icon, of }, for one that's a build of a list, as the addon's Lists.lua has it. of: another build of the list before it in the
+  // text, and not the first. Texts of several have a + between them.
+  function pack(format, list, body, build) {
     const tags = TAGS.map(([id]) => id).filter(id => (list.tags || "").includes(id)).join("");
     const parts = [format, list.cls, encode(list.spec), encode(cleanName(list.name) || "My list")];
     if (list.icon) parts.push("i:" + list.icon); // the game's number for it, kept from the addon
     if (tags) parts.push("t:" + tags);
+    if (build) parts.push((build.of ? "o:" : "b:") + encode(build.name) + (build.icon && !build.of ? ":" + build.icon : ""));
     const text = [...parts, body].join("!");
     return text + "!" + checksum(text);
   }
@@ -195,7 +198,7 @@ var Lists = (function () {
     for (const p of list.presets || []) {
       parts.push("p:" + encode(p.name) + ":" + SLOTS.filter(s => s in p.items).map(s => s + ":" + p.items[s]).join(","));
     }
-    return pack("TZT1", list, parts.join("!"));
+    return pack("TZT1", list, parts.join("!"), list.build);
   }
 
   const consumeSlots = () => DATA.consumeSections.flatMap(s => s.slice(1).map(([slot]) => slot));
@@ -205,7 +208,7 @@ var Lists = (function () {
       const picks = list.picks[slot] || [];
       if (picks.length) parts.push("c" + encode(slot) + ":" + picks.map(p => p.id + ":" + (p.want || 0)).join(","));
     }
-    return pack("TZC1", list, parts.join("!"));
+    return pack("TZC1", list, parts.join("!"), hasGear(list) ? null : list.build);
   }
   // what: "gear", "consumes" or "both", which the addon links to each other
   const share = (list, what) => (what === "gear" ? packGear(list) : what === "consumes" ? packPicks(list) : packGear(list) + "+" + packPicks(list));
@@ -246,28 +249,66 @@ var Lists = (function () {
     if (picks.length) list.picks[slot] = picks;
   }
 
-  // Reads a list, or a gear list and its consumables, from text. It can come from anyone, so nothing in it is trusted. Throws what's wrong,
-  // for the player.
-  function read(text) {
-    let list;
-    for (const one of (text || "").replace(/\s/g, "").split("+")) {
-      const found = one.match(/^(TZT|TZC)(\d+)!/);
-      if (!found) throw new Error("That isn't a list from Tomzopo Tools.");
-      if (found[2] !== "1") throw new Error("That list is from a newer version of Tomzopo Tools than this page can read.");
-      const whole = one.match(/^(.*)!([0-9A-Fa-f]+)$/);
-      if (!whole || whole[2] !== checksum(whole[1])) throw new Error("Part of the list is missing or changed. Copy all of it and try again.");
-      const [, cls, specName, name, ...parts] = whole[1].split("!");
-      if (!Object.hasOwn(DATA.classes, cls || "") || !spec(cls, decode(specName || ""))) throw new Error("That list is for a spec this page doesn't have.");
-      if (!list) {
-        list = blank(cls, decode(specName), cleanName(decode(name || "")) || "Imported list");
-        for (const part of parts) {
-          if (/^i:\d{1,9}$/.test(part) && !list.icon) list.icon = +part.slice(2);
-          if (/^t:[A-Z]+$/.test(part) && !list.tags) list.tags = TAGS.map(([id]) => id).filter(id => part.slice(2).includes(id)).join("");
-        }
-      } else if (list.cls !== cls || list.spec !== decode(specName)) throw new Error("Those two lists are for different specs. Import them one at a time.");
-      for (const part of parts) (found[1] === "TZT" ? readGear : readPicks)(list, part);
+  // One text, without a + in it: { gear, list, of, link }, the last two as in the addon's Lists.lua.
+  function readOne(text) {
+    const found = text.match(/^(TZT|TZC)(\d+)!/);
+    if (!found) throw new Error("That isn't a list from Tomzopo Tools.");
+    if (found[2] !== "1") throw new Error("That list is from a newer version of Tomzopo Tools than this page can read.");
+    const whole = text.match(/^(.*)!([0-9A-Fa-f]+)$/);
+    if (!whole || whole[2] !== checksum(whole[1])) throw new Error("Part of the list is missing or changed. Copy all of it and try again.");
+    const [, cls, specName, name, ...parts] = whole[1].split("!");
+    if (!Object.hasOwn(DATA.classes, cls || "") || !spec(cls, decode(specName || ""))) throw new Error("That list is for a spec this page doesn't have.");
+    const gear = found[1] === "TZT", list = blank(cls, decode(specName), cleanName(decode(name || "")) || "Imported list");
+    let of = false, link = null;
+    for (const part of parts) {
+      if (/^i:\d{1,9}$/.test(part) && !list.icon) list.icon = +part.slice(2);
+      if (/^t:[A-Z]+$/.test(part) && !list.tags) list.tags = TAGS.map(([id]) => id).filter(id => part.slice(2).includes(id)).join("");
+      const build = part.match(/^([bo]):([^:]+)(?::(\d{1,9}))?$/);
+      if (build && !list.build) {
+        of = build[1] === "o";
+        list.build = { name: cleanName(decode(build[2])) || "Standard" };
+        if (!of && readID(build[3])) list.build.icon = +build[3];
+      }
+      if (/^l:\d{1,9}$/.test(part)) link = +part.slice(2);
+      (gear ? readGear : readPicks)(list, part);
     }
-    return list;
+    return { gear, list, of, link };
+  }
+
+  // Reads the lists in a text. It can come from anyone, so nothing in it is trusted. Throws what's wrong, for the player. There are no builds
+  // here, so each build of a list is one of its own, named like "Shots: Melee". Consumables go into the gear lists linked to them.
+  function readAll(text) {
+    const all = (text || "").replace(/\s/g, "").split("+").map(readOne);
+    const same = (a, b) => a.list.cls === b.list.cls && a.list.spec === b.list.spec;
+    let first = null;
+    for (const one of all) {
+      if (!one.of) { first = one; one.builds = [one]; } else if (first && first.gear === one.gear && same(first, one)) {
+        one.first = first;
+        if (first.builds.push(one) > BUILDS_MAX) throw new Error("That list has more than " + BUILDS_MAX + " builds, which is too many to import.");
+      }
+    }
+    for (const { builds } of all) {
+      if (!builds || builds.length < 2) continue;
+      const name = builds[0].list.name;
+      for (const { list } of builds) list.name = cleanName(name + (list.build ? ": " + list.build.name : ""));
+    }
+    for (const one of all) if (one.of || one.builds.length > 1) delete one.list.build; // a list with just the one keeps its name, for the addon
+    const gear = all.filter(one => one.gear), consumes = all.filter(one => !one.gear && !one.first), used = new Set();
+    const links = gear.some(one => one.link !== null);
+    gear.forEach((one, i) => {
+      const linked = links ? consumes[one.link - 1] : i === 0 && consumes.at(-1); // without links in it, it's just the two
+      if (!linked || !same(one, linked)) return;
+      one.list.picks = copy(linked.list.picks);
+      used.add(linked);
+    });
+    return all.filter(one => !used.has(one)).map(one => one.list);
+  }
+
+  // The same for a text with just one list, or a gear list and its consumables.
+  function read(text) {
+    const lists = readAll(text);
+    if (lists.length > 1) throw new Error("There's more than one list in that.");
+    return lists[0];
   }
 
   ///////////////////////////////////////////////////////////////// consumables
@@ -306,7 +347,7 @@ var Lists = (function () {
 
   return {
     SLOTS, SLOT_NAMES, PAIRED, SECTIONS, TAGS, CLASSES, WANT_MAX, slotsOf, usable, twoHanded, enchantFits, suffixes, spec, blank, copy, listName, provided,
-    hasGear, hasPicks, section, remove, clear, add, equip, cleanName, share, read, defaultWant, options, covered, consumeSlots,
+    hasGear, hasPicks, section, remove, clear, add, equip, cleanName, share, read, readAll, defaultWant, options, covered, consumeSlots,
   };
 })();
 if (typeof module !== "undefined") module.exports = Lists;

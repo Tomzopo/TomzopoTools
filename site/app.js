@@ -371,7 +371,7 @@
     draw();
     if (said) toast(said);
   }
-  function keep(list) {
+  function addMine(list) {
     list = Lists.copy(list);
     const taken = new Set(mine.filter(l => l.cls === list.cls && l.spec === list.spec).map(l => l.name));
     const name = list.name;
@@ -379,7 +379,15 @@
     list.id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     mine.push(list);
     save("lists", mine);
-    visit(mineURL(list, at.list && at.tab === "consumables" ? at.tab : ""));
+    return list;
+  }
+  const keep = list => visit(mineURL(addMine(list), at.list && at.tab === "consumables" ? at.tab : ""));
+  // What was imported: a list with builds is several here.
+  function keepAll(lists) {
+    if (lists.length === 1) return keep(lists[0]);
+    lists.forEach(addMine);
+    visit("#mine");
+    toast(lists.length + " lists imported. Each build is a list of its own here.");
   }
 
   ///////////////////////////////////////////////////////////////// dialogs
@@ -478,7 +486,7 @@
     export: exportDialog,
     import() {
       ask(`<h2>Import a list</h2><p class="note">In the addon, use Share in a list's menu, then paste the text here.</p><textarea id="text" aria-label="The list as text" required autofocus></textarea><p class="wrong" id="wrong" role="alert"></p>${end("Import")}`, d => {
-        try { keep(Lists.read(d.querySelector("#text").value)); } catch (e) { $("wrong").textContent = e.message; return false; }
+        try { keepAll(Lists.readAll(d.querySelector("#text").value)); } catch (e) { $("wrong").textContent = e.message; return false; }
       });
     },
     item(b) {

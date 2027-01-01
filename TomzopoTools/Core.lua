@@ -41,7 +41,7 @@ ns.selected = {} -- class, spec and version, the last two from ns.Classes. Only 
 --     CopyName(list)                what to call a copy of a provided one
 --     New(class, spec, version, name, from)   makes one of the player's, blank or as a copy of from, which is the spec's
 --     Open(list, class, specName, versionName, editing)   opens it. Without a version, the open one
---     Export(list, class, spec, version), Read(text), Import(read)   sharing: see Lists.lua
+--     Export(list, class, spec, version, as), Read(text), Import(read)   sharing: see Lists.lua, and its PackList for as
 --     Choose(class, specName, versionName, link)   makes the linked list the open one, from the next ns.Select
 --     Options(root, list, class, spec, version)   optional: adds the module's own entries to a list's menu in the browser
 ns.modules = {}

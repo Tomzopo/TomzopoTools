@@ -5,6 +5,7 @@ local _, ns = ...
 
 local WIDTH, HEIGHT, MIN_ROOM = 340, 480, 8
 local HEAD, FOOT = 62, 34 -- the portrait and the spec's name over the lists, and the buttons under them
+local BUILDS_MAX = 30 -- in a shared list
 local OWN_ROWS = 3 -- room the player's own lists always have: with more provided ones than fit under that, those scroll
 local b -- the window
 local f -- the main one
@@ -44,31 +45,52 @@ StaticPopupDialogs["TOMZOPOTOOLS_LIST_DELETE"] = {
   OnAccept = function(_, accept) accept() end,
 }
 
--- The text can be of a list for any tab, or of two linked together. Opens the list, on its own tab, or says where it went: beside the
+-- The text can be of a list for any tab, with all its builds or the consumables it's linked to: Lists.lua has how. Opens the list, on its own tab, or says where it went: beside the
 -- character sheet there's only the player's own class. Nothing is saved unless all of it can be read.
 -- to: the section whose icon was clicked, { page, class, spec, heading }. A list for another tab or spec goes under that one's first.
 local function Import(text, to)
   local found, off = {}, false
+  local first -- the list that builds after it belong to
   for part in (text or ""):gsub("%s", ""):gmatch("[^+]+") do
     local page
     for _, p in ipairs(ns.pages) do if p.lists and part:find("^" .. p.lists.prefix .. "%d+!") then page = p end end
     if page then
       local read, why = page.lists.Read(part)
       if not read then return ns.Print(why) end
-      found[#found + 1] = { page = page, read = read }
+      local one = { page = page, read = read, builds = 1 }
+      if not read.of then first = one
+      elseif first and first.page == page and first.read.class == read.class and first.read.spec == read.spec then
+        one.first, first.builds = first, first.builds + 1
+        if first.builds > BUILDS_MAX then return ns.Print("That list has more than " .. BUILDS_MAX .. " builds, which is too many to import.") end
+      end -- without the list it's a build of, it's one of its own
+      found[#found + 1] = one
     elseif part:find("^TZ%u%d+!") then off = true
     else return ns.Print("That isn't a list from Tomzopo Tools.") end
   end
   if off then ns.Print("Part of that is for a Tomzopo Tools module that's turned off, and was left out.") end
   if not found[1] then return not off and ns.Print("That isn't a list from Tomzopo Tools.") or nil end
-  local open, linkable
+  local open, linkable, linkables, links = nil, nil, {}, false
   for _, one in ipairs(found) do
-    if one.page == to.page and one.read.class == to.class and one.read.spec == to.spec then one.read.list.heading = to.heading end
-    one.list = one.page.lists.Import(one.read)
-    ns.Print("Imported " .. one.list.name .. " for " .. one.read.spec .. " " .. ns.ClassName(one.read.class) .. ".")
-    if one.page.lists.linkable then linkable = one else open = open or one end
+    local read, lists = one.read, one.page.lists
+    if one.page == to.page and read.class == to.class and read.spec == to.spec then read.list.heading = to.heading end
+    one.list = lists.Import(read)
+    if one.first then lists.MakeBuild(read.class, read.spec, one.first.list, one.list, read.build or read.name)
+    else
+      if not read.of then one.list.build, one.list.buildIcon = read.build, read.buildIcon end
+      ns.Print("Imported " .. one.list.name .. (one.builds > 1 and ", with " .. one.builds .. " builds," or "") .. " for " .. read.spec .. " " .. ns.ClassName(read.class) .. ".")
+    end
+    if not lists.linkable then open, links = open or one, links or read.link ~= nil
+    elseif not one.first then linkable, linkables[#linkables + 1] = one, one end
   end
-  if open and linkable and open.read.class == linkable.read.class and open.read.spec == linkable.read.spec then open.list.link = linkable.list.id end
+  local function Link(one, with)
+    if with and one.read.class == with.read.class and one.read.spec == with.read.spec then one.list.link = with.list.id end
+  end
+  for _, one in ipairs(links and found or {}) do
+    if not one.page.lists.linkable then
+      if one.read.link == 0 then one.list.link = "recommended" else Link(one, linkables[one.read.link]) end
+    end
+  end
+  if open and not links then Link(open, linkable) end -- a text that doesn't say has just the two
   open = open or linkable
   if f and f:IsShown() and not (ns.Docked() and open.read.class ~= ns.PlayerClass()) then
     ns.OpenPage(open.page)
@@ -255,17 +277,74 @@ function ns.BuildsMenu(root, lists)
   NewBuildMenu(root, lists, main)
 end
 
+-- All the builds of one of the player's lists, the first one first.
+local function AllBuilds(lists, class, spec, list)
+  local builds = lists.Builds(class, spec.name, list)
+  table.insert(builds, 1, list)
+  return builds
+end
+
+-- One of the player's lists with all its builds as text, or nil if it has too many. links: what each build's link is in it, if they go along.
+local function WholeList(lists, class, spec, version, list, links)
+  local builds, texts = AllBuilds(lists, class, spec, list), {}
+  if #builds > BUILDS_MAX then return end
+  for i, build in ipairs(builds) do
+    texts[i] = lists.Export(Current(lists, build), class, spec, version, {
+      name = lists.FullName(class, spec.name, build), of = i > 1, build = lists.BuildName(build),
+      buildIcon = i == 1 and list.buildIcon or nil, link = links and links[build],
+    })
+  end
+  return table.concat(texts, "+")
+end
+
+local function HasLinked(lists, class, spec, list)
+  for _, build in ipairs(AllBuilds(lists, class, spec, list)) do
+    if select(2, ns.LinkedList(lists, class, spec.name, build)) then return true end
+  end
+end
+
+-- The same with every list its builds are linked to, each of those once and with its own builds. The first build's is last: that's the one
+-- that versions which can't read the links give it.
+local function WholeListLinked(lists, class, spec, version, list)
+  local page, builds, links, texts, places = ns.Linkable(lists), AllBuilds(lists, class, spec, list), {}, {}, {}
+  for i = #builds, 1, -1 do
+    local build = builds[i]
+    local name, linked = ns.LinkedList(lists, class, spec.name, build)
+    if linked and not places[linked] then
+      local text = WholeList(page.lists, class, spec, version, linked)
+      if not text then return end
+      texts[#texts + 1] = text
+      places[linked] = #texts
+    end
+    links[build] = linked and places[linked] or name and 0 or nil
+  end
+  local text = WholeList(lists, class, spec, version, list, links)
+  return text and text .. "+" .. table.concat(texts, "+")
+end
+
 -- For changing a provided list, which can only be copied. The copy opens, in edit mode where there is one.
 function ns.AskForCopy(lists, made)
   AskForList(lists, select(5, lists.Shown()), nil, nil, true, made)
 end
 
--- version: as in the module's own data. linked: the list it's linked to, to go along.
+local function ShowShared(lists, list, text)
+  ns.ShowLink("Share " .. lists.Name(list), text, "the list. Others import it with the note icon on a section in their list browser.")
+end
+
+-- One build. version: as in the module's own data. linked: the list it's linked to, to go along.
 local function Share(lists, list, version, linked)
   local class, spec = lists.Shown()
   local text = lists.Export(list, class, spec, version)
   if linked then text = text .. "+" .. ns.Linkable(lists).lists.Export(linked, class, spec, version) end
-  ns.ShowLink("Share " .. lists.Name(list), text, "the list. Others import it with the note icon on a section in their list browser.")
+  ShowShared(lists, list, text)
+end
+
+-- The list with all its builds. with: and what they're linked to.
+local function ShareWhole(lists, list, version, with)
+  local class, spec = lists.Shown()
+  local text = (with and WholeListLinked or WholeList)(lists, class, spec, version, list)
+  if text then ShowShared(lists, list, text)
+  else ns.Print("A list with more than " .. BUILDS_MAX .. " builds can't be shared whole. Share its builds one at a time.") end
 end
 
 local function AskForHeading(lists, list)
@@ -342,11 +421,18 @@ local function ListMenu(owner, list, listVersion, part, count)
       if list.id and part == "build" then return AskForBuild(lists, main, list) end
       AskForList(lists, Current(lists, list), version, list.heading)
     end)
-    if part ~= "list" then
+    local withLinked = "Share with its " .. (ns.Linkable(lists) and ns.Linkable(lists).name:lower() or "")
+    if not list.id then -- no sharing: everybody has the provided ones
+    elseif part == "list" then
+      root:CreateButton(ns.MenuText("share", "Share"), function() ShareWhole(lists, list, version) end)
+      if HasLinked(lists, class, spec, list) then
+        root:CreateButton(ns.MenuText("share", withLinked), function() ShareWhole(lists, list, version, true) end)
+      end
+    else
       root:CreateButton(ns.MenuText("share", "Share"), function() Share(lists, Current(lists, list), version) end)
       local _, linked = ns.LinkedList(lists, class, spec.name, list)
       if linked then
-        root:CreateButton(ns.MenuText("share", "Share with its " .. ns.Linkable(lists).name:lower()), function() Share(lists, list, version, linked) end)
+        root:CreateButton(ns.MenuText("share", withLinked), function() Share(lists, list, version, linked) end)
       end
     end
     if not list.id then

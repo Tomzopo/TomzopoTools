@@ -75,9 +75,9 @@ local function Body(list)
   return table.concat(parts, "!")
 end
 
--- A list as text, provided or the player's, with the changes saved under key.
-function ns.ExportList(class, specName, list, key)
-  return core.PackList(FORMAT, class, specName, list.of and ns.FullName(class, specName, list) or ns.ListName(list), list, Body(Flatten(list, key)))
+-- A list as text, provided or the player's, with the changes saved under key. as: see the core's PackList.
+function ns.ExportList(class, specName, list, key, as)
+  return core.PackList(FORMAT, class, specName, list.of and ns.FullName(class, specName, list) or ns.ListName(list), list, Body(Flatten(list, key)), as)
 end
 
 -- A random suffix, such as "of Magic", or nil if the text isn't like one.

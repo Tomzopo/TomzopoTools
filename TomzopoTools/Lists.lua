@@ -220,6 +220,11 @@ end
 -- A list as text is "FORMAT!class!spec!name", then "!" and a part for its icon (i:132150), its tags (t:TP) and each thing in it, then
 -- "!" and a checksum. Its module writes those last parts and gives the format: a prefix for its kind of list, and a number to change if
 -- older versions couldn't read a new one. Two lists linked together have a + between them.
+-- A list shared with all its builds is a text for each, with a + between them, and a part more that says what they are to each other:
+--   b:Ranged:1009   the first build, which is the list itself: the build's name, and its icon if the player gave it one
+--   o:Melee         another build of the one before. Its icon is in the usual part
+--   l:2             on a gear list's build, the consumables it's linked to: the second consumable list in the text, or 0 for the recommended one
+-- Versions from before this skip those parts, and make a list of each, by its name: "Shots", "Shots: Melee".
 -- Names have everything but letters and digits as %20 and so on, so chats and websites leave the text as it is, and any spaces
 -- or line breaks they add can be dropped.
 function ns.Encode(text) return (text:gsub("[^%w]", function(c) return ("%%%02X"):format(c:byte()) end)) end
@@ -235,11 +240,17 @@ local function Checksum(text)
   return ("%04X%04X"):format(b, a)
 end
 
-function ns.PackList(format, class, specName, name, list, body)
-  local parts, tags = { format, class, ns.Encode(specName), ns.Encode(name) }, ""
+-- as: only with all its builds, what to share it as: { name, build = its name, buildIcon, of = it isn't the first, link }.
+function ns.PackList(format, class, specName, name, list, body, as)
+  as = as or {}
+  local parts, tags = { format, class, ns.Encode(specName), ns.Encode(as.name or name) }, ""
   for _, tag in ipairs(ns.TAGS) do if list.tags and list.tags[tag.id] then tags = tags .. tag.id end end
   if type(list.icon) == "number" then parts[#parts + 1] = "i:" .. list.icon end
   if tags ~= "" then parts[#parts + 1] = "t:" .. tags end
+  if as.build then
+    parts[#parts + 1] = (as.of and "o:" or "b:") .. ns.Encode(as.build) .. (type(as.buildIcon) == "number" and ":" .. as.buildIcon or "")
+  end
+  if as.link then parts[#parts + 1] = "l:" .. as.link end
   parts[#parts + 1] = body
   local text = table.concat(parts, "!")
   return text .. "!" .. Checksum(text)
@@ -251,8 +262,8 @@ function ns.ReadID(text)
   return n and n > 0 and n or nil
 end
 
--- It's from another player, so nothing in it is trusted. Returns { class, spec, name, icon, tags }, and its module's parts, or nil
--- and what's wrong, for the player.
+-- It's from another player, so nothing in it is trusted. Returns { class, spec, name, icon, tags, build, buildIcon, of, link }, the last
+-- four as in PackList, and its module's parts, or nil and what's wrong, for the player.
 function ns.UnpackList(format, text)
   text = (text or ""):gsub("%s", "")
   local prefix = format:match("^%u+")
@@ -276,5 +287,12 @@ function ns.UnpackList(format, text)
       read.tags[tag.id] = true
     end
   end
+  local all = "!" .. rest .. "!"
+  local first, buildIcon = all:match("!b:([^!:]+):?(%d*)!")
+  local build = first or all:match("!o:([^!:]+)!")
+  read.build, read.of = build and ns.CleanName(ns.Decode(build)), build ~= nil and not first
+  read.buildIcon = ns.ReadID(buildIcon)
+  local link = all:match("!l:(%d+)!")
+  read.link = link == "0" and 0 or ns.ReadID(link)
   return read, rest
 end

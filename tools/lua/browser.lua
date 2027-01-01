@@ -47,14 +47,14 @@ local function add(name) local a=row(name).add; assert(a:IsShown()); a.__s.OnCli
 is("= My Lists,My Tier 1,*Raid,= Recommended,Tier 1,Pre-Raid"); assert(one("Raid").source.__text=="0 / 16 collected" and one("Raid").name.__text=="Standard" and row("Raid").source.__text=="1 build" and row("Tier 1").source.__text=="1 build, from WowSims")
 row("Pre-Raid").__s.OnClick(row("Pre-Raid"),"LeftButton"); assert(char.list.last=="PreBiS" and one("Pre-Raid").selected and not one("Raid").selected)
 for name,gold in pairs({["Pre-Raid"]=true,Raid=false}) do local r=one(name); r.__s.OnEnter(r); assert(r.glow:IsShown()==gold,"only the open list glows"); r.__s.OnLeave(r); assert(not r.glow:IsShown()) end
-options("Tier 1"); assert(menu.Duplicate and menu.Share and not menu.Rename and not menu.Delete and row("Tier 1").source.__text:find("from WowSims$")); menu.Source(); assert(dialog.title=="Tier 1, from WowSims" and dialog.data:find("^https://www.wowsims.com/"),dialog.title)
+options("Tier 1"); assert(menu.Duplicate and not menu.Share and not menu.build.Share and not menu.Rename and not menu.Delete and row("Tier 1").source.__text:find("from WowSims$")); menu.Source(); assert(dialog.title=="Tier 1, from WowSims" and dialog.data:find("^https://www.wowsims.com/"),dialog.title)
 -- each list's menu has whether it's shown in item tooltips, provided or the player's own, whichever is open
 for _,name in ipairs({"Tier 1","My Tier 1"}) do local what="Show in item tooltips"; local function lines(id) return #itemTooltip(id) end; local id=name=="Tier 1" and 278457 or 901
  options(name); assert(menu.build.checked[what]==false and lines(id)==0,name); menu[what](); assert(lines(id)==1,name);  options(name); assert(menu.build.checked[what]==true); options("Pre-Raid"); assert(menu.build.checked[what]==false)
  options(name); menu[what](); assert(lines(id)==0 and next(db.tooltipLists)==nil) end
 -- in groups, with lines between them
-options("My Tier 1"); assert(table.concat(menu.order,",")=="= My Tier 1,Name, icon and tags...,Move to,New build,-,Duplicate,-,Delete",table.concat(menu.order,",")); assert(table.concat(menu.build.order,",")=="= My Tier 1: Standard,Show in item tooltips,-,Name and icon...,-,Duplicate,Share",table.concat(menu.build.order,","))
-options("Tier 1"); assert(table.concat(menu.order,",")=="= Tier 1,Duplicate,-,Source",table.concat(menu.order,",")); assert(table.concat(menu.build.order,",")=="= Tier 1: Standard,Show in item tooltips,-,Duplicate,Share,-,Source",table.concat(menu.build.order,","))
+options("My Tier 1"); assert(table.concat(menu.order,",")=="= My Tier 1,Name, icon and tags...,Move to,New build,-,Duplicate,Share,-,Delete",table.concat(menu.order,",")); assert(table.concat(menu.build.order,",")=="= My Tier 1: Standard,Show in item tooltips,-,Name and icon...,-,Duplicate,Share",table.concat(menu.build.order,","))
+options("Tier 1"); assert(table.concat(menu.order,",")=="= Tier 1,Duplicate,-,Source",table.concat(menu.order,",")); assert(table.concat(menu.build.order,",")=="= Tier 1: Standard,Show in item tooltips,-,Duplicate,-,Source",table.concat(menu.build.order,","))
 -- headings of the player's own, and lists moved under them
 assert(row("My Lists").movable and row("My Lists").line:IsShown()); b.section.__s.OnClick(b.section); accept("  PvP "); b.section.__s.OnClick(b.section); accept("Raids"); is("= My Lists,My Tier 1,Raid,= PvP,= Raids,= Recommended,Tier 1,*Pre-Raid")
 options("Raid"); menu["Move to"].Raids(); options("My Tier 1"); menu["Move to"]["New section..."](); accept("Old"); is("= My Lists,= PvP,= Raids,Raid,= Old,My Tier 1,= Recommended,Tier 1,*Pre-Raid")
@@ -143,7 +143,6 @@ do core.OpenBrowser(); core.Select("HUNTER","Survival","Melee weave"); local _,s
  -- a list's menu is about its own version, not the open one
  local function menuOf(r) r.options.__s.OnClick(r.options) end; local ranged=ns.BaseLists(spec.versions[3])[1]
  menuOf(at("Ranged","Tier 1")); menu["Show in item tooltips"](); assert(db.tooltipLists["HUNTER/Survival/Ranged/BiS"]); menu["Show in item tooltips"](); assert(next(db.tooltipLists)==nil and core.selected.version.name=="Melee")
- menu.Share(); assert(dialog.data==ns.ExportList("HUNTER","Survival",ranged,"HUNTER/Survival/Ranged/BiS"))
  menu.Duplicate(); accept("Shots"); assert(core.selected.version.name=="Ranged" and one("Shots").selected);
  -- a copy of a provided one has its icon, and its build's name and icon
  assert(row("Shots").icon.__tex==row("Tier 1").icon.__tex and words(f.dropdown.__text)=="Ranged" and one("Shots").icon.__tex:find("Marksmanship"),row("Shots").icon.__tex)
@@ -173,6 +172,27 @@ do core.OpenBrowser(); core.Select("HUNTER","Survival","Melee weave"); local _,s
   dd()["New build"]["Copy of current"](); accept("Third"); assert(build2("Third").icon.__tex==1009); menuOf(build2("Third")); menu.Delete(); accept(); assert(words(f.dropdown.__text)=="Ranged") end
  -- with another list open, a copy is of the first build
  do local was=mineAt(1); click(at("Melee","Tier 1")); menuOf(row("Shots")); assert(text(menu["New build"])=="Blank,Copy of Ranged",text(menu["New build"])); menu["New build"]["Copy of Ranged"](); assert(dialog.editBox.t=="Ranged copy"); dialog=nil; click(build2("Ranged")); assert(char.list.last=="#"..was.id) end
+ -- shared from its own row it has all its builds: their names, icons and order, which is first, and the list's icon, tags and presets
+ do local l=mineAt(1); l.tags,l.icon,l.presets={T=true},1012,{{name="Boss",items={[1]=0}}}; ns.AddHeading("HUNTER","Survival","Other"); core.Refresh(); menuOf(row("Shots")); menu.Share(); local text=dialog.data; local parts={}; for p in text:gmatch("[^+]+") do parts[#parts+1]=p end
+  assert(#parts==3 and not text:find("[|%s]") and ns.ReadList(parts[1]).name=="Shots" and ns.ReadList(parts[2]).name=="Shots: Melee" and ns.ReadList(parts[3]).name=="Shots: Standard 2","what older versions make of it")
+  local function count() return #ns.MyLists("HUNTER","Survival") end
+  import("Other"); said={}; accept(text); assert(#said==1 and said[1]:find("Shots 2, with 3 builds,",1,true) and count()==6)
+  local new=mineAt(4); assert(new.name=="Shots 2" and new.heading=="Other" and new.build=="Ranged" and new.buildIcon==1009 and new.icon==1012 and new.tags.T and new.presets[1].name=="Boss" and new.of==nil and new.link==nil)
+  assert(mineAt(5).name=="Melee" and mineAt(5).of==new.id and mineAt(5).icon==1011 and mineAt(5).items[1]==902 and mineAt(5).heading=="Other" and mineAt(6).name=="Standard 2" and mineAt(6).of==new.id)
+  assert(rows():find("= Other,Shots 2,*Ranged,Melee,Standard 2,",1,true),rows()); assert(char.list.last=="#"..new.id)
+  -- all of it or nothing, and not any number of builds
+  for _,bad in ipairs({text:sub(1,-3),text.."+junk",text..("+"..parts[2]):rep(28)}) do import("Other"); said={}; accept(bad); assert(#said==1 and count()==6,said[1]) end; assert(said[1]:find("too many"))
+  -- a build without its list is one of its own; so is one that follows another spec's list
+  import("Other"); accept(parts[2]); assert(count()==7 and mineAt(7).name=="Shots: Melee" and mineAt(7).of==nil); import("Other"); accept(ns.ExportList("MAGE","Fire",{name="Burn",items={[1]=5}}).."+"..parts[2]); assert(count()==8 and mineAt(8).of==nil and mineAt(8).name=="Shots: Melee 2"); core.Select("HUNTER","Survival","Melee")
+  do local m=ns.MyLists("MAGE","Fire"); ns.DeleteList("MAGE","Fire",m[#m]) end
+  -- builds by the same name get a number, and one without a name has the text's
+  local function sign(body) local a,b=1,0; for i=1,#body do a=(a+body:byte(i))%65521; b=(b+a)%65521 end; return body..("!%04X%04X"):format(b,a) end
+  local odd=sign("TZT1!HUNTER!Survival!Odd!b:Same:99999999999!l:3!1:5:0:").."+"..sign("TZT1!HUNTER!Survival!Two!o:Same!1:6:0:").."+"..sign("TZT1!HUNTER!Survival!Three!o:%7C%0A!1:7:0:"); import("Other"); accept(odd)
+  assert(count()==11 and mineAt(9).build=="Same" and mineAt(9).buildIcon==nil and mineAt(9).link==nil and mineAt(10).name=="Same 2" and mineAt(11).name=="Three" and mineAt(11).of==mineAt(9).id)
+  ns.DeleteHeading("HUNTER","Survival","Other"); assert(count()==3)
+  -- one with more builds than can be imported isn't shared
+  for i=1,28 do ns.MakeBuild("HUNTER","Survival",l,ns.NewList("HUNTER","Survival","b"..i),"b"..i) end; core.Select("HUNTER","Survival","Melee"); menuOf(row("Shots")); dialog=nil; said={}; menu.Share(); assert(dialog==nil and #said==1 and said[1]:find("one at a time")); while mineAt(4) do ns.DeleteList("HUNTER","Survival",mineAt(4)) end
+  l.presets=nil; core.Select("HUNTER","Survival","Melee"); click(build2("Ranged")) end
  -- a list is duplicated and deleted with its builds, and deleting the open build goes back to its list
  do local l=mineAt(1); l.tags={T=true}; l.icon=1011; core.Refresh() end; menuOf(row("Shots")); menu["Duplicate with its builds"](); accept("Two"); do local n=0; for _,r in ipairs(b.rows.rows) do if r:IsShown() and r.part=="build" and r.icon.__tex==1011 then n=n+1 end end; assert(n==2 and row("Two").icon.__tex==1011 and row("Two").tags.__text=="Tank","icons and tags in a copy") end; do local n=0; for _,r in ipairs(b.rows.rows) do if r:IsShown() and r.part=="build" and r.icon.__tex==1009 then n=n+1 end end; assert(n==2,"the first build's icon wasn't copied") end; assert(#ns.MyLists("HUNTER","Survival")==6 and row("Two").source.__text=="3 builds"); is("= My Lists,Shots,Ranged,Melee,Standard 2,Two,*Ranged,Melee,Standard 2,= Recommended,Tier 1,Melee weave,Melee,Ranged,Pre-Raid,Melee weave,Melee,Ranged")
  drag("Two","Shots"); assert(rows():find("^= My Lists,Two,%*Ranged,Melee,Standard 2,Shots,Ranged,Melee,Standard 2,")); drag("Two","Shots",true); assert(rows():find("^= My Lists,Shots,Ranged,Melee,Standard 2,Two,%*Ranged,Melee,Standard 2,"),rows())
