@@ -98,15 +98,15 @@ end
 function ownSpecs() local m=specMenu(); if m[1].pick then return m end; for _,x in ipairs(m) do if x.isSel() then return x end end end
 -- item tooltips: the game calls these after filling one in. Returns the lines added with a right side, each { left, right, its place, its band }, and the
 -- plain ones before them
-local itemCalls={}; Enum.TooltipDataType={Item=0}; TooltipDataProcessor={AddTooltipPostCall=function(kind,fn) assert(kind==0); itemCalls[#itemCalls+1]=fn end}
+local itemCalls={}; Enum.TooltipDataType={Item=0}; TooltipDataProcessor={AllTypes="ALL",AddTooltipPostCall=function(kind,fn) assert(kind=="ALL","other addons' lines would be above ours"); itemCalls[#itemCalls+1]=fn end}
 local tip,bands,count,added,plain={},{},0,nil,nil; for i=1,30 do _G["FakeTipTextLeft"..i]={line=i} end
 function tip:IsForbidden() return false end; function tip:GetName() return "FakeTip" end; function tip:NumLines() return count end
 function tip:HookScript(event,fn) assert(event=="OnTooltipCleared"); tip.cleared=fn end
 function tip:AddLine(t) count=count+1; plain[#plain+1]=t end
 function tip:AddDoubleLine(l,r) count=count+1; added[#added+1]={l,r,count} end
 function tip:CreateTexture() local t={}; bands[#bands+1]=t; function t:SetColorTexture(...) t.color={...} end; function t:ClearAllPoints() end; function t:SetPoint(_,to) if to.line then t.line=to.line end end; function t:Show() t.shown=true end; function t:Hide() t.shown=false end; return t end
-function itemTooltip(id) if tip.cleared then tip.cleared() end; for _,t in ipairs(bands) do assert(not t.shown,"a band left from the last item") end
+function itemTooltip(id,kind) if tip.cleared then tip.cleared() end; for _,t in ipairs(bands) do assert(not t.shown,"a band left from the last item") end
   count,added,plain=4,{},{}
-  for _,fn in ipairs(itemCalls) do fn(tip,{type=0,id=id}) end; for _,l in ipairs(added) do for _,t in ipairs(bands) do if t.shown and t.line==l[3] then l[4]=t end end end; return added,plain end
+  for _,fn in ipairs(itemCalls) do fn(tip,{type=kind or 0,id=id}) end; for _,l in ipairs(added) do for _,t in ipairs(bands) do if t.shown and t.line==l[3] then l[4]=t end end end; return added,plain end
 -- a label without the icon in front
 function words(text) return (text:gsub("^|T.-|t ","")) end

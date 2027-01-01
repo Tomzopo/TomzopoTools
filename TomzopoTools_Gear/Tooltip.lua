@@ -7,7 +7,7 @@ local core = TomzopoTools
 -- A mark for each part of a list, in the styles the player can choose between in the settings.
 local RANK = { bis = 1, situational = 2, alternatives = 3 }
 local WORDS = { bis = "BiS", situational = "Situational", alternatives = "Alternative" }
-local COLORS = { bis = { 1, 0.82, 0 }, situational = { 0.78, 0.45, 1 }, alternatives = { 0.3, 0.9, 0.3 } } -- the word, and the band behind the line
+local COLORS = { bis = { 1, 0.82, 0 }, situational = { 0.78, 0.45, 1 }, alternatives = { 0.3, 0.9, 0.3 } } -- the word's
 local RAID_ICON = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_"
 local STYLES = {
   pictures = { -- a crown, a skull and a green circling arrow
@@ -25,7 +25,7 @@ local function Marks() return STYLES[TomzopoToolsGearDB.tooltipMarks] end
 
 ---------------------------------------------------------------- lists
 -- A tracked list: what's drawn for it, and its place among the others: its spec's, and its section's, list's and build's there.
--- The icons are the class's, the spec's and the list's. A build without one of its own has its list's.
+-- The name always has the build's in it, also a list's first or only one. The icons are the class's, the spec's and the list's. A build without one of its own has its list's.
 local function Icon(icon) return "|T" .. icon .. ":18:18:0:0:64:64:5:59:5:59|t " end
 local function Tracked(key, class, spec, set, name, specPlace, section, place, build)
   local icons = Icon("Interface\\Icons\\ClassIcon_" .. class) .. Icon("Interface\\Icons\\" .. core.Named(core.Classes[class], spec.name).icon)
@@ -34,7 +34,7 @@ local function Tracked(key, class, spec, set, name, specPlace, section, place, b
   local own = class == core.PlayerClass()
   local who = spec.name .. " " .. core.ClassName(class)
   return {
-    key = key, set = set,
+    key = key, set = set, color = color and { color.r, color.g, color.b }, -- the class's, for the band behind the line
     label = icons .. (color and color:WrapTextInColorCode(name) or name) .. "  |cffc0c0c0" .. who .. "|r",
     order = ("%d %s %02d %04d %04d %04d %s"):format(own and 0 or 1, class, specPlace, section, place, build, key),
   }
@@ -51,7 +51,7 @@ local function ListByKey(key)
         local builds = ns.Builds(class, spec.name, main)
         table.insert(builds, 1, main)
         for k, set in ipairs(builds) do
-          if ns.SetKey(class, spec, nil, set) == key then return Tracked(key, class, spec, set, ns.FullName(class, spec.name, set), i, h, j, k) end
+          if ns.SetKey(class, spec, nil, set) == key then return Tracked(key, class, spec, set, main.name .. ": " .. ns.book.BuildName(set), i, h, j, k) end
         end
       end
     end
@@ -62,7 +62,7 @@ local function ListByKey(key)
         for _, set in ipairs({ listed, listed.tier }) do
           if ns.SetKey(class, spec, version, set) == key then
             local base = listed.name:gsub(" %(.*$", "") -- a reputation's variant goes with its list
-            local name = (#spec.versions > 1 and version.name .. ": " or "") .. ns.ListName(set)
+            local name = version.name .. ": " .. ns.ListName(set)
             return Tracked(key, class, spec, set, name, i, #headings + 1, places[base] or 0, j)
           end
         end
@@ -80,14 +80,15 @@ local function TrackedLists()
 end
 
 ---------------------------------------------------------------- which items are on them
--- index[itemID] = { { label, part }, ... }, a line each. Tooltips are drawn all the time, so it's only made again after something changed.
+-- index[itemID] = { { label, part, class colour }, ... }, a line each. Tooltips are drawn all the time, so it's only made again after something changed.
 local index
 
 -- To call after a list or what's tracked changes.
 function ns.ListsChanged() index = nil end
 -- The list editor sets the icon right after renaming, so that is covered too. ns has copies of the book's functions, and both are called.
 for _, name in ipairs({ "SetSlotItem", "MoveItem", "RemoveItem", "TakeOver" }) do hooksecurefunc(ns, name, ns.ListsChanged) end
-for _, name in ipairs({ "SaveList", "RenameList", "DeleteList", "PlaceBuild", "PlaceList", "PlaceHeading", "RenameHeading" }) do
+for _, name in ipairs({ "SaveList", "RenameList", "DeleteList", "PlaceBuild", "NameBuild", "MakeBuild", "MoveBuild", "DeleteBuild", "PlaceList",
+  "PlaceHeading", "RenameHeading" }) do
   hooksecurefunc(ns, name, ns.ListsChanged)
   hooksecurefunc(ns.book, name, ns.ListsChanged)
 end
@@ -115,7 +116,7 @@ local function BuildIndex()
       local twin = twins[id]
       for _, i in ipairs({ id, not parts[twin or 0] and twin or nil }) do
         index[i] = index[i] or {}
-        table.insert(index[i], { list.label, part })
+        table.insert(index[i], { list.label, part, list.color })
       end
     end
   end
@@ -146,10 +147,12 @@ local function AddBand(tooltip, color)
   band:Show()
 end
 
--- At the end, after an empty line: a line for each list. What the game keeps secret is left alone.
+-- After the game's own lines and an empty one: a line for each list. What the game keeps secret is left alone. It's called for
+-- every kind of tooltip, see module.Init.
 local function OnItemTooltip(tooltip, data)
-  local id = data and data.id
-  if not id or issecretvalue and issecretvalue(id) or tooltip:IsForbidden() or not TomzopoToolsGearDB then return end
+  if not data or issecretvalue and (issecretvalue(data.type) or issecretvalue(data.id)) or data.type ~= Enum.TooltipDataType.Item then return end
+  local id = data.id
+  if not id or tooltip:IsForbidden() or not TomzopoToolsGearDB then return end
   if not index then BuildIndex() end
   local lines = index[id]
   if not lines then return end
@@ -158,7 +161,7 @@ local function OnItemTooltip(tooltip, data)
     local part = line[2]
     local color = COLORS[part]
     tooltip:AddDoubleLine(line[1], WORDS[part] .. " " .. Marks()[part], 1, 1, 1, color[1], color[2], color[3])
-    AddBand(tooltip, color)
+    AddBand(tooltip, line[3] or color)
   end
 end
 
@@ -209,7 +212,8 @@ end
 function module.Init()
   ns.InitTracked()
   if not STYLES[TomzopoToolsGearDB.tooltipMarks] then TomzopoToolsGearDB.tooltipMarks = "pictures" end
-  if TooltipDataProcessor and Enum.TooltipDataType then TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, OnItemTooltip) end
+  -- The game calls those for all types before those for items, which is what other addons use, so our lines are above theirs.
+  if TooltipDataProcessor and Enum.TooltipDataType then TooltipDataProcessor.AddTooltipPostCall(TooltipDataProcessor.AllTypes, OnItemTooltip) end
 end
 
 core.RegisterModule(module)
