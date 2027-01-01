@@ -618,8 +618,10 @@ for c,list in pairs(con.Classes) do pickClass(c) for i,sp in ipairs(list) do pic
     assert(ns.Consumables[id] and not seen[id] and id~=set[slot]); seen[id]=true end end
 end end end end
 assert(walked>=35,walked)
--- fury: a heading above its slots, one stone isn't enough for two weapons, used up means not ready
-pickClass("WARRIOR"); pickSpec(2); pickList(1)
+-- fury: a heading above its slots, one stone isn't enough for two weapons, used up means not ready. On a list of the player's own, since the
+-- recommended one can't be changed
+local function mine() local c,s,v=con.book.Shown(); local l=con.book.New(c,s,v,"Mine",con.Recommended(v)); con.book.Open(l,c,s.name,v.name); assert(f.lists.__text:find("Mine") or core.Docked()); return l end
+pickClass("WARRIOR"); pickSpec(2); pickList(1); local fury=mine()
 assert(rows()[1].heading.__text=="Flask, elixirs and scrolls" and rows()[1].__h==20 and rows()[2].__h==28 and rows()[2].__pt[1]=="RIGHT" and rows()[3].y==48 and rows()[2].entry.slot=="flask" and headed("Weapons"))
 local total=f.progress.text.__text:match("^0 / (%d+) ready$"); assert(total,f.progress.text.__text)
 owned[18262]=1; ns.Refresh(); assert(row("mh_imbue").entry.status=="ready" and row("oh_imbue").entry.status=="short" and f.progress.text.__text:find("^1 /"))
@@ -657,10 +659,10 @@ for text,want in pairs({["Restores 2688 health over 30 sec. Must remain seated w
 do local none,all=0,0; for id,c in pairs(con.Consumables) do all=all+1; assert(type(c[2])=="string",id); if c[2]=="" then none=none+1 else for _,src in ipairs({c[2],c.alliance}) do local who,_,_,icon=core.SplitSource(src); assert(who and icon,id) end; assert(not c[2]:find("Inscription"),id) end end; assert(none<all/8,none) end
 row("flask").__s.OnEnter(row("flask")); assert(want("flask","2")=="2" and look("flask")=="ready:0.1,0.8,0.2,0.5"); assert(want("flask","6")=="6" and look("flask")=="short:1,0.2,0.15,0.5")
 assert(want("mh_imbue","4")=="4" and row("mh_imbue").entry.status=="ready" and row("oh_imbue").entry.status=="ready"); want("mh_imbue","5"); assert(row("oh_imbue").entry.status=="short","one stone counted for both hands")
-pickSpec(1); assert(row("flask").want.__text=="1","amount leaked to another spec"); pickSpec(2); pickList(2); assert(row("flask").want.__text=="6","amount changed with the list"); pickList(1)
+pickSpec(1); assert(row("flask").want.__text=="1","amount leaked to another spec"); pickSpec(2); assert(row("flask").want.__text=="6","the list wasn't left open"); pickList(2); assert(row("flask").want.__text=="1","the amount got into the recommended list"); pickList(1); assert(row("flask").want.__text=="6")
 local function version(name) versions(function(n,_,pick) if n==name then pick() end end) end
 click(row("Strength")); click(row("Strength",250350)); assert(row("Strength").entry.id==250350 and row("oh_imbue"))
-pickSpec(1); assert(not row("oh_imbue"),"an off-hand imbue with a two-hander"); pickSpec(3); version("Balanced")
+pickSpec(1); assert(not row("oh_imbue"),"an off-hand imbue with a two-hander"); pickSpec(3); version("Balanced"); mine()
 do local was=row("Strength").entry.id; local other=was==250350 and 12451 or 250350; click(row("Strength")); click(row("Strength",other)); want("flask","3"); version("Offensive")
  assert(row("flask").want.__text=="1" and row("Strength").entry.id==was,"shared between versions"); version("Balanced"); assert(row("flask").want.__text=="3" and row("Strength").entry.id==other)
  want("flask","1"); click(row("Strength"),"RightButton"); menu["Restore recommended"]() end
@@ -670,7 +672,7 @@ assert(row("flask").want.__text=="6" and row("Strength").entry.id==250350)
 click(row("Strength"),"RightButton"); menu["Restore recommended"]()
 -- typing isn't overwritten by a redraw
 local b=row("flask").want; b.HasFocus=function() return true end; b.__text=""; ns.Refresh(); assert(b.__text=="",b.__text); b.HasFocus=nil
-assert(want("flask","")=="1" and want("flask","0")=="1" and want("mh_imbue","1")=="1" and next(TomzopoToolsConsumablesCharDB.wants)==nil); owned[274274]=nil; banked[274274]=nil
+assert(want("flask","")=="1" and want("flask","0")=="1" and want("mh_imbue","1")=="1" and fury.picks.flask[1].want==nil and fury.picks.mh_imbue[1].want==nil); owned[274274]=nil; banked[274274]=nil
 owned[18262]=nil; ns.Refresh(); assert(row("mh_imbue").entry.status=="short" and f.progress.text.__text:find("^0 /"),"a used up stone still counted")
 -- a slot opens to its options; picking one replaces it, saves it for every list of the version, and can be undone
 assert(row("Strength").entry.id==12451); local str=row("Strength"); assert(str.arrowButton.texture:IsShown() and str.box:IsShown() and not str.selected)
@@ -689,12 +691,12 @@ click(row("Strength")); local fer=assert(row("Strength",250350),"no Ferocity")
 assert(fer.covered.Agility==13452 and not fer.covered.Strength,"overlap with the Mongoose missed"); assert(fer.effect.__text:find("|cff808080+18 Agility|r",1,true),fer.effect.__text); fer.__s.OnEnter(fer)
 click(fer); assert(not paged() and row("Strength").entry.id==250350)
 click(row("Strength")); assert(row("Strength",12451),"the recommended one isn't offered"); assert(row("Strength",12451).under.__text:find("Recommended") and row("Strength",12451).source.__text=="Winterfall E'ko" and row("Strength",12451).sourceIcon:IsShown())
-assert(page.reset:IsShown()); page.reset.__s.OnClick(page.reset); assert(not paged() and row("Strength").entry.id==12451 and next(TomzopoToolsConsumablesDB.picks)==nil)
+assert(page.reset:IsShown()); page.reset.__s.OnClick(page.reset); assert(not paged() and row("Strength").entry.id==12451)
 click(row("Strength")); click(row("Strength",250350))
-pickList(2); assert(row("Strength").entry.id==250350,"the list changed the consumables"); pickList(1); assert(row("Strength").entry.id==250350)
-click(row("Strength"),"RightButton"); menu["Restore recommended"](); assert(row("Strength").entry.id==12451 and next(TomzopoToolsConsumablesDB.picks)==nil)
-click(row("Strength"),"RightButton"); menu["Clear slot"](); assert(row("Strength").entry.id==nil and f.progress.text.__text:find("/ "..(total-1).." ready"))
-click(row("Strength"),"RightButton"); assert(not menu["Clear slot"]); menu["Restore recommended"](); assert(next(TomzopoToolsConsumablesDB.picks)==nil)
+pickList(2); assert(row("Strength").entry.id==12451,"the pick got into the recommended list"); pickList(1); assert(row("Strength").entry.id==250350)
+click(row("Strength"),"RightButton"); menu["Restore recommended"](); assert(row("Strength").entry.id==12451)
+click(row("Strength"),"RightButton"); assert(not menu["Restore recommended"]); menu["Clear slot"](); assert(row("Strength").entry.id==nil and f.progress.text.__text:find("/ "..(total-1).." ready"))
+click(row("Strength"),"RightButton"); assert(not menu["Clear slot"]); menu["Restore recommended"](); assert(row("Strength").entry.id==12451)
 -- of two that give the same only one counts, and a scroll shares its slot with the elixirs
 local two={ {slot="A",id=250350}, {slot="B",id=9187}, {slot="C",id=13452}, {slot="D"} }
 local cov,none=ns.Overlap(two,"B",9187); assert(cov==nil and not none); cov,none=ns.Overlap(two,"C",13452); assert(cov.Agility==9187 and not none)
@@ -706,17 +708,17 @@ assert(#rows()>before and row("Agility").entry.id==nil and not row("Rum"),"a slo
 do local seen=0; for c,list in pairs(con.Classes) do for _,sp in ipairs(list) do for _,v in ipairs(sp.versions) do local id=(con.ConsumeSets[v.consumes] or {}).ammo
  assert((id~=nil)==(c=="HUNTER"),c..": ammo"); assert((#ns.GetConsumeOptions(c,sp,v,"ammo")>0)==(c=="HUNTER" or c=="ROGUE" or c=="WARRIOR"),c.." offered ammo"); if id then seen=seen+1; assert(con.Consumables[id].ammo) end end end end; assert(seen>=3) end
 -- a hunter's ammo: a thousand unless told otherwise, bullets among the options, the strongest first, and on the shopping list
-pickClass("HUNTER"); pickSpec(1); assert(not row("ammo").entry.custom)
+pickClass("HUNTER"); pickSpec(1); mine(); assert(not row("ammo").entry.changed)
 do local id=row("ammo").entry.id; assert(id==18042 and row("ammo").want.__text=="1000" and row("ammo").effect.__text=="+17.5 DPS (arrow)",row("ammo").effect.__text)
  local function toBuy() for _,r in ipairs(f.shopping.rows.rows) do if r:IsShown() and r.entry and r.entry.slot=="ammo" then return r.count.__text end end end
  assert(toBuy()==1000); owned[id]=400; banked[id]=200; ns.Refresh(); assert(toBuy()==400 and row("ammo").entry.status=="short")
  owned[id]=1000; banked[id]=nil; ns.Refresh(); assert(not toBuy() and row("ammo").entry.status=="ready")
- assert(want("ammo","2400")=="2400" and toBuy()==1400 and want("ammo","1")=="1" and want("ammo","0")=="1000" and next(TomzopoToolsConsumablesCharDB.wants)==nil); owned[id]=nil; ns.Refresh()
+ assert(want("ammo","2400")=="2400" and toBuy()==1400 and want("ammo","1")=="1" and want("ammo","0")=="1000"); owned[id]=nil; ns.Refresh()
  local kinds,last={},99; for _,o in ipairs(con.ConsumeOptions.ammo) do local a=con.Consumables[o].ammo; kinds[a[1]]=true; assert(a[2]<=last,"order"); last=a[2] end; assert(kinds.arrow and kinds.bullet)
  click(row("ammo")); assert(row("ammo",15997).effect.__text=="+17.5 DPS (bullet)"); click(row("ammo",15997)); assert(row("ammo").entry.id==15997); click(row("ammo"),"RightButton"); menu["Restore recommended"](); assert(row("ammo").entry.id==id) end
 -- rogues and warriors have it in view, empty until they pick one, and a stack is enough
-pickClass("ROGUE"); pickSpec(1); assert(row("ammo") and not row("ammo").entry.id and row("ammo").arrowButton.texture:IsShown()); click(row("ammo")); click(row("ammo",15997))
-assert(row("ammo").entry.id==15997 and row("ammo").want.__text=="200"); click(row("ammo"),"RightButton"); menu["Clear slot"](); assert(row("ammo") and not row("ammo").entry.id and next(TomzopoToolsConsumablesDB.picks)==nil)
+pickClass("ROGUE"); pickSpec(1); mine(); assert(row("ammo") and not row("ammo").entry.id and row("ammo").arrowButton.texture:IsShown()); click(row("ammo")); click(row("ammo",15997))
+assert(row("ammo").entry.id==15997 and row("ammo").want.__text=="200"); click(row("ammo"),"RightButton"); menu["Clear slot"](); assert(row("ammo") and not row("ammo").entry.id)
 pickClass("MAGE"); pickSpec(1); assert(not row("ammo")); pickClass("WARRIOR"); pickSpec(2); pickList(1); assert(row("ammo"))
 for _,id in ipairs(ns.GetConsumeOptions("WARRIOR",con.Classes.WARRIOR[2],con.Classes.WARRIOR[2].versions[1],"mh_weapon_imbue")) do error("offered "..id) end
 popupTitle,popup=source(); assert(popup=="https://www.wowsims.com/forever/warrior/dps/" and popupTitle=="WowSims")

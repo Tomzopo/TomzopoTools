@@ -12,8 +12,11 @@
 
 Specs.lua
 Core.lua
+Lists.lua
 Widgets.lua
 Window.lua
+Browser.lua
+ListEditor.lua
 Minimap.lua
 Settings.lua
 Updates.lua

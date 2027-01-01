@@ -25,6 +25,9 @@ every list for the spec. Your lists are in sections of your own: click the plus 
 one to share or delete it, or to set its name, icon and tags (tank, healer, damage, PvE and PvP). Drag a list or section to move it. **Share** gives you text to send to another player, who pastes it under **Import**.
 The window can be dragged anywhere, or **Attach** puts it beside the main one.
 
+Consumables have lists of their own on their tab, made and shared the same way, with how many you want of each in them. A gear list can be linked to one under
+**Linked consumables** in its menu: opening the gear list then opens those consumables too, and you can share the two together.
+
 Click a slot to see its items and enchant. A slot has three sections: **BiS** is the best in normal situations,
 **Situational** is for items that are best against some monsters or in some places, and **Alternatives** for ones worth considering while you gear up.
 To change one of your lists, click **Edit** at the top right of the window, and **Done** when you've finished; closing the window does that too.
@@ -32,7 +35,7 @@ On a list that can't be changed, **Edit** makes you a copy. Then drop an item on
 the order or move it to another section, and right-click it to remove it. The two ring slots share their choices, and so do the two trinket slots.
 **Swap** on the enchant lists every one that fits.
 
-The **Consumables** tab on the right lists what WowSims uses for the spec, one pick per slot. Type how many
+The **Consumables** tab on the right lists what WowSims uses for the spec, one pick per slot. To change it, pick something else or type another amount, and name your own copy of the list. Type how many
 you want of each: a row is green with enough in your bags, yellow if some of it is in the bank, and red
 if you need more. The shopping list beside them has what you still need and where to get it. Click a slot for what else fits it. A stat in grey is already
 covered by another elixir or scroll, so it doesn't add up.

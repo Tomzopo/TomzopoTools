@@ -177,7 +177,6 @@ end
 local function Source(list)
   return (version.credit or "WowSims"):match("from (.-) by ") or "WowSims", (list or set).url or core.SimPage(core.selected.spec)
 end
-ns.Source = Source
 
 local function OnLinkInserted(link)
   local _, dialog = StaticPopup_Visible("TOMZOPOTOOLS_SET_ITEM")
@@ -690,7 +689,7 @@ local function FillOption(r, line)
 end
 
 local function ToggleEditing()
-  if not ns.CanChange(set) then return ns.AskForCopy() end
+  if not ns.CanChange(set) then return core.AskForCopy(ns.book) end
   f.flyout.editing = not f.flyout.editing
   PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
   EndDrag()
@@ -1014,26 +1013,25 @@ function ns.ListIcon(list)
   if list.name == "BiS" and HasRaidGear(list) then icon = "Interface\\Icons\\Achievement_Boss_Magtheridon" end
   return icon
 end
-local function ListLabel(list) return "|T" .. ns.ListIcon(list) .. ":18:18:0:0:64:64:5:59:5:59|t " .. ns.ListName(list) end
 
 local function RepName(darkspear)
   if not darkspear then return "Alterac Valley" end
   return core.Faction() == "Alliance" and "Theramore" or "Darkspear"
 end
 
--- Full window: list, version, then tier, budget and reputation, the first two under class and spec. On
--- the sheet one dropdown picks version and list, and gives up room for tier or reputation; budget goes
--- beside the spec. Those three show only on lists that have such versions, and reputation not on cheap ones.
-function module.Header(docked)
-  if not listed then return end
+-- Tier, budget and reputation go after the version in the full window. On the sheet the dropdown that picks version and list gives up
+-- room for tier or reputation; budget goes beside the spec. They show only on lists that have such versions, and reputation not on cheap ones.
+function module.Header(docked, shown)
+  if not (listed and shown) then
+    for _, dropdown in ipairs({ f.tier, f.budget, f.rep }) do dropdown:Hide() end
+    return
+  end
   local tier = listed.tier ~= nil
   local cheap, cheapName = ns.CheapList(version, listed)
   local isCheap = cheap ~= nil and TomzopoToolsGearCharDB.cheap == true
   local rep = not isCheap and ns.RepList(version, listed) ~= nil
   if docked then -- beside the view button
     f.specDropdown:SetWidth(core.BESIDE_W - 190 - (cheap and BUDGET_W or 0))
-  else -- the list goes left of the version, or of the heading in its place
-    f.dropdown:SetPoint("TOPLEFT", 246, -58)
   end
   f.tier:SetShown(tier) -- before placing them, since each looks at whether the one before is shown
   f.budget:SetShown(cheap ~= nil)
@@ -1056,11 +1054,8 @@ function module.Header(docked)
   if rep then Place(f.rep) end
   if after:IsShown() then f.headerEnd = after end
   core.SetDropdownText(f.tier, TomzopoToolsGearCharDB.tier and "Tier set" or "No tier")
-  f.lists:SetShown(not docked)
-  core.SetDropdownText(f.lists, ListLabel(listed))
   if docked then
     f.dropdown:SetWidth(core.BESIDE_W - 170 - (tier and TIER_W + 6 or 0) - (rep and repW + 6 or 0)) -- room for the Edit button and the settings icon
-    core.SetDropdownText(f.dropdown, (listed.id or version.name == "Standard") and ns.ListName(listed) or version.name .. ": " .. ns.ListName(listed))
   end
 end
 
@@ -1093,54 +1088,38 @@ local function PickList(list, keep)
   core.Refresh()
 end
 
--- For the list browser: what's open, and opening another list, maybe of another spec. Lists with the same id or name can be new tables.
-function ns.Shown() return class, spec, version, listed, set end
-function ns.OpenList(list, newClass, newSpec, editing)
+-- What the core asks of its lists: see the top of its Core.lua.
+local lists = ns.book
+module.lists = lists
+lists.title, lists.prefix = "Gear Lists", "TZT"
+function lists.Shown() return class, spec, version, listed, set end
+lists.Provided, lists.Name, lists.Icon, lists.Source = ns.BaseLists, ns.ListName, ns.ListIcon, Source
+function lists.CopyName(list) return "My " .. ns.ListName(list) end
+function lists.Status(list)
+  local _, have, total = ns.BuildEntries(ns.SetKey(class, spec, version, list), list)
+  return total > 0 and have .. " / " .. total .. " collected" or "Blank"
+end
+function lists.New(c, s, v, name, from) return ns.NewList(c, s.name, name, from, from and ns.SetKey(c, s, v, from)) end
+function lists.Open(list, newClass, newSpec, newVersion, editing)
   SaveList(list)
-  core.Select(newClass or class, newSpec or spec.name, version.name)
+  core.FollowLink(lists, newClass, newSpec, newVersion or version.name, list)
+  core.Select(newClass, newSpec, newVersion or version.name)
   if editing and not f.flyout.editing then ToggleEditing() end
 end
+function lists.Export(list, c, s, v) return ns.ExportList(c, s.name, list, ns.SetKey(c, s, v, list)) end
+lists.Read, lists.Import = ns.ReadList, ns.ImportList
 
--- The list stays the same across classes, specs and versions, where they have it.
+-- The list stays the same across classes, specs and versions, where they have it. Its linked consumables open with it, but not when it's just
+-- shown again, as the player may have picked others since.
 function module.Select()
+  local was, wasVersion = listed, version
   class = core.selected.class
   spec = core.Named(ns.Classes[class], core.selected.spec.name)
   version = core.Named(spec.versions, core.selected.version.name)
   local atlas = "dressingroom-background-" .. class:lower()
   if core.HasAtlas(atlas) then f.modelBG:SetAtlas(atlas) else f.modelBG:SetColorTexture(0.05, 0.05, 0.07, 1) end
   UseList(SavedList())
-end
-
--- What the provided lists are under, in the list browser and the menus.
-function ns.ProvidedHeading(v) return v.name == "Standard" and "Recommended" or "Recommended: " .. v.name end
-
--- The player's lists in a menu, by heading. The menus have the lists in the list browser's order: these, then the provided ones.
-local function MyListsMenu(root)
-  for _, heading in ipairs(ns.Headings(class, spec.name)) do
-    local lists = ns.ListsUnder(class, spec.name, heading)
-    if lists[1] then root:CreateTitle(heading) end
-    for _, list in ipairs(lists) do
-      root:CreateRadio(ListLabel(list), function() return listed == list end, function() PickList(list) end)
-    end
-  end
-end
-local function BrowseButton(root)
-  root:CreateDivider()
-  root:CreateButton("Browse lists...", ns.OpenBrowser)
-end
-
--- There's no list dropdown on the sheet: the version's menu picks the list too. The player's own, for any version, go before the first.
-function module.VersionMenu(root, v)
-  local mine = core.Named(spec.versions, v.name)
-  if mine == spec.versions[1] then MyListsMenu(root) end
-  root:CreateTitle(ns.ProvidedHeading(mine))
-  for _, s in ipairs(ns.BaseLists(mine)) do
-    root:CreateRadio(ListLabel(s), function() return listed == s end, function()
-      SaveList(s)
-      core.Select(class, spec.name, v.name)
-    end)
-  end
-  if mine == spec.versions[#spec.versions] then BrowseButton(root) end
+  if was and (was ~= listed or wasVersion ~= version) then core.FollowLink(lists, class, spec.name, version.name, listed) end
 end
 
 function module.Expand() TomzopoToolsGearCharDB.list.last = TomzopoToolsGearCharDB.list.sheet end
@@ -1148,17 +1127,6 @@ function module.Credit() return not listed.id and version.credit or nil end
 module.Source = Source
 
 local function CreateSelectors()
-  f.lists = core.CreateDropdown(f, 170)
-  f.lists:SetPoint("TOPLEFT", 68, -58)
-  f.lists:SetupMenu(function(_, root)
-    if not version then return end
-    MyListsMenu(root)
-    root:CreateTitle(ns.ProvidedHeading(version))
-    for _, s in ipairs(ns.BaseLists(version)) do
-      root:CreateRadio(ListLabel(s), function() return listed == s end, function() PickList(s) end)
-    end
-    BrowseButton(root)
-  end)
   -- A choice between versions of a list, kept for the character under a key: off (nil) or on.
   local function VariantDropdown(key, width, names)
     local dropdown = core.CreateDropdown(f, width)
@@ -1265,7 +1233,6 @@ function module.Layout(shown, docked, w, h)
   f.edges.bottom:SetShown(docked) -- above the progress bar; the full window ends there
   f.edges:Fit(w - 2 * EDGE)
   f.viewButton:SetShown(docked and shown)
-  ns.PlaceBrowser(shown)
   f.editButton:SetShown(shown)
   f.editButton:ClearAllPoints()
   if docked then f.editButton:SetPoint("RIGHT", f.settings, "LEFT", -4, 0) -- the settings icon is on the second row there
@@ -1368,13 +1335,9 @@ function module.Refresh()
   end
   core.SetProgress(have, total, total > 0 and (have .. " / " .. total .. " collected") or ns.CanChange(set) and "Blank: click Edit to add items" or "Blank: click Edit to make your own", parts[1] and parts)
   f.editButton:Draw()
-  ns.DrawBrowser()
 end
 
-function module.Show()
-  Dress()
-  ns.PlaceBrowser(true) -- which side it attaches to depends on where the window went
-end
+function module.Show() Dress() end
 function module.Hide()
   CloseFlyout()
   f.flyout.editing = false

@@ -23,8 +23,11 @@ Three addons in one repo and one download. The modules need the core and never e
 
 - `TomzopoTools/`: the core.
   - `Core.lua`: the global `TomzopoTools` that modules use, module registration, saved data and events. No UI.
+  - `Lists.lua`: what the modules' own lists have in common: `ns.NewBook` (lists and their headings), links between them, and sharing as text. No UI.
   - `Widgets.lua`: rows, row lists, dropdowns, icon buttons, side tabs and the box that shows links.
-  - `Window.lua`: the window, its tabs, class, spec and version, the character sheet tab, and where it all goes.
+  - `Window.lua`: the window, its tabs, class, spec, list and version, the character sheet tab, and where it all goes.
+  - `Browser.lua`: the list browser, a window of its own for the open tab's lists, and the list dropdown's menu. `ListEditor.lua`: a list's name, icon
+    and tags.
   - `Minimap.lua`: the minimap button, drawn like LibDBIcon's but without the library. Its place is
     `TomzopoToolsDB.minimapAngle`.
   - `Settings.lua`: the pages in the game's options, under AddOns: the core's, and one under it for each module with settings.
@@ -32,11 +35,10 @@ Three addons in one repo and one download. The modules need the core and never e
   - `Dev.lua`: the dev window under the main one. Not in releases. Its switches come from `ns.ListSettings`, and its resets go by
     each module's `saved`: anything not named there counts as a setting, so add new saved lists to it. `DevInfo.lua`, git-ignored, is
     what it shows about the checkout; `cargo addon dev` writes it, so it's as of the last switch.
-- `TomzopoTools_Gear/` ("TZT: Gear"): `Gear.lua` (slots, collected status, alternatives; no UI), `Lists.lua` (the player's own lists,
-  their headings, and sharing them as text; no UI), `UI.lua` (model, picker, item list, the lists' dropdowns), `Browser.lua` (the list
-  browser, a window of its own) and `ListEditor.lua` (a list's name, icon and tags).
-- `TomzopoTools_Consumables/` ("TZT: Consumables"): `Consumables.lua` (picks, their options and what overlaps; no UI)
-  and `UI.lua`.
+- `TomzopoTools_Gear/` ("TZT: Gear"): `Gear.lua` (slots, collected status, alternatives; no UI), `Lists.lua` (what's in the
+  player's own lists, and sharing it; no UI) and `UI.lua` (model, picker, item list, the tier, budget and reputation dropdowns).
+- `TomzopoTools_Consumables/` ("TZT: Consumables"): `Consumables.lua` (picks, their options and what overlaps; no UI),
+  `Lists.lua` (the player's own lists; no UI) and `UI.lua`.
 - `TomzopoTools/Specs.lua`, and each module's `Data.lua`: **generated**. Change `tools/src/build_data.rs` and run `cargo addon data` instead.
 - `tools/`: a Rust crate, one program with all the commands (`src/main.rs`); `cargo addon` runs it. Its build goes in `tools/target`, git-ignored.
 - `tools/src/addon.rs`: `dev`, `release`, `status`, `tag`, and what `test` and `data` run. A dev install is symlinks, or junctions on
@@ -60,7 +62,8 @@ Three addons in one repo and one download. The modules need the core and never e
   Its settings go there too, and on its own page of the options: the core's page has only what's in `TomzopoToolsDB`.
 - `core.selected` is the class, spec and version, from the core's `ns.Classes`. A module's own `ns.Classes` has its part
   of the same specs and versions, found by name. The tests check that they match.
-- The lists (Tier 1, Pre-Raid) are Gear's. With it on, its dropdowns show on every tab, so the header doesn't jump.
+- A tab can have lists (`module.lists`, described at the top of `Core.lua`). The core shows the open tab's in the list dropdown, always in the same place so
+  the header doesn't jump, and in the list browser. Tier, budget and reputation are Gear's, and only on its tab.
 - With one tab there are no tabs on the window's edge. A module without an `id` has none.
 - `core.PlayerSpec` is the talent tree with the most points; `GetSpecialization` is 1 for everybody on this client.
 
@@ -77,8 +80,11 @@ Three addons in one repo and one download. The modules need the core and never e
   they made to keep them under). A list has an `id`, which the provided ones don't, and its `ns.SetKey` is `class/spec/#id`, so it can be renamed.
   It's a full copy, and later changes are saved apart under that key, so "Restore original item" goes back to what was copied or imported.
   Use `ns.ListName` for its name: one called "BiS" stays so.
-- A shared list is a line of text (`TZT1!...`, in Lists.lua) with a checksum. It comes from other players, so `ns.ReadList` trusts nothing in it.
-  Change `FORMAT` if older versions couldn't read a new one.
+- A shared list is a line of text with a checksum (`TZT1!...` for gear and `TZC1!...` for consumables; the core's Lists.lua has the rest). It comes from
+  other players, so each `ns.ReadList` trusts nothing in it. Change `FORMAT` if older versions couldn't read a new one.
+- A gear list can be linked to a consumable list (`list.link`, its id or `recommended`), and several can share one. Opening it opens that one in
+  Consumables, but showing it again doesn't, since the player may have picked another after. The modules don't know each other: it goes through the
+  core (`ns.FollowLink`). Shared with its consumables, the two texts have a + between them.
 - A list can carry a `tier` list, the best one using the tier set. The No tier / Tier set dropdown
   (`TomzopoToolsGearCharDB.tier`) swaps it in; it shows only on lists that have one. In Gear's UI.lua
   `listed` is the list picked and `set` is that or its `tier`. Each saves its own changes.
@@ -125,9 +131,10 @@ Three addons in one repo and one download. The modules need the core and never e
   (`common-stat-bar-white`), tinted. A gradient fading from the left, and the stripes' band in grey and tinted, were disliked.
 - `better` in build_data.rs swaps Boots - Minor Speed for Boots - Speed in every list.
 - Consumables: a slot is a set that replaces one another (WowSims' `groupName`, or its one flask, food and so on).
-  Picks (`TomzopoToolsConsumablesDB.picks`) and wanted amounts (`TomzopoToolsConsumablesCharDB.wants`) are saved per class,
-  spec and version (`ns.ConsumeKey`), as is what's recommended (`consumes`, its number in `ns.ConsumeSets`).
-  Tier 1, Pre-Raid and tier sets don't change them for now. Across slots, a stat elixirs and
+  What's recommended for a version (`consumes`, its number in `ns.ConsumeSets`) is a list called Default, read-only like Gear's: changing anything in
+  it asks for a copy. The player's own belong to a class and spec (`TomzopoToolsConsumablesDB.lists`), with the picks and amounts in them
+  (`list.picks[slot]`, a list so a slot can have several later). They have no edit mode. Which is open is kept per character and version
+  (`TomzopoToolsConsumablesCharDB.list`). Picks and amounts from before become "My Consumables" on login (`ns.MovePicks`). Across slots, a stat elixirs and
   scrolls share counts once, at the larger amount (`ns.Overlap`). Rows are green with enough in the bags, yellow
   if some is in the bank, red if short. Nothing is remembered once used up.
 - Ammo is a slot under Weapons for hunters, rogues and warriors. WowSims only picks one for hunters: for the others it starts empty, but in view. It isn't among WowSims' consumables: the kinds and their damage come from its
@@ -203,8 +210,8 @@ made-up lists. Leave that code in.
   and disliked; the toggle looked out of place, so use the game's own controls.
 - Budget and reputation are dropdowns of their own too, not entries among the lists.
 - The list browser is a window of its own, popped out by default, with a button to attach it to the main window's side
-  (`TomzopoToolsGearDB.browserAttached`). "Browse lists" at the end of the list dropdown opens it. It's a child of the main window, so it closes with it.
-  Attached, the tabs move to its outer edge (`core.SetSide`): with the tabs between the two it looked bad. It's only for the gear tab.
+  (`TomzopoToolsDB.browserAttached`). "Browse lists" at the end of the list dropdown opens it. It's a child of the main window, so it closes with it.
+  Attached, the tabs move to its outer edge (`core.SetSide`): with the tabs between the two it looked bad. It stays open from tab to tab, with the open one's lists.
   Every list is under a heading. "My Lists" is only the default one, which can be renamed or deleted too: a fixed section was disliked, and so were
   slim labels for headings. They're large text over a gold line: on the band of a slot page's headings, the grip ran into its ornaments. Deleting a heading deletes its lists, after asking.
 - A list's icon is picked in the game's own selector (`IconSelectorPopupFrameTemplate`, as for macros and equipment sets), with our tags at its foot; a
@@ -216,7 +223,7 @@ made-up lists. Leave that code in.
   large green buttons among the rows for both (`AddButton`) were disliked.
 - Lists and headings in the browser are dragged into order, like a slot's items (`RowDrag` in Widgets.lua); Move up and Move down in their menus were replaced.
 - Class and spec are dropdowns with icons, not icon rows or side tabs. The lists (Tier 1, Pre-Raid) are
-  a dropdown left of the version (`ListLabel` in Gear's UI.lua picks the icons); bottom tabs and icon side tabs were replaced.
+  a dropdown left of the version (`ListIcon` in Gear's UI.lua picks the icons); bottom tabs and icon side tabs were replaced.
 - Don't open the wardrobe inside the character sheet: tried in 0.5.0, disliked, removed.
 - Slot icons in the item list were tried and disliked; so was the enchant as text in
   a box of its own beside the row. Each row has its enchant's icon, ticked when the item has it, and in the full window a short text (`ShortEffect`). In the full window a row is one box with

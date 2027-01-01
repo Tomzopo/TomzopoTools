@@ -1,6 +1,5 @@
 -- A list's name, icon and tags, in the game's own icon selector: the window for macros and equipment sets, with our tags at its foot.
 local _, ns = ...
-local core = TomzopoTools
 
 local p -- the window
 
@@ -14,11 +13,11 @@ local function Save()
       tags[tag.id] = true
     end
   end
-  ns.RenameList(p.class, p.specName, p.list, name)
+  p.lists.RenameList(p.class, p.specName, p.list, name)
   p.list.icon, p.list.tags = p.BorderBox.SelectedIconArea.SelectedIconButton:GetIconTexture(), tags -- the game's file number
   p:Hide()
-  core.PlaceHeader() -- the dropdown has its name and icon
-  core.Refresh()
+  ns.PlaceHeader() -- the dropdown has its name and icon
+  ns.Refresh()
 end
 
 -- What the game's own do when they open (GearManagerPopupFrameMixin), but for the template's OnShow: see Create.
@@ -31,7 +30,7 @@ local function OnShow()
   p:UpdateStateFromCursorType()
   p.iconDataProvider = CreateAndInitFromMixin(IconDataProviderMixin, IconDataProviderExtraType.Equipment)
   p:SetIconFilter(IconSelectorPopupFrameIconFilterTypes.All)
-  selected:SetIconTexture(ns.ListIcon(p.list))
+  selected:SetIconTexture(p.lists.Icon(p.list))
   p.IconSelector:SetSelectedIndex(p:GetIndexOfIcon(selected:GetIconTexture()))
   p.IconSelector:SetSelectionsDataProvider(function(i) return p:GetIconByIndex(i) end, function() return p:GetNumIcons() end)
   p.IconSelector:ScrollToSelectedIndex()
@@ -81,21 +80,21 @@ local function Create(browser)
   p.BorderBox.IconSelectorEditBox:SetMaxLetters(40)
   p.tags = {}
   for i, tag in ipairs(ns.TAGS) do
-    local check = core.IconCheck(p.BorderBox, "Interface\\Icons\\INV_Misc_QuestionMark", tag.name, function(self)
+    local check = ns.IconCheck(p.BorderBox, "Interface\\Icons\\INV_Misc_QuestionMark", tag.name, function(self)
       self.on = not self.on
       self.box:SetChecked(self.on)
     end)
-    if core.HasAtlas(ns.TAG_ICONS[tag.id]) then check.icon:SetAtlas(ns.TAG_ICONS[tag.id]) end
+    if ns.HasAtlas(ns.TAG_ICONS[tag.id]) then check.icon:SetAtlas(ns.TAG_ICONS[tag.id]) end
     check:SetPoint("BOTTOMLEFT", 20 + (i - 1) * 52, 12)
     p.tags[tag.id] = check
   end
 end
 
--- browser: the list browser, which it goes beside.
-function ns.EditList(browser, class, specName, list)
+-- browser: the list browser, which it goes beside. lists: the module's that it's one of.
+function ns.EditList(browser, lists, class, specName, list)
   if not p then Create(browser) end
   p:Hide() -- it may be open for another list
-  p.class, p.specName, p.list = class, specName, list
+  p.lists, p.class, p.specName, p.list = lists, class, specName, list
   p:ClearAllPoints()
   p:SetPoint("TOPLEFT", browser, "TOPRIGHT", 4, 0)
   for id, check in pairs(p.tags) do
