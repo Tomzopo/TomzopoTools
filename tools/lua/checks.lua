@@ -3,6 +3,9 @@ for _,m in ipairs({ns.Classes,con.Classes}) do local n=0; for c in pairs(m) do n
   for c,list in pairs(core.Classes) do assert(#m[c]==#list); for i,sp in ipairs(list) do assert(m[c][i].name==sp.name and #m[c][i].versions==#sp.versions)
     for j,v in ipairs(sp.versions) do assert(m[c][i].versions[j].name==v.name) end end end end
 login(); ev.__s.OnEvent(ev,"BAG_UPDATE_DELAYED"); flush()
+assert(TomzopoToolsGearDB.trackSituational==true and TomzopoToolsGearDB.trackAlternatives==false); 
+-- it was saved as off for everybody before it was on by default: turned on once, and then left as the player has it
+do local db=TomzopoToolsGearDB; db.trackSituational,db.situationalOn=false,nil; gear.InitDB(); assert(db.trackSituational==true); db.trackSituational=false; gear.InitDB(); assert(db.trackSituational==false) end -- and off for most of these, which count the BiS alone
 gear.CanChange=function() return true end -- these change the provided lists, which players can't; browser.lua checks that they can't
 TomzopoTools_Toggle()
 local f=TomzopoToolsFrame
@@ -182,11 +185,12 @@ do local art=f.flyout.icon.__tex; assert(art and art==h.empty.__tex); local rows
  and rows[4].divider.__text=="Situational" and rows[5].add.label=="Add situational item" and rows[6].divider.__text=="Alternatives" and rows[7].alt and rows[2].count:IsShown() and rows[2].count.__text:find("^%d / 1$") and not rows[4].count:IsShown(),"the gear's three sections") end
 -- tracking the situational items and the alternatives: the progress has them all, with a bar each under it for the BiS and those tracked
 do local db=TomzopoToolsGearDB; assert(option("trackSituational") and option("trackAlternatives") and db.trackSituational==false and db.trackAlternatives==false and f.partsShown==0)
- for var,s in pairs(options) do if var~="registered" and not s.choices then assert(s.default==(s.key~="trackSituational" and s.key~="trackAlternatives"),"the game's Defaults button: "..s.key) end end
+ for var,s in pairs(options) do if var~="registered" and not s.choices then assert(s.default==(s.key~="trackAlternatives"),"the game's Defaults button: "..s.key) end end
  local function nums() local a,b=f.progress.text.__text:match("^(%d+) / (%d+) collected"); return tonumber(a),tonumber(b) end
- local h0,t0=nums(); setOption("trackSituational",true); assert(f.partsShown==2 and f.parts[2]:IsShown() and select(2,nums())==t0 and f.parts[1].texts[1]=="BiS "..h0.." / "..t0 and f.parts[2].texts[1]=="Situational 0 / 0",f.parts[2].texts[1])
+ local h0,t0=nums(); setOption("trackSituational",true); assert(f.partsShown==0 and select(2,nums())==t0,"a bar for a section with nothing in it")
+ cursor=778; add("Add situational item").__s.OnReceiveDrag(add("Add situational item")); assert(f.partsShown==2 and f.parts[2]:IsShown() and f.parts[1].texts[1]=="BiS "..h0.." / "..t0)
  local a,b=f.parts[1],f.parts[2]; assert(a.__pt[1]=="TOPLEFT" and a.__pt[2]>=450 and a.__pt[3]==-58 and b.__pt[2]==a.__pt[2]+a.__w+4 and b.__pt[2]+b.__w==830,"not under the progress, right of the dropdowns")
- cursor=778; add("Add situational item").__s.OnReceiveDrag(add("Add situational item")); assert(h.entry.id==first and select(2,nums())==t0+1 and b.texts[1]=="Situational 0 / 1","adding a situational item changed the BiS")
+ assert(h.entry.id==first and select(2,nums())==t0+1 and b.texts[1]=="Situational 0 / 1","adding a situational item changed the BiS")
  setOption("trackAlternatives",true); assert(f.partsShown==3 and f.parts[3].texts[1]:find("^Alternatives 0 / %d+$") and select(2,nums())>t0+1 and f.parts[3].__pt[2]+f.parts[3].__w==830)
  setOption("trackSituational",false); assert(f.partsShown==2 and f.parts[2].texts[1]:find("^Alternatives") and not f.parts[3]:IsShown())
  setOption("trackAlternatives",false); assert(f.partsShown==0 and not f.parts[1]:IsShown() and select(2,nums())==t0)
