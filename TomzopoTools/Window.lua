@@ -8,7 +8,7 @@ ns.TOP, ns.FOOT, ns.BESIDE_W = TOP, FOOT, BESIDE_W
 -- The full window's header has two columns of dropdowns left of the progress: class and spec over the version, then a module's own.
 local COLUMN_X, COLUMN_W = 68, 216
 ns.COLUMN2_X, ns.COLUMN2_W = COLUMN_X + COLUMN_W + 8, 144
--- The buttons at the header's right, Manage lists and Gear's Edit: one over the other, or beside the sheet side by side and narrower.
+-- The buttons at the header's right, Manage lists over Gear's Edit. Beside the sheet there's just the first, narrower, as Lists.
 local BUTTONS_W, BUTTONS_DOCKED_W = 132, 62
 local PROGRESS_X = 450
 local PROGRESS_W = FULL_W - PROGRESS_X - 10 - BUTTONS_W - 8 -- between the dropdowns and the buttons

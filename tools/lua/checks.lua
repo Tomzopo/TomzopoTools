@@ -555,7 +555,7 @@ tab.__up(tab,"LeftButton",true); sheet(false); sheet(true); assert(not f:IsShown
 local druid=UnitClass; UnitClass=function() return "Hunter","HUNTER" end; local kept=TomzopoToolsCharDB.sheet; TomzopoToolsCharDB.sheet={class="HUNTER",spec="Survival",version="Made up"}; TomzopoToolsGearCharDB.list.sheet="PreBiS"
 tab.__up(tab,"LeftButton",true); tab.__up(tab,"LeftButton",true); assert(f:IsShown() and f.__w==410 and f.rep:IsShown())
 assert(68+f.specDropdown.__w<=410-10-104,"spec under the view button")
-assert(f.rep.__pt[2]==f.dropdown and 68+f.dropdown.__w+6+f.rep.__w<=410-10-f.browse.__w-4-f.editButton.__w,"reputation under the Edit button"); assert(f.rep.__text=="Alterac")
+assert(f.rep.__pt[2]==f.dropdown and 68+f.dropdown.__w+6+f.rep.__w<=410-10-f.browse.__w,"reputation under the Lists button"); assert(f.rep.__text=="Alterac")
 UnitClass=druid; TomzopoToolsCharDB.sheet=kept; tab.__up(tab,"LeftButton",true); tab.__up(tab,"LeftButton",true)
 TomzopoTools_Toggle(); assert(f:IsShown() and f.__w==980 and f.list:IsShown() and f.left:IsShown() and #specMenu()==9 and f.specDropdown.__text:find(core.ClassName("MAGE"),1,true)); sheet(false); assert(f:IsShown(),"floating window closed with sheet")
 assert(f.browse.__text:find("Manage lists |T.-NextPage%-Up:16:16|t$") and f.browse.__w==f.editButton.__w and 450+f.progress.__w<980-10-f.browse.__w,"the progress is under the buttons")
@@ -811,7 +811,15 @@ do local bar=f.progress; assert(bar.__w==398 and bar.__h==21,"not a strip on the
  for _,x in ipairs(f.parts) do assert(not x:IsShown()) end; ns.Refresh() end; assert(f.__w==410 and f.consumes:IsShown() and not f.viewButton:IsShown() and row("mh_imbue"))
 assert(f.consumeEdges.bottom:IsShown() and not f.consumeEdges.divider:IsShown() and not f.shopping:IsShown() and headed("Weapons")); do local r=row("flask"); assert(not r.columns and not r.effect:IsShown() and not r.under:IsShown() and not r.sourceIcon:IsShown() and r.source.__text==r.entry.label); setOption("compactConsumes",false); assert(r.source.__text:find(": ") and r.name.__w==0); setOption("compactConsumes",true) end; click(row("mh_imbue")); assert(paged() and f.consumes.page.back.title.__text=="Main hand stone or oil"); f.consumes.page.back.__s.OnClick(); assert(not paged() and row("flask"))
 gearTab.__up(gearTab,"LeftButton",true); assert(f.left:IsShown() and not f.consumes:IsShown() and f.viewButton:IsShown() and f.progress.text.__text:find("collected"))
-assert(f.editButton:IsShown() and f.editButton.__pt[2]==f.browse and f.browse.__pt[1]=="TOPRIGHT" and f.browse.__text:find("^Lists |T.-NextPage") and f.browse:IsShown() and f.editButton.__text:find("PublicNote.*Edit$"),"beside the sheet Edit is by Lists")
+assert(not f.editButton:IsShown() and f.browse.__pt[1]=="TOPRIGHT" and f.browse.__text:find("^Lists |T.-NextPage") and f.browse:IsShown(),"Edit beside the sheet")
+-- there lists are only looked at: a slot's menu just has Show on model, a dropped item changes nothing, and edit mode ends on the way there
+do local function slot(n) for _,x in ipairs(frames) do if x.empty and x.entry and x.entry.slot==n then return x end end end
+ local function right(n) menu={}; slot(n).__s.OnClick(slot(n),"RightButton"); return menu end
+ assert(slot(1).entry.id and slot(2).entry.id and next(right(1))=="Show on model" and next(menu,"Show on model")==nil,"more than Show on model in a slot's menu")
+ do local look=gear.HasLook; gear.HasLook=function() return false end; assert(next(right(2))==nil,"an empty menu"); gear.HasLook=look end
+ local id,said,old=slot(1).entry.id,nil,print; print=function(t) said=t end; cursor=777; slot(1).__s.OnReceiveDrag(slot(1)); cursor=nil; print=old; assert(said:find("full window") and slot(1).entry.id==id)
+ TomzopoTools_Toggle(); edit(true); assert(f.__w==980 and f.editButton:IsShown() and f.flyout.editing); if not CharacterFrame:IsShown() then sheet(true) end
+ if f.__w~=410 then tab.__up(tab,"LeftButton",true) end; assert(f:IsShown() and f.__w==410 and not f.flyout.editing and not f.editButton:IsShown() and not f.editBar:IsShown(),"still editing beside the sheet") end
 sheet(false); TomzopoTools_Toggle(); assert(f.left:IsShown() and f.list:IsShown() and credit():find("Some Guide"))
 -- our text is in the game's font objects, copied in ns.FONT
 local font=TomzopoToolsGameFontNormal; assert(font and font.__base=="GameFontNormal" and font.__font==TomzopoTools.FONT and TomzopoTools.FONT=="Fonts\\2002.TTF")
