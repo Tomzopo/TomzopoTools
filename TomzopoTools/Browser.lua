@@ -5,6 +5,7 @@ local _, ns = ...
 
 local WIDTH, HEIGHT, MIN_ROOM = 340, 480, 8
 local HEAD, FOOT = 62, 34 -- the portrait and the spec's name over the lists, and the buttons under them
+local MAX_PROVIDED = 4 -- provided lists in view at the foot: with more, they scroll
 local b -- the window
 local f -- the main one
 
@@ -45,7 +46,8 @@ StaticPopupDialogs["TOMZOPOTOOLS_LIST_DELETE"] = {
 
 -- The text can be of a list for any tab, or of two linked together. Opens the list, on its own tab, or says where it went: beside the
 -- character sheet there's only the player's own class. Nothing is saved unless all of it can be read.
-local function Import(text)
+-- to: the section whose icon was clicked, { page, class, spec, heading }. A list for another tab or spec goes under that one's first.
+local function Import(text, to)
   local found, off = {}, false
   for part in (text or ""):gsub("%s", ""):gmatch("[^+]+") do
     local page
@@ -61,6 +63,7 @@ local function Import(text)
   if not found[1] then return not off and ns.Print("That isn't a list from Tomzopo Tools.") or nil end
   local open, linkable
   for _, one in ipairs(found) do
+    if one.page == to.page and one.read.class == to.class and one.read.spec == to.spec then one.read.list.heading = to.heading end
     one.list = one.page.lists.Import(one.read)
     ns.Print("Imported " .. one.list.name .. " for " .. one.read.spec .. " " .. ns.ClassName(one.read.class) .. ".")
     if one.page.lists.linkable then linkable = one else open = open or one end
@@ -76,10 +79,11 @@ StaticPopupDialogs["TOMZOPOTOOLS_LIST_IMPORT"] = {
   text = "Paste a list shared from Tomzopo Tools:", button1 = ACCEPT, button2 = CANCEL, hasEditBox = true, editBoxWidth = 320, maxLetters = 0,
   timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
   OnShow = function(self) ns.PopupEditBox(self):SetText(""); ns.PopupEditBox(self):SetFocus() end,
-  OnAccept = function(self) Import(ns.PopupEditBox(self):GetText()) end,
+  OnAccept = function(self, to) Import(ns.PopupEditBox(self):GetText(), to) end,
   EditBoxOnEnterPressed = function(self)
-    Import(self:GetText())
-    self:GetParent():Hide()
+    local dialog = self:GetParent()
+    Import(self:GetText(), dialog.data)
+    dialog:Hide()
   end,
   EditBoxOnEscapePressed = function(self) self:GetParent():Hide() end,
 }
@@ -141,7 +145,7 @@ local function Share(lists, list, linked)
   local class, spec, version = lists.Shown()
   local text = lists.Export(list, class, spec, version)
   if linked then text = text .. "+" .. ns.Linkable(lists).lists.Export(linked, class, spec, version) end
-  ns.ShowLink("Share " .. lists.Name(list), text, "the list. Others paste it under Import in their list browser.")
+  ns.ShowLink("Share " .. lists.Name(list), text, "the list. Others import it with the note icon on a section in their list browser.")
 end
 
 local function AskForHeading(lists, list)
@@ -153,17 +157,8 @@ local function AskForHeading(lists, list)
   end)
 end
 
-local function NewListMenu(owner, heading)
-  local lists = Lists()
-  MenuUtil.CreateContextMenu(owner, function(_, root)
-    local _, _, version = lists.Shown()
-    root:CreateTitle("Start from")
-    root:CreateButton("A blank list", function() AskForList(lists, nil, heading, true) end)
-    for _, list in ipairs(lists.Provided(version)) do
-      root:CreateButton(lists.Name(list), function() AskForList(lists, Current(lists, list), heading, true) end)
-    end
-  end)
-end
+-- Always a blank one: to start from another list, that one is duplicated.
+local function NewList(heading) AskForList(Lists(), nil, heading, true) end
 
 -- The open list, or the first if that's the one that was deleted.
 local function Reopen() ns.Select(ns.selected.class, ns.selected.spec.name, ns.selected.version.name) end
@@ -240,7 +235,7 @@ local function HeadingMenu(owner, name)
   local class, spec = lists.Shown()
   MenuUtil.CreateContextMenu(owner, function(_, root)
     root:CreateTitle(name)
-    root:CreateButton("New list...", function() NewListMenu(owner, name) end)
+    root:CreateButton("New list...", function() NewList(name) end)
     root:CreateButton("Rename", function()
       AskForName("Rename " .. name .. ":", name, function(new) lists.RenameHeading(class, spec.name, name, new); ns.Refresh() end)
     end)
@@ -371,6 +366,17 @@ local function DrawPlus(t)
   else t:SetTexture("Interface\\PaperDollInfoFrame\\Character-Plus") end
 end
 
+local function DrawImport(t)
+  t:SetTexture("Interface\\Buttons\\UI-GuildButton-PublicNote-Up") -- a page of text, 16x16 as it's shown
+  t:SetDesaturated(true) -- grey, like the gear, and as dark
+  t:SetVertexColor(0.68, 0.68, 0.68)
+end
+
+local function AskForImport(heading)
+  local class, spec = Lists().Shown()
+  StaticPopup_Show("TOMZOPOTOOLS_LIST_IMPORT", nil, nil, { page = ns.Page(), class = class, spec = spec.name, heading = heading })
+end
+
 local function CreateRow(parent)
   local r = ns.CreateRow(parent)
   -- A heading is large text over a gold line. The band of the slot pages' headings has ornaments at its ends, which the grip ran into.
@@ -397,8 +403,10 @@ local function CreateRow(parent)
     t:SetAtlas("QuestLog-icon-setting")
     t:SetDesaturated(true)
   end, function() OpenRowMenu(r) end)
-  r.add = ns.IconButton(r, "New list", DrawPlus, function(self) NewListMenu(self, r.heading) end) -- on the player's headings: a list under it
-  r.add:SetPoint("RIGHT", r.options, "LEFT", -4, 0)
+  r.add = ns.IconButton(r, "New list", DrawPlus, function() NewList(r.heading) end) -- on the player's headings: a list under it
+  r.import = ns.IconButton(r, "Import list", DrawImport, function() AskForImport(r.heading) end) -- and one that goes under it
+  r.import:SetPoint("RIGHT", r.options, "LEFT", -4, 0)
+  r.add:SetPoint("RIGHT", r.import, "LEFT", -4, 0) -- first, so the grey ones are together
   return r
 end
 
@@ -417,10 +425,11 @@ local function FillRow(r, line)
   r.mark:Hide()
   r.line:SetShown(line.heading ~= nil)
   r.title:SetText(line.heading or "")
-  r.title:SetPoint("RIGHT", r.heading and -84 or -4, 0) -- the provided lists' has no buttons
+  r.title:SetPoint("RIGHT", r.heading and -110 or -4, 0) -- the provided lists' has no buttons
   r.options:SetShown(list ~= nil or r.heading ~= nil)
   r.options:SetPoint("RIGHT", r.movable and -r.grip.width or -4, 0)
   r.add:SetShown(r.heading ~= nil)
+  r.import:SetShown(r.heading ~= nil)
   r.tags:SetText(list and TagText(list) or "")
   if list then
     r.icon:SetTexture(lists.Icon(list))
@@ -436,6 +445,7 @@ local function FillRow(r, line)
   r:Show()
 end
 
+-- The player's own lists, and the provided ones, which have a pane of their own.
 local function Lines()
   local lists, lines = Lists(), {}
   local class, spec, version = lists.Shown()
@@ -443,9 +453,9 @@ local function Lines()
     lines[#lines + 1] = { heading = heading, mine = true, group = heading }
     for _, list in ipairs(lists.ListsUnder(class, spec.name, heading)) do lines[#lines + 1] = { list = list, group = heading } end
   end
-  lines[#lines + 1] = { heading = ProvidedHeading(version) }
-  for _, list in ipairs(lists.Provided(version)) do lines[#lines + 1] = { list = list } end
-  return lines
+  local provided = { { heading = ProvidedHeading(version) } }
+  for _, list in ipairs(lists.Provided(version)) do provided[#provided + 1] = { list = list } end
+  return lines, provided
 end
 
 ---------------------------------------------------------------- the window
@@ -491,6 +501,16 @@ local function Anchor()
   end
 end
 
+-- Room for the scroll bar only while one of the two scrolls, and then on both, so their rows are as wide.
+local function FitRows()
+  if not b.provided then return end -- still being made
+  local function Scrolls(rows) return (rows.child:GetHeight() or 0) > (rows:GetHeight() or 0) + 1 end
+  local right = (Scrolls(b.rows) or Scrolls(b.provided)) and -24 or -10
+  if b.right == right then return end
+  b.right = right
+  for _, rows in ipairs({ b.rows, b.provided }) do rows:SetPoint("BOTTOMRIGHT", right, 10) end
+end
+
 local function CreateBrowser()
   b = CreateFrame("Frame", "TomzopoToolsListsFrame", f, "PortraitFrameTemplate")
   b:Hide()
@@ -517,15 +537,21 @@ local function CreateBrowser()
   tinsert(UISpecialFrames, "TomzopoToolsListsFrame")
   b.spec = ns.CreateSpecDropdown(b, 190) -- picks for the main window too
   b.spec:SetPoint("TOPLEFT", 66, -30)
+  -- The provided lists are at the foot, in view however far the player's own scroll.
+  b.providedPane = ns.SidePane(b)
+  b.providedPane:SetPoint("BOTTOMLEFT", ns.EDGE, FOOT)
+  b.providedPane:SetPoint("BOTTOMRIGHT", -ns.EDGE, FOOT)
   local pane = ns.SidePane(b)
   pane:SetPoint("TOPLEFT", ns.EDGE, -HEAD)
-  pane:SetPoint("BOTTOMRIGHT", -ns.EDGE, FOOT)
-  b.rows = ns.CreateRowList(pane, CreateRow, FillRow)
-  b.rows:SetPoint("TOPLEFT", 10, -10)
-  b.rows:SetPoint("BOTTOMRIGHT", -24, 10) -- room for the scroll bar
-  b.import = ns.TextButton(b, 66, function() StaticPopup_Show("TOMZOPOTOOLS_LIST_IMPORT") end)
-  b.import:SetPoint("TOPRIGHT", -10, -32) -- level with the spec
-  b.import:SetText("Import")
+  pane:SetPoint("BOTTOMRIGHT", b.providedPane, "TOPRIGHT", 0, 2)
+  local function RowsIn(parent)
+    local rows = ns.CreateRowList(parent, CreateRow, FillRow)
+    rows:SetPoint("TOPLEFT", 10, -10)
+    rows:SetPoint("BOTTOMRIGHT", -10, 10)
+    rows:HookScript("OnSizeChanged", FitRows)
+    return rows
+  end
+  b.rows, b.provided = RowsIn(pane), RowsIn(b.providedPane)
   b.section = ns.TextButton(b, 130, function() AskForHeading(Lists()) end)
   b.section:SetPoint("BOTTOMLEFT", 10, 8)
   b.section:SetText("     New Section") -- room for the plus
@@ -557,7 +583,11 @@ function ns.DrawBrowser()
   if not (b and b.open and b:IsShown()) then return end
   b:SetTitle(Lists().title)
   ns.SetDropdownText(b.spec, ns.SpecText())
-  b.rows:SetLines(Lines())
+  local own, provided = Lines()
+  b.providedPane:SetHeight(b.provided:RowHeight() * math.min(#provided, MAX_PROVIDED + 1) + 20)
+  b.rows:SetLines(own)
+  b.provided:SetLines(provided)
+  FitRows()
 end
 
 function ns.OpenBrowser()
