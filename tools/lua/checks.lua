@@ -682,6 +682,12 @@ TomzopoToolsCharDB.feral=nil; TomzopoToolsCharDB.sheet={class="DRUID",spec="Fera
 assert(specWith(0,0,0)=="druid/feralbear" and specWith(20,20,0)=="druid/feralbear","no clear spec: the last one looked at")
 TomzopoToolsCharDB.sheet={class="DRUID",spec="Restoration"}; assert(specWith(0,40,5)=="druid/feralcat")
 TomzopoToolsCharDB.sheet=nil; assert(specWith(0,0,0)=="druid/balance")
+-- cat or bear is by Primal Bite, whatever was last looked at, once there are points enough to have it
+do local function feral(points,ranks,spell) specWith(0,points,5); local T=C_Traits; T.GetTreeNodes=function(t) assert(t==70); return {1,2,3} end; T.GetNodeInfo=function(c,id) assert(c==7); if id==1 then return end; return {entryIDs={id*10},ranksPurchased=id==3 and ranks or 1} end
+  T.GetEntryInfo=function(_,e) return {definitionID=e*10} end; T.GetDefinitionInfo=function(d) return {spellID=d==300 and (spell or 407995) or 1} end; return core.PlayerSpec().name end
+ TomzopoToolsCharDB.feral="Feral Cat"; assert(feral(46,1)=="Feral Bear" and feral(46,0)=="Feral Cat" and feral(20,0)=="Feral Cat")
+ TomzopoToolsCharDB.feral="Feral Bear"; assert(feral(46,0)=="Feral Cat" and feral(20,0)=="Feral Bear","a bear that's levelling"); assert(feral(46,0,2)=="Feral Bear","the talent isn't there")
+ feral(46,1); C_Traits.GetNodeInfo=function() error("not loaded") end; assert(core.PlayerSpec().name=="Feral Bear"); TomzopoToolsCharDB.feral=nil end
 for c,n in pairs({WARRIOR="warrior/protection",PRIEST="priest/dps",PALADIN="paladin/retribution",SHAMAN="shaman/restoration"}) do local was=UnitClass; UnitClass=function() return c,c end; assert(specWith(1,2,40)==n,c); UnitClass=was end
 -- on login the window and the sheet start on that spec, once; a reload or loading screen leaves them where they were
 do f:Hide(); CharacterFrame.__shown=false
