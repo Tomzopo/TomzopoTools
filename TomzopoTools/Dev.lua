@@ -172,14 +172,15 @@ local function CreateAdvanced(dev)
     self.undo:SetEnabled(TomzopoToolsCharDB.devBackup ~= nil)
   end
   function advanced:Arrange(wide)
-    local columns, width = wide and 4 or 2, wide and 239 or 188
+    -- Two rows of switches, so it fits under the full window on a screen 768 high.
+    local columns, width = wide and 5 or 2, wide and 191 or 188
     for i, check in ipairs(self.checks) do
       check:ClearAllPoints()
       check:SetPoint("TOPLEFT", (i - 1) % columns * width - 3, -math.floor((i - 1) / columns) * 22)
       check.label:SetWidth(width - 28)
     end
     local top = math.ceil(#self.checks / columns) * 22 + 5
-    width = wide and 238 or 188
+    columns, width = wide and 4 or 2, wide and 238 or 188
     for i, b in ipairs(self.resets) do
       b:ClearAllPoints()
       b:SetPoint("TOPLEFT", (i - 1) % columns * (width + 1), -top - math.floor((i - 1) / columns) * 26)

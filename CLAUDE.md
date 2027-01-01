@@ -94,9 +94,12 @@ Four addons in one repo and one download. The modules need the core and never ea
   adds the gear.
 - Addons can't open a browser or use the clipboard (`LaunchURL` is restricted), so links are
   shown in a box to copy.
-- Items the player adds to a slot are kept in `TomzopoToolsGearDB.added` for the alternatives, `.situational` and `.bis`, by the same names and in the player's order (shirts and
-  tabards only in `TomzopoToolsGearCharDB.added`), apart from the one in use in `custom`. They stay in their section until removed by right-click. Added without
-  a section, an item goes to the alternatives, or to BiS on a blank list.
+- Items the player adds to a slot are kept in `TomzopoToolsGearDB.added` for the alternatives and `.situational`, by the same names and in the player's order (shirts and
+  tabards only in `TomzopoToolsGearCharDB.added`), apart from the one in use in `custom`. They stay in their section until removed by right-click. Added with
+  a section, an item goes there; without one (dropped on the slot, or chosen from its menu) it goes in the slot as its BiS. `.bis` held more
+  than one BiS before, and `InitDB` moves those to the front of the alternatives. The first change to a slot's sections copies the list's own items there, in
+  their places (`ns.TakeOver`), and marks the slot in `.owned`: from then on it shows only what's saved, so the list's own can be moved and removed too.
+  Rings and trinkets are taken over together. This is a step towards the provided lists being read-only templates the player copies.
 - The two ring slots share their alternatives, and so do the two trinket slots (`ns.PAIRED`): the lists' own and those added, which
   are saved under the slot they were added to, or last moved in, and removed from both. What's in use in the other slot isn't offered.
 - Enchants have no alternatives: picking one replaces it (`TomzopoToolsGearDB.enchants`, 0 for none). A pick that
@@ -104,7 +107,7 @@ Four addons in one repo and one download. The modules need the core and never ea
 - `ns.Enchants` has every enchant for a slot up to WowSims' `CURRENT_PHASE`, as its own picker shows. Above that is its "Unknown" phase:
   Classic's, not confirmed for Forever. `on` is what one needs (2H, Shield, Off-hand), by the rules of its `enchantAppliesToItem`. Fishing lines are left out.
 - Weapons go on the model with their enchant (`TryOn`'s third argument, the same IDs as `ns.Enchants`), so the game shows its glow, if any.
-- In the dressing room a slot's enchant is a small icon beside it, on the side of the model and level with its top, not centred (`CreateSlotEnchant`). It opens the list of enchants, and has a setting
+- In the dressing room a slot's enchant is a small icon beside it, on the side of the model and level with its bottom, or centred above a weapon (`CreateSlotEnchant`). It opens the slot's page, and in edit mode the list of enchants, and has a setting
   (`TomzopoToolsGearDB.showEnchants`).
 - What's hidden on the model is saved per character for all lists (`TomzopoToolsGearCharDB.hidden`), weapons for each class (`hiddenWeapons`).
 - Shirt and tabard (slots 4 and 19) are per character, shared by all lists, shown only in
@@ -179,7 +182,7 @@ Four addons in one repo and one download. The modules need the core and never ea
 
 Only WowSims' data goes in this repo. Don't add another site's lists or data without its author's written permission,
 which has to allow open source; the tests refuse lists credited to another site. The addon can already show such lists:
-`credit`, `url`, `alts`, `tier`, `settings`, and Darkspear variants. No list uses them now, so the tests check them on
+`credit` and `url` (kept for the list browser), `alts`, `tier`, `settings`, and Darkspear variants. No list uses them now, so the tests check them on
 made-up lists. Leave that code in.
 
 ## Client notes
@@ -208,12 +211,19 @@ made-up lists. Leave that code in.
 - Export and Settings are two small grey icons at the top right of the header. Export goes straight to the list's link, without
   a menu; worn gear has the same icon at the same place on the character sheet. A gear in the title bar,
   brown and then red like the close cross, was tried and disliked.
-- The full window has no footer: the credit is a link at the right of the header's second row. On the sheet the footer is the progress bar,
-  a strip from edge to edge with the panel's border as its frame. With its own frame it looked out of place there, and wasted space.
-- The progress bar is the textured one of the game's profession pages (`ProgressBar` in Window.lua), tinted: red, orange from a third,
-  yellow from two thirds, green only when complete (`ProgressColor`).
+- The full window has no footer, and the window doesn't say where its lists are from: a list browser to come will, with each list's
+  `credit` and link (Gear's `Credit()` and `Source()`). A credit link in the header, and a footer for it, were tried and dropped. On the sheet the footer is the progress bar, a strip from edge to edge with the panel's border as its frame. With its
+  own frame it looked out of place there, and wasted space. `core.Foot()` is the footer's height for the modules' layouts.
+- In its frame the bar's fill and flare sit 1 inside its thin border all round (16 tall, from 6, -4), and are masked to its rounded inside
+  (`Professions-skillbar-mask`) as on the game's own bar. Touching the border, as the game's 18 tall fill does unmasked, they showed through it.
+- Smaller bars can go under the progress, side by side (`f.parts`, `SetProgress`'s fourth argument), right of the second row's
+  dropdowns, so shorter when there are more of them (`PlaceHeader`). Only in the full window: beside the sheet there's just the total, as a strip
+  under them was too much there.
+  Each has a short text for when it's narrow, and its long one as a tooltip.
+- The progress bar is the textured one of the game's profession pages (`ProgressBar` in Window.lua), tinted in six steps, a sixth each, from red
+  through orange and yellow to yellow-green, and green only when complete (`ProgressColor`). Four steps were too few.
 - Clicking a slot, on the model or in the item list, turns the list's whole side into its alternatives, with an arrow back
-  (`DrawFlyout` in Gear's UI.lua); hovering over one previews it on the model, and picking one goes back. On the sheet with the
+  (`DrawFlyout` in Gear's UI.lua); hovering over one previews it on the model. Only the arrow goes back: clicking an item, the BiS too, doesn't. On the sheet with the
   dressing room in view there's no list, so they open beside it, like one of the game's dropdown menus.
   A hand-drawn box with red buttons, and options nested in the list, were disliked. Keep the crosses, grey icons and row colours:
   a list without crosses was tried and disliked.
@@ -226,11 +236,22 @@ made-up lists. Leave that code in.
   sheet (`row.stripe`, the atlas `UI-Character-Info-Line-Bounce`), softer, and over the button art, which hides it if it's under.
   It counts again after each heading, divider or add button.
   An opened slot has its icon (the game's empty slot) and its name large on a dark band over the metal divider (`PageBand`), then two headings, Gear and Enchant. Gear has three
-  sections (`ns.SECTIONS`): BiS (the list's own item, and any the player adds), Situational (best against some monsters or in some places) and
-  Alternatives (worth considering while gearing). Edit mode (`flyout.editing`, a pencil and tickbox in the band) is off until ticked and again once the window closes: only then can items be added, moved, removed or
-  cleared, does each section end in a button to add an item, and do empty sections show. Picking the item in use, restoring it and swapping the enchant always work. The item in use is lit in its place. A list can carry
-  `situational` by slot, like `alts`; none does yet, so only the player fills it. What the player added has a grip of six dots (`Grip`) and can be dragged within a section or to
-  another (`OptionDragStart` in Gear's UI.lua), which leaves what's in use alone. The list's own items stay put, first in their section.
+  sections: BiS, which is only ever the one item in use, then (`ns.SECTIONS`) Situational (best against some monsters or in some places) and
+  Alternatives (worth considering while gearing). Edit mode (`flyout.editing`) is a lock on the game's square grey button in the header (`f.lock`), for every slot's page: under the
+  settings icon in the full window, and beside the export icon on the sheet. Grey while locked, gold while editing, button and all, with a tooltip to say
+  so: Edit or Done beside it, then Locked or Editing, looked out of place. As that alone was hard to tell, while editing a gold band, Edit Mode, across the
+  top of the item list and of a slot's page, above its name (`flyout.head` moves down under it), says so, with a hint and a Done button (`EditBar`: `f.editBar`, `flyout.editBar`), and the rows
+  move down under it. Not on the shirt's and tabard's pages, which need no edit mode. The lock is the first art the client has (`LOCK_ATLASES`): `LockButton-Locked-Up` drew nothing here. A pencil and tickbox, then an
+  Edit / Done button, in the page's band were replaced. It's off until opened, and again once the window closes: only then can items be picked, restored, added, moved, removed or
+  cleared, the enchant swapped, added or removed, does each section end in a button to add an item, and do empty sections show. Out of it, hovering still previews an item on the model, and the enchant beside a slot on the model opens its page. The item in use is lit in its place: a tickbox for it was tried and disliked. A list can carry
+  `situational` by slot, like `alts`; none does yet, so only the player fills it. In edit mode every item but the BiS has a grip of six dots (`Grip`) and can be dragged within a section or to
+  another (`OptionDragStart` in Gear's UI.lua). Dropping one on BiS swaps it with the BiS, which takes its place (`ns.Promote`): a click doesn't pick gear,
+  as that changed the BiS by accident. Shirts and tabards, which no list has, can always be changed (`CanEdit`): a click picks one
+  without opening the lock.
+  BiS ends in a button to add one only while the slot is empty. Each section's label has how many of its items are collected at its right (`row.count`).
+  The progress counts the BiS in each slot. Gear's settings track the situational items (`trackSituational`) and the alternatives (`trackAlternatives`)
+  too: then the progress is all of them, with a smaller bar each under it for the BiS and those tracked, left to right (`TRACKED` in Gear's UI.lua), each
+  item once and without what's in use (`ns.SectionTotals`). A second bar of its own, a thin line inside the bar, and saying it in the bar's text were tried and replaced.
   Enchant has a panel of its own under the gear (`flyout.panel`), so it's in view however far the gear scrolls. Its heading is full height: slim looked squashed. The enchant's row says Swap at its right end (`SwapMark`). In the list of them the one in use isn't marked: lighting it up like the item in use, and saying In use, were disliked. Without an enchant there's a button to add one in its place. Each section is under a small label with a gold line (`AddDivider`), as in the professions' recipe list; a heading of their own was disliked. Both of the enchant's open a list of every one for the slot (`flyout.choosing`), the ones the spec's
   lists use first; keeping added enchants as alternatives was disliked. The main list has none. "Show on model" is an icon and a tickbox at the top,
   left out for items with no look: necks, rings, trinkets and relics (`ns.HasLook`).
