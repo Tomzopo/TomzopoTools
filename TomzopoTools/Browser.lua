@@ -111,6 +111,12 @@ StaticPopupDialogs["TOMZOPOTOOLS_LIST_IMPORT"] = {
   EditBoxOnEscapePressed = function(self) self:GetParent():Hide() end,
 }
 
+StaticPopupDialogs["TOMZOPOTOOLS_BUILD_MOVE"] = {
+  text = "Move %s", button1 = ACCEPT, button2 = CANCEL,
+  timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3, showAlert = true,
+  OnAccept = function(_, accept) accept() end,
+}
+
 ---------------------------------------------------------------- the lists in the dropdowns
 function ns.ListLabel(lists, list, name) return "|T" .. lists.Icon(list) .. ":18:18:0:0:64:64:5:59:5:59|t " .. (name or lists.Name(list)) end
 
@@ -254,9 +260,10 @@ local function SavedIcon(icon)
 end
 
 -- Gives a copy of a build its icon: the player's pick, or the one it had by its name if the copy's own name doesn't have one.
-local function CopyBuildIcon(lists, from, copy)
+-- name: the build's, if it's a provided one.
+local function CopyBuildIcon(lists, from, copy, name)
   local icon = lists.BuildIcon(from)
-  if not icon and not VersionIcon(lists.BuildName(copy)) then icon = SavedIcon(VersionIcon(lists.BuildName(from))) end
+  if not icon and not VersionIcon(lists.BuildName(copy)) then icon = SavedIcon(VersionIcon(name or lists.BuildName(from))) end
   lists.SetBuildIcon(copy, icon)
 end
 
@@ -302,15 +309,49 @@ local function AskForAllBuilds(lists, list)
   end)
 end
 
--- A new build of one of the player's lists. from: the build it starts as a copy of, or nil for a blank one.
-local function AskForBuild(lists, main, from)
+-- A new build of one of the player's lists. from: the build it starts as a copy of, or nil for a blank one. It can be of another list, or a
+-- provided one, and then fromVersion is the version it's for.
+local function AskForBuild(lists, main, from, fromVersion)
   local class, spec, version = lists.Shown()
-  AskForName("Name your build of " .. main.name .. ":", from and lists.BuildName(from) .. " copy" or "", function(name)
-    local build = lists.New(class, spec, version, name, from)
+  local fromName = from and (from.id and lists.BuildName(from) or fromVersion.name)
+  local own = from and from.id and lists.MainList(class, spec.name, from) == main
+  AskForName("Name your build of " .. main.name .. ":", from and fromName .. (own and " copy" or "") or "", function(name)
+    local build = lists.New(class, spec, fromVersion or version, name, from)
     lists.MakeBuild(class, spec.name, main, build, name)
-    if from then CopyBuildIcon(lists, from, build) end
+    if from then CopyBuildIcon(lists, from, build, fromName) end
     lists.Open(build, class, spec.name, version.name, true)
   end)
+end
+
+-- A new list of just one of the player's builds, with the icon and tags of the list it's from.
+local function AskForListOf(lists, from)
+  local class, spec, version = lists.Shown()
+  local main = lists.MainList(class, spec.name, from)
+  AskForName("Name your new list:", main.name .. " copy", function(name)
+    local list = lists.New(class, spec, version, name, from)
+    list.build = from.of and from.name or from.build
+    CopyBuildIcon(lists, from, list)
+    list.heading, list.icon, list.tags = main.heading, main.icon, main.tags and CopyTable(main.tags)
+    lists.Open(list, class, spec.name, version.name)
+  end)
+end
+
+-- Duplicating a build: which of the player's lists the copy goes in, its own first, or a new one. version: the one it's provided for.
+local function DuplicateBuildMenu(root, lists, list, version)
+  local class, spec = lists.Shown()
+  local function New()
+    if list.id then AskForListOf(lists, list) else AskForList(lists, Current(lists, list), version) end
+  end
+  if not lists.MyLists(class, spec.name)[1] then return root:CreateButton(ns.MenuText("copy", "Duplicate"), New) end
+  local menu = root:CreateButton(ns.MenuText("copy", "Duplicate to"))
+  local own = list.id and lists.MainList(class, spec.name, list)
+  local function Add(to) menu:CreateButton(ns.ListLabel(lists, to), function() AskForBuild(lists, to, Current(lists, list), version) end) end
+  if own then Add(own) end
+  for _, heading in ipairs(lists.Headings(class, spec.name)) do
+    for _, to in ipairs(lists.ListsUnder(class, spec.name, heading)) do if to ~= own then Add(to) end end
+  end
+  menu:CreateDivider()
+  menu:CreateButton(ns.MenuText("add", "New list..."), New)
 end
 
 -- Blank, or a copy of the open build, with its icon. If another list is open, it's a copy of this one's first, by name. A copy of any other is
@@ -481,11 +522,13 @@ local function ListMenu(owner, list, listVersion, part, count)
       end
       root:CreateDivider()
     end
-    root:CreateButton(ns.MenuText("copy", part == "list" and count > 1 and "Duplicate with its builds" or "Duplicate"), function()
-      if part == "list" and not list.id then return AskForAllBuilds(lists, list) end
-      if list.id and part == "build" then return AskForBuild(lists, main, list) end
-      AskForList(lists, Current(lists, list), version, list.heading)
-    end)
+    if part == "build" then DuplicateBuildMenu(root, lists, list, version)
+    else
+      root:CreateButton(ns.MenuText("copy", count > 1 and "Duplicate with its builds" or "Duplicate"), function()
+        if not list.id then return AskForAllBuilds(lists, list) end
+        AskForList(lists, Current(lists, list), version, list.heading)
+      end)
+    end
     local withLinked = "Share with its " .. (ns.Linkable(lists) and ns.Linkable(lists).name:lower() or "")
     if not list.id then -- no sharing: everybody has the provided ones
     elseif part == "list" then
@@ -508,13 +551,14 @@ local function ListMenu(owner, list, listVersion, part, count)
       end)
       return
     end
-    if part == "build" and main == list then return end -- deleting this one would be deleting the list
+    if part == "build" and not lists.Builds(class, spec.name, main)[1] then return end -- the only one: deleting it would be deleting the list
     root:CreateDivider()
     root:CreateButton(ns.MenuText("remove", "Delete"), function()
       StaticPopup_Show("TOMZOPOTOOLS_LIST_DELETE", name .. (part == "list" and count > 1 and " and its builds" or ""), nil, function()
         local open = select(4, lists.Shown()) == list
-        lists.DeleteList(class, spec.name, list)
-        if open and main ~= list then lists.Open(main, class, spec.name, version.name) else Reopen() end
+        local left = part == "build" and (main ~= list and main or lists.Builds(class, spec.name, list)[1]) -- the list once it's gone
+        if part == "build" then lists.DeleteBuild(class, spec.name, list) else lists.DeleteList(class, spec.name, list) end
+        if open and left then lists.Open(left, class, spec.name, version.name) else Reopen() end
       end)
     end)
   end)
@@ -585,7 +629,7 @@ local function RowEnter(self)
   GameTooltip:Show()
 end
 
----- dragging one of the player's lists to another place or heading, a build within its list, or a heading with its lists to another place
+---- dragging one of the player's lists to another place or heading, a build within its list or to another, or a heading with its lists to another place
 local drag -- drag.what is the row's { list, build = it's that build and not the list } or { heading } while there is one
 
 -- Whether the mouse is in the lower half of a row.
@@ -595,20 +639,25 @@ local function InLowerHalf(row)
   return middle and y / row:GetEffectiveScale() < middle
 end
 
--- The same as DragTarget for a build: only among the rows of its own list. at: the row the mouse is on.
+-- The same as DragTarget for a build: among the rows of a list, its own or another. at: the row the mouse is on. Returns that list too.
 local function BuildTarget(at)
   local rows, lists = b.rows.rows, Lists()
   local class, spec = lists.Shown()
-  local main = lists.MainList(class, spec.name, drag.what.list)
+  if not rows[at].list then return end
+  local main = lists.MainList(class, spec.name, rows[at].list)
   local function Own(r) return r ~= nil and r:IsShown() and r.list ~= nil and lists.MainList(class, spec.name, r.list) == main end
-  if not Own(rows[at]) then return end
-  if rows[at].part == "list" or InLowerHalf(rows[at]) then at = at + 1 end -- on the list itself it goes first
+  if rows[at].part == "list" and main ~= lists.MainList(class, spec.name, drag.what.list) then -- on another list itself it goes last
+    while Own(rows[at + 1]) do at = at + 1 end
+    return rows[at], true, nil, nil, main
+  end
+  if rows[at].part == "list" or InLowerHalf(rows[at]) then at = at + 1 end -- on its own list it goes first
   if Own(rows[at]) and rows[at].list == drag.what.list then at = at + 1 end
-  if Own(rows[at]) then return rows[at], false, nil, rows[at].list end
-  return rows[at - 1], true
+  if Own(rows[at]) then return rows[at], false, nil, rows[at].list, main end
+  return rows[at - 1], true, nil, nil, main
 end
 
--- Where it would go: the row to draw the line at, whether that's under it, the heading, and what it goes in front of (nil: last).
+-- Where it would go: the row to draw the line at, whether that's under it, the heading, what it goes in front of (nil: last), and for
+-- a build the list it goes in.
 local function DragTarget()
   local rows, what = b.rows.rows, drag.what
   if not b.rows:IsMouseOver() then return end -- rows scrolled out of view are still there
@@ -639,8 +688,12 @@ local function DragTarget()
   return rows[at], false, group, rows[at].list
 end
 
-local function LightGroup(group)
-  for _, r in ipairs(b.rows.rows) do r.tint:SetColorTexture(1, 0.82, 0, group and r.group == group and 0.1 or 0) end
+-- Lights everything under a heading, or a list (to) with its builds.
+local function LightGroup(group, to)
+  for _, r in ipairs(b.rows.rows) do
+    local lit = group and r.group == group or to and r.list and (r.list == to or r.list.of == to.id)
+    r.tint:SetColorTexture(1, 0.82, 0, lit and 0.1 or 0)
+  end
 end
 
 local function EndDrag()
@@ -652,8 +705,8 @@ end
 local function RowDragStart(self)
   if not self.movable then return end
   drag = drag or ns.RowDrag(b.rows, function()
-    local row, under, group = DragTarget()
-    LightGroup(group)
+    local row, under, group, _, to = DragTarget()
+    LightGroup(group, to)
     return row, under
   end)
   local lists, list, build = Lists(), self.list, self.part == "build"
@@ -661,14 +714,29 @@ local function RowDragStart(self)
   drag:Begin(self, icon, { list = list, build = build, heading = self.heading })
 end
 
+-- Moves a build to another list, after asking if that leaves its own without any.
+local function MoveBuild(lists, build, to, before)
+  local class, spec = lists.Shown()
+  local function Move()
+    StaticPopup_Hide("TOMZOPOTOOLS_LIST_DELETE")
+    if TomzopoToolsListEditor then TomzopoToolsListEditor:Hide() end -- it may be about the list that's gone
+    lists.MoveBuild(class, spec.name, build, to, before)
+    ns.PlaceHeader()
+    ns.Refresh()
+  end
+  if build.of or lists.Builds(class, spec.name, build)[1] then return Move() end
+  StaticPopup_Show("TOMZOPOTOOLS_BUILD_MOVE", lists.BuildName(build) .. " to " .. to.name .. "? It's the only build of " .. build.name .. ", so that list will be deleted.", nil, Move)
+end
+
 local function RowDragStop()
   if not (drag and drag.what) then return end
-  local what, row, _, group, before = drag.what, DragTarget()
+  local what, row, _, group, before, to = drag.what, DragTarget()
   EndDrag()
   if not row then return end
   local lists = Lists()
   local class, spec = lists.Shown()
   if what.heading then lists.PlaceHeading(class, spec.name, what.heading, before)
+  elseif what.build and to ~= lists.MainList(class, spec.name, what.list) then return MoveBuild(lists, what.list, to, before)
   elseif what.build then
     StaticPopup_Hide("TOMZOPOTOOLS_LIST_DELETE") -- what it asks about, the list or just a build, may be the other now
     lists.PlaceBuild(class, spec.name, what.list, before)
@@ -806,7 +874,7 @@ local function FillRow(r, line)
   r.list, r.version, r.heading, r.group = list, line.version, line.mine and line.heading or nil, line.group
   local part = line.part
   r.part, r.count = part, line.count
-  r.movable = r.heading ~= nil or list ~= nil and list.id ~= nil and (part ~= "build" or line.count > 1) -- a list's only build has nowhere to go
+  r.movable = r.heading ~= nil or list ~= nil and list.id ~= nil and (part ~= "build" or #lists.MyLists(class, spec.name) > 1) -- the only build of the only list has nowhere to go
   r:Indent(part == "build" and STAR_W + (lists.Tracks and TRACK_W or 0) or 0)
   r.folded = line.folded or false
   local folds = part == "list" or line.folds or false

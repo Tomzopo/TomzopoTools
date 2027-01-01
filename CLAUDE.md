@@ -101,7 +101,9 @@ Three addons in one repo and one download. The modules need the core and never e
   each build in the browser, where builds are indented: on the list's row was disliked. The build dropdown has it too, at the right of each build (`ns.StarRadios`), but the sheet's doesn't. It isn't copied or shared.
 - Builds are dragged into order within their list (`book.PlaceBuild`). Put first, another build becomes the list (`HandOver`): the name, heading, tags, icon, being folded and the links to
   the list go over to it, and every `of`. The ids stay with what's in the builds, so what's saved by `ns.SetKey`, tracked, or open doesn't change. Anything new that's about
-  the list and not a build has to go over there too. Code that keeps a list while the player can do other things should ask `book.MainList` again.
+  the list and not a build has to go over there too. Deleting the first build (`book.DeleteBuild`) hands it over to the next, and the only build has no Delete. Dragged to another list (`book.MoveBuild`) the first does the same. The
+  only build can be dragged there too, and its list is gone then, so that asks first. Code that keeps a list while the player can do other things should ask `book.MainList` again.
+- Duplicate in a build's menu is a submenu (`DuplicateBuildMenu` in Browser.lua) of the lists the copy can go in, and a new one; in a list's menu it copies the whole list.
 - The player's own lists can have builds, in place of the spec's versions. A build is a list of its own, with its own id, and `of`, the id of the list it
   belongs to, which is itself the first build (`list.build` names it, Standard without, and `list.buildIcon` is its icon). With one of the player's lists open the version dropdown has its builds
   (`ns.BuildsMenu`), and `core.selected.version` stays as it was underneath, and is what the provided lists in the list dropdown open. `book.MyLists` has the builds
