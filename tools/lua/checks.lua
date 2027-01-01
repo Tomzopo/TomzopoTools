@@ -72,18 +72,18 @@ for c,list in pairs(ns.Classes) do pickClass(c)
 assert(specs==28,"specs "..specs)
 -- list dropdown: an icon each, and the raid icon only for lists with raid gear (or blank ones)
 local function icon(i) local hit; radios(f.lists,function(_,_,_,name) i=i-1; if i==0 then hit=name:match("|T([^:]+)") end end); return hit end
-pickClass("HUNTER"); assert(numLists()==2 and icon(1):find("Magtheridon") and icon(2):find("Drakkisath"))
-pickClass("PALADIN"); pickSpec(2); assert(numLists()==2 and icon(1):find("Magtheridon") and icon(2):find("Drakkisath")); pickSpec(1); assert(icon(1):find("Magtheridon"),"blank BiS list")
+pickClass("HUNTER"); assert(icon(listAt("Tier 1")):find("Magtheridon") and icon(listAt("Pre-Raid")):find("Drakkisath"))
+pickClass("PALADIN"); pickSpec(2); assert(icon(listAt("Tier 1")):find("Magtheridon") and icon(listAt("Pre-Raid")):find("Drakkisath")); pickSpec(3); assert(icon(listAt("Tier 1 Realistic")):find("Magtheridon")); pickSpec(1); assert(icon(1):find("Magtheridon"),"blank BiS list")
 pickClass("DRUID"); pickSpec(3); assert(numLists()==1 and icon(1):find("Drakkisath")); do local l=ns.Classes.DRUID[3].versions[1].sets[1]; local was=l.name; l.name="BiS"; assert(icon(1):find("Drakkisath"),"a BiS list without raid gear"); l.name=was end
 -- BiS and PreBiS are shown as Tier 1 and Pre-Raid, while the data and saved choices keep the old names
 local function shown(i) local hit; radios(f.lists,function(_,_,_,name) i=i-1; if i==0 then hit=name:match("|t (.+)$") end end); return hit end
-pickClass("HUNTER"); assert(shown(1)=="Tier 1" and shown(2)=="Pre-Raid")
+pickClass("HUNTER"); assert(shown(1)=="Tier 1" and shown(numLists())=="Pre-Raid")
 pickClass("DRUID"); pickSpec(3); assert(shown(1)=="Default")
 -- WowSims took a version away: a character last on it gets the first one
-do local sel=TomzopoToolsCharDB.last; f:Hide(); TomzopoToolsCharDB.last={class="DRUID",spec="Feral Cat",version="Hybrid"}; TomzopoTools_Toggle(); assert(f.specDropdown.__text:find("Feral Cat") and numLists()==2 and curList()); f:Hide(); TomzopoToolsCharDB.last=sel; TomzopoTools_Toggle() end
+do local sel=TomzopoToolsCharDB.last; f:Hide(); TomzopoToolsCharDB.last={class="DRUID",spec="Feral Cat",version="Hybrid"}; TomzopoTools_Toggle(); assert(f.specDropdown.__text:find("Feral Cat") and curList()); f:Hide(); TomzopoToolsCharDB.last=sel; TomzopoTools_Toggle() end
 for _,specs in pairs(ns.Classes) do for _,s in ipairs(specs) do for _,v in ipairs(s.versions) do for _,l in ipairs(v.sets) do assert(not ns.ListName(l):find("BiS"),l.name) end end end end
 -- the chosen list carries over when switching class
-pickClass("ROGUE"); pickList(2); pickClass("MAGE"); assert(curList()==2)
+pickClass("ROGUE"); pickList(listAt("Pre-Raid")); pickClass("MAGE"); assert(curList()==listAt("Pre-Raid"))
 assert(TomzopoToolsCharDB.last.class=="MAGE" and TomzopoToolsGearCharDB.list.last=="PreBiS")
 -- a guide's credit, faction trinket, swapping an alternative in and back
 madeUp("ROGUE",1); pickList(1); assert(credit():find("Some Guide by Someone") and f.credit==nil and core.Foot()==core.EDGE,"a credit in the window")
@@ -122,13 +122,13 @@ local pre=madeUp("HUNTER",3); pickList(1); popupTitle,popup=source(); assert(pop
 assert(not f.rep:IsShown(),"raid list with a reputation")
 -- reputation: a dropdown of its own, on lists that have it, saving its own changes
 local function choose(dd,text) local hit; radios(dd,function(name,isSel,pick) if name==text then hit=true; pick(); assert(isSel()) end end); assert(hit and words(dd.__text)==text,text) end
-pickList(2); assert(f.rep:IsShown() and f.rep.__text=="Alterac Valley" and sl(3).entry.id==pre[2].items[3])
+pickList(listAt("Pre-Raid")); assert(f.rep:IsShown() and f.rep.__text=="Alterac Valley" and sl(3).entry.id==pre[2].items[3])
 assert(f.dropdown:IsShown() and f.dropdown.__pt[2]==68 and f.preset.__pt[2]==292 and f.rep.__pt[2]==f.preset)
 choose(f.rep,"Darkspear"); assert(sl(3).entry.id==pre[3].items[3] and pre[3].items[3]~=pre[2].items[3]); popupTitle,popup=source(); assert(popup:find("rep=darkspear",1,true))
 faction="Alliance"; ns.Refresh(); choose(f.rep,"Theramore"); faction="Horde"; ns.Refresh(); choose(f.rep,"Alterac Valley"); assert(TomzopoToolsGearCharDB.darkspear==nil)
 -- what WowSims' cheap lists have are alternatives on the Pre-Raid list, and there's no budget dropdown or list
 for _,specs in pairs(ns.Classes) do for _,sp in ipairs(specs) do for _,v in ipairs(sp.versions) do for _,s in ipairs(v.sets) do assert(not s.name:find("Cheap") and not s.name:find("Budget"),s.name) end end end end
-pickClass("SHAMAN"); pickSpec(1); pickList(2); local ele=ns.Classes.SHAMAN[1].versions[1].sets[2]; assert(f.budget==nil and not f.rep:IsShown() and ele.alts and f.dropdown.__en==false and f.preset.__pt[2]==292)
+pickClass("SHAMAN"); pickSpec(1); pickList(listAt("Pre-Raid")); local ele=ns.Classes.SHAMAN[1].versions[1].sets; ele=core.Named(ele,"PreBiS"); assert(f.budget==nil and not f.rep:IsShown() and ele.alts and f.dropdown.__en==false and f.preset.__pt[2]==292)
 -- the ready-made presets: every item is one the list has, for either side
 do local n,side=0,faction; for _,fac in ipairs({"Horde","Alliance"}) do faction=fac; for class,specs in pairs(ns.Classes) do for _,sp in ipairs(specs) do for _,v in ipairs(sp.versions) do for _,s in ipairs(v.sets) do for _,p in ipairs(s.presets or {}) do
   n=n+1; local key=ns.SetKey(class,sp,v,s); for slot,id in pairs(p.items) do local got=ns.PresetItem(key,s,slot,p); local twin=ns.FactionTwins[id]; for h,a in pairs(ns.FactionTwins) do if a==id then twin=h end end
@@ -154,7 +154,7 @@ do local db,docked,editing=TomzopoToolsGearDB,core.Docked,f.flyout.editing; edit
  do setOption("trackSituational",true); local function bars() return f.progress.text.__text.."|"..f.parts[1].texts[1].."|"..f.parts[2].texts[1] end; local was=bars(); owned[demon]=1; ns.Refresh(); local with=bars(); assert(with~=was)
   choose(f.preset,"BiS"); assert(bars()==with and with:find("Situational 1 / 1",1,true),bars()); choose(f.preset,"Umbrinoth"); assert(bars()==with,bars()); owned[demon]=nil; TomzopoToolsGearCharDB.seen[demon]=nil; setOption("trackSituational",false) end
  -- it's remembered for the list, editing is on the BiS, and the sheet has no presets
- pickList(1); assert(words(f.preset.__text)=="BiS" and f.preset.__en==false); pickList(2); assert(words(f.preset.__text)=="Umbrinoth" and rows()[1]==head)
+ pickList(1); assert(words(f.preset.__text)=="BiS" and f.preset.__en==false); pickList(listAt("Pre-Raid")); assert(words(f.preset.__text)=="Umbrinoth" and rows()[1]==head)
  edit(true); assert(words(f.preset.__text)=="BiS" and rows()[1]==bis and on(bis) and not on(head)); edit(false); assert(words(f.preset.__text)=="Umbrinoth" and rows()[1]==head and on(head))
  edit(true); choose(f.preset,"Umbrinoth"); assert(not f.flyout.editing and rows()[1]==head)
  core.Docked=function() return true end; ns.Refresh(); assert(rows()[1]==bis); core.Docked=docked; ns.Refresh()
@@ -408,7 +408,7 @@ h.__s.OnClick(h,"LeftButton"); assert(not f.flyout:IsShown() and not h.open:IsSh
 do local char=TomzopoToolsGearCharDB; local function toggle(i) local b=sl(i); menu={}; b.__s.OnClick(b,"RightButton"); menu["Show on model"]() end
  local function shown(i) return on(sl(i).entry.id)==true end
  toggle(1); toggle(18); sl(1).__s.OnClick(sl(1),"RightButton"); assert(menuChecked["Show on model"]==false,"ticked while hidden"); assert(not shown(1) and shown(18) and not shown(16) and char.hidden[1] and char.hiddenWeapons.ROGUE[16])
- pickList(2); assert(not shown(1) and shown(18)); pickClass("MAGE"); assert(not shown(1) and shown(16),"another class got the rogue's weapons")
+ pickList(listAt("Pre-Raid")); assert(not shown(1) and shown(18)); pickClass("MAGE"); assert(not shown(1) and shown(16),"another class got the rogue's weapons")
  ns.InitDB(); mut=madeUp("ROGUE",1); pickList(1); assert(not shown(1) and shown(18) and not shown(16),"forgotten")
  toggle(1); toggle(16); assert(shown(1) and shown(16) and not shown(18) and next(char.hidden)==nil); char.hiddenWeapons={}; pickList(1) end
 -- jewellery and relics can't be shown or hidden, and a relic isn't dimmed or previewed in place of the weapons
@@ -503,9 +503,9 @@ assert(f.flyout:IsShown() and opts()[1].entry.id==uw[1].tier.items[5],"flyout no
 local swapped=opts()[2].alt; equip[swapped]="INVTYPE_CHEST"; cursor=swapped; opts()[1].__s.OnReceiveDrag(opts()[1]); assert(sl(5).entry.id==swapped)
 tier(false); assert(sl(5).entry.id==uw[1].items[5],"tier change leaked"); tier(true); assert(sl(5).entry.id==swapped)
 if f.flyout.slot~=5 then sl(5).__s.OnClick(sl(5),"LeftButton") end; f.flyout.reset.__s.OnClick(); assert(next(TomzopoToolsGearDB.custom)==nil)
-pickList(2); assert(curList()==2 and sl(5).entry.id==uw[2].tier.items[5] and TomzopoToolsGearCharDB.list.last=="PreBiS")
-pickClass("MAGE"); assert(curList()==2 and not f.tier:IsShown() and f.dropdown.__w==216 and f.dropdown.__pt[2]==68)
-madeUp("PALADIN",3); assert(curList()==2 and f.tier:IsShown() and f.tier.__text=="Tier set" and sl(5).entry.id==uw[2].tier.items[5])
+pickList(listAt("Pre-Raid")); assert(curList()==listAt("Pre-Raid") and sl(5).entry.id==uw[2].tier.items[5] and TomzopoToolsGearCharDB.list.last=="PreBiS")
+pickClass("MAGE"); assert(curList()==listAt("Pre-Raid") and not f.tier:IsShown() and f.dropdown.__w==216 and f.dropdown.__pt[2]==68)
+madeUp("PALADIN",3); assert(curList()==listAt("Pre-Raid") and f.tier:IsShown() and f.tier.__text=="Tier set" and sl(5).entry.id==uw[2].tier.items[5])
 tier(false); assert(TomzopoToolsGearCharDB.tier==nil and sl(5).entry.id==uw[2].items[5])
 -- blank healer list: drop an item in, wrong slot refused, clear again
 pickClass("DRUID"); pickSpec(4)
@@ -529,7 +529,7 @@ for _,r in ipairs(f.rows.rows) do assert(not (r.entry and r.entry.cosmetic),"cos
 for id in pairs(ns.CosmeticNames) do equip[id]=ns.CosmeticNames[id]:lower():find("tabard") and "INVTYPE_TABARD" or "INVTYPE_BODY" end; equip[1000]="INVTYPE_BODY"; equip[1001]="INVTYPE_TABARD"
 -- they can be changed without edit mode, which they have no button for
 edit(false); owned[23705]=1; local s19=slot(19); s19.__s.OnClick(s19,"LeftButton"); assert(add("item"),"the tabard needs edit mode"); local pick=opts()[2]; assert(pick.alt==23705,"collected tabard not first")
-pick.__s.OnClick(pick,"LeftButton"); assert(s19.entry.id==23705); pickList(2); assert(slot(19).entry.id==23705)
+pick.__s.OnClick(pick,"LeftButton"); assert(s19.entry.id==23705); pickList(listAt("Pre-Raid")); assert(slot(19).entry.id==23705)
 s19.__s.OnClick(s19,"RightButton"); menu["Clear slot"](); assert(s19.entry.id==nil)
 s19.__s.OnClick(s19,"RightButton"); menu["Use what I'm wearing"](); assert(s19.entry.id==1001)
 setOption("showCosmetic",false); assert(not s19:IsShown())
@@ -618,7 +618,7 @@ close("right"); sheet(false); sheet(true); assert(f:IsShown(),"stayed off")
 do local db=TomzopoToolsCharDB; local before=db.last; db.last={class="MAGE"}; pickSpec(1); assert(f.expand:IsShown()); local spec=db.sheet.spec; TomzopoToolsGearCharDB.list.sheet="PreBiS"; TomzopoToolsGearCharDB.list.last="BiS"
  CharacterFrame.GetName=function() return "CharacterFrame" end; CharacterFrame.__r=1300; panels.left=CharacterFrame; CharacterFrame.__s.OnHide=eye.__s.OnHide
  f.expand.__s.OnClick(f.expand); flush(); assert(f:IsShown() and f.__w==980 and not f.expand:IsShown() and not CharacterFrame:IsShown(),"didn't expand")
- assert(db.last.class=="DRUID" and db.last.spec==spec and db.last~=db.sheet and curList()==2 and TomzopoToolsDB.dock,"not the same list")
+ assert(db.last.class=="DRUID" and db.last.spec==spec and db.last~=db.sheet and curList()==listAt("Pre-Raid") and TomzopoToolsDB.dock,"not the same list")
  CharacterFrame.__s.OnHide=nil; CharacterFrame.__r=nil; db.last=before; TomzopoToolsGearCharDB.list.last="BiS"; TomzopoToolsGearCharDB.list.sheet="BiS"; TomzopoTools_Toggle() end
 sheet(true); sheet(false)
 TomzopoToolsDB.pos=nil
@@ -651,7 +651,7 @@ GetMinimapShape=function() return "SQUARE" end; TomzopoToolsDB.minimapAngle=45; 
 ---- where lists are from, and the box for links
 TomzopoTools_Toggle(); madeUp("PALADIN",3); pickList(1)
 popupTitle,popup=source(); assert(popup=="https://example.com/tier1" and popupTitle=="Some Guide")
-pickList(2); popupTitle,popup=source(); assert(popup=="https://example.com/tier2"); pickList(1)
+pickList(listAt("Pre-Raid")); popupTitle,popup=source(); assert(popup=="https://example.com/tier2"); pickList(1)
 popup=nil; core.ShowLink(source()); assert(popup=="https://example.com/tier1" and popupTitle=="Some Guide"); popup=nil
 -- a swapped item keeps the enchant only on the same kind of item
 local rs=uw[1]; local rk=ns.SetKey("PALADIN",ret,ret.versions[#ret.versions],rs)

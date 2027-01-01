@@ -11,7 +11,8 @@ All of them run from the top folder: `cargo addon` is an alias in `.cargo/config
 - `cargo addon test`: run after every change to the Lua or the tools
 - `cargo addon dev [worktree or branch]` / `dev list` / `release [vX|beta]` / `status`: which version the game loads
 - `cargo addon screenshots`: the newest release without its version in the title, for screenshots
-- `cargo addon data`: refresh the gear lists; review the diff before committing
+- `cargo addon data`: refresh the gear lists; review the diff before committing. It ends with what changed in WowSims' lists: new ones, added or to add by hand, and renamed ones.
+  It stops, with nothing written, if one of ours has gone missing
 - `cargo addon tag feature|fix|vX`: test, tag this commit and build a zip. `feature` and `fix` work out the next beta
 
 Never edit the copy in the game's AddOns folder: a release install is replaced on the next
@@ -46,6 +47,8 @@ Three addons in one repo and one download. The modules need the core and never e
 - `tools/src/addon.rs`: `dev`, `release`, `status`, `tag`, and what `test` and `data` run. A dev install is symlinks, or junctions on
   Windows, where symlinks need admin rights. The game's folder is `WOW_ADDONS`, or the usual one on a Mac, or where Battle.net installed it on
   Windows. Its tests switch made-up folders, never the game's. A module that's dropped goes in `GONE`, so old installs of it are taken out.
+- `tools/src/new_lists.rs`: adds lists that are on WowSims' pages but not in `classes` in `build_data.rs`, and keeps our names for them.
+  `tools/wowsims_lists.json` is its record of them: commit it with the data.
 - `tools/src/consumables.rs`: the consumables part of the data: slots, WowSims' picks and their options.
 - `tools/src/factions.rs`: which side can get an item, and the other side's version of it.
 - `tools/src/upgrades.rs`: the Tier 0.5 sets: their quests, and the dungeon set's pieces those take.
@@ -207,6 +210,11 @@ Three addons in one repo and one download. The modules need the core and never e
 ## Data sources
 
 - Everything comes from github.com/wowsims/forever (MIT). See THIRD_PARTY.md.
+- A new list goes wherever we have another of its group on WowSims' page (`new_lists.rs`), and "P1 Realistic" is called Tier 1 Realistic. New builds, cheaper lists and
+  anything unclear are only reported, to add to `classes` by hand. Lists WowSims has commented out or marked `devOnly` are ignored. In the checks, find a list by name (`listAt`), not by its place.
+- Saved data uses our names for lists, so they mustn't change. A list is known by its WowSims file, whatever they call it: `added` in `tools/wowsims_lists.json` has our name and place
+  for each one that was added by itself, and `names` is only for saying when WowSims renames one. If a file goes missing, give the list its new one, there or in `classes`, and keep
+  the name. Only take a list out if WowSims really dropped it.
 - Healer lists (Resto Druid, Holy Paladin, Disc and Holy Priest, Resto Shaman) are blank on
   purpose, for the player to copy and fill.
 - WowSims gives one item per slot, so its lists have no alternatives but its cheaper lists' items and what the player adds. Offering the spec's other lists' items

@@ -38,6 +38,8 @@ local function lists(fn) local i=0; TomzopoToolsFrame.lists.__gen(nil,{CreateTit
 function numLists() return lists(noop) end
 function curList() local hit; lists(function(i,_,isSel) if isSel() then assert(not hit,"two lists selected"); hit=i end end); return hit end
 function pickList(n) local done; lists(function(i,name,isSel,pick) if i==n then pick(); assert(isSel() and TomzopoToolsFrame.lists.__text==name); done=true end end); assert(done) end
+-- where a list is in the dropdown, by its name on screen: WowSims adds lists, so its place can change
+function listAt(name) local hit; lists(function(i,label) if label:match("|t (.+)$")==name then hit=i end end); return hit end
 StaticPopup_Show=function(n,t,_,data) popup=data; popupTitle=t end; StaticPopup_Hide=function() popup=nil end; wornLinks={}; GetInventoryItemLink=function(_,s) return wornLinks[s] end; StaticPopup_Visible=noop
 addonVersion='v0.0.0'; C_AddOns={GetAddOnMetadata=function(name,field) assert(name=='TomzopoTools' and field=='Version'); return addonVersion end}
 C_Spell={GetSpellTexture=function(i) return 'spell'..i end,GetSpellDescription=function(i) return spellTexts[i] or '' end}; spellTexts={}; Spell={CreateFromSpellID=function(_,i) return {ContinueOnSpellLoad=function(_,fn) spellAsked=i; spellLoaded=fn end} end}
