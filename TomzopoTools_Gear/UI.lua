@@ -523,7 +523,7 @@ end
 -- row.alt. Each ends in a button to add an item to it. While editing they all have a grip, and can be dragged to another place or section.
 -- The enchant has a panel of its own (flyout.panel) under the gear so it's in view however far that scrolls.
 -- The enchant's row swaps it, and without one there's a button to add it. Both open a list of all there are (flyout.choosing), with an arrow back to the slot.
--- "Choose another item" in a slot's menu opens its page to swap the item (flyout.swapping): only then does a click put one in use.
+-- "Choose another item" in a slot's menu opens its page with just the items to click (flyout.swapping), and goes back to the page after.
 function CloseFlyout()
   f.flyout.slot, f.flyout.choosing, f.flyout.swapping = nil, nil, nil
   f.flyout:Hide()
@@ -590,7 +590,7 @@ local function OptionClick(self, button)
   if not e or ReceiveCursor(self) or core.LinkClicked(self.alt or e.id) then return end
   if button == "RightButton" then
     if not self.alt then OpenMenu(self, e) elseif self.removable then OpenAddedMenu(self) end
-  elseif self.alt and (e.cosmetic or f.flyout.swapping) then -- otherwise gear goes in by being dragged to BiS
+  elseif self.alt and CanEdit(e.slot) then
     if f.flyout.swapping then
       f.flyout.swapping = nil
       f.flyout.list:SetVerticalScroll(0)
@@ -674,7 +674,7 @@ local function OptionEnter(self)
   if not self.alt then return ItemTooltip(self, e.id, e.status, "In use." .. (self.movable and " Drag it to another section to empty the slot." or "") .. MenuHint(e), e.suffix, e.enchant) end
   local hint
   if e.cosmetic or f.flyout.swapping then hint = "Click to use this instead."
-  else hint = f.flyout.editing and "Drag it to Equipped to use it instead, or to another section." or EditHint("Click Edit to use it or move it.") end
+  else hint = f.flyout.editing and "Click to use this instead. Drag it to move it." or EditHint("Click Edit to use it or move it.") end
   ItemTooltip(self, self.alt, ns.GetStatus(self.alt), hint .. (self.removable and (e.cosmetic and " Right-click to remove it." or " Right-click to equip or remove it.") or ""))
   if f.left:IsShown() and ns.HasLook(self.alt) then Dress(true, e.slot, self.alt); self.previewing = true end
 end
@@ -812,7 +812,7 @@ local function EditBar(parent, hint)
   return bar
 end
 
-local PAGE_HINT = "Drag items between sections, or right-click one to equip it."
+local PAGE_HINT = "Click an item to equip it, or drag it to another section."
 local function CreateFlyout()
   local p = CreateFrame("Frame", nil, f)
   p:Hide()
