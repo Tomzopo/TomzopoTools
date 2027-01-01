@@ -57,15 +57,22 @@ C_Item={GetItemCount=function(i,all) return (owned[i] or 0)+(all and banked[i] o
 MenuUtil={CreateContextMenu=function(_,g) menu={}; menuChecked={}; g(nil,{CreateTitle=noop,CreateDivider=noop,CreateCheckbox=function(_,t,isSel,fn) t=t:gsub("^|T.-|t ",""); menu[t]=fn; menuChecked[t]=isSel() end,CreateRadio=function(_,t,_,fn) menu[t]=fn end,CreateButton=function(_,t,fn) t=t:gsub("^|%a.-|[ta] ",""); menu[t]=fn or true; return {CreateButton=function(_,t2,fn2) menu.alts=menu.alts or {}; menu.alts[#menu.alts+1]={t2,fn2} end} end}) end}
 -- the game's options: like the real ones, a setting reads and writes the addon's own table
 options,optionsPage={},nil; InCombatLockdown=function() return combat end; CreateSettingsListSectionHeaderInitializer=function(t) return t end
-optionPages={}; local function page(n) local p={GetID=function() return n end}; optionPages[#optionPages+1]=n; return p,{AddInitializer=function(_,i) assert(i) end} end
+optionPages={}; local function page(n) local p={GetID=function() return n end}; optionPages[#optionPages+1]=n; return p,{AddInitializer=function(_,i) assert(i); if type(i)=="table" then i.data.setting.row=i end end} end
 Settings={VarType={Boolean="boolean",String="string"},RegisterVerticalLayoutCategory=page,RegisterVerticalLayoutSubcategory=function(parent,n) assert(parent:GetID()=="Tomzopo Tools"); return page(n) end,
- RegisterAddOnSetting=function(p,var,key,db,kind,name,default) assert(type(db)=="table" and type(db[key])==kind and type(default)==kind and not options[var]); options[var]={db=db,key=key,default=default,page=p:GetID()}; return options[var] end,
+ RegisterAddOnSetting=function(p,var,key,db,kind,name,default) assert(type(db)=="table" and type(db[key])==kind and type(default)==kind and not options[var]); options[var]={db=db,key=key,default=default,page=p:GetID(),watch={},GetVariable=function() return var end,GetValue=function() return db[key] end}; return options[var] end,
  SetOnValueChangedCallback=function(var,fn) options[var].changed=fn end, CreateCheckbox=function(p,s,tip) assert(tip and p:GetID()==s.page); s.row=true end,
+ CreateSettingInitializerData=function(s,o,tip) assert(tip); return {setting=s,options=o or {},tooltip=tip} end, CreateSettingInitializer=function(t,data) assert(t=="TomzopoToolsSubCheckTemplate"); return {template=t,data=data} end,
  CreateDropdown=function(p,s,choices,tip) assert(tip and p:GetID()==s.page); s.row,s.choices=true,choices end,
  CreateControlTextContainer=function() local d={}; return {Add=function(_,v,t) d[#d+1]={value=v,text=t} end,GetData=function() return d end} end,
  RegisterAddOnCategory=function(c) options.registered=c:GetID() end, OpenToCategory=function(id) optionsPage=id end}
-function option(key) for var,s in pairs(options) do if var~="registered" and s.key==key then return s end end end
-function setOption(key,v) local s=option(key); assert(s.row); s.db[s.key]=v; s.changed(nil,s,v) end
+function option(key,db) for var,s in pairs(options) do if var~="registered" and s.key==key and (not db or s.db==db) then return s end end end
+function setOption(key,v,db) local s=option(key,db); assert(s.row); s.db[s.key]=v; s.changed(nil,s,v); for _,w in ipairs(s.watch) do w[1](w[2],s,v) end end
+-- a row of ours in the options, as the game makes one: its own mixin's functions with ours over them
+C_XMLUtil={GetTemplateInfo=function(t) return t=="TomzopoToolsSubCheckTemplate" and {} or nil end}
+SettingsCheckboxControlMixin={GetSetting=function(r) return r.data.setting end,IsEnabled=function() return true end,EvaluateState=function(r) r.Checkbox:SetEnabled(r:IsEnabled()) end,
+ OnSettingValueChanged=function(r,_,v) r.Checkbox:SetChecked(v) end,Init=function(r,i) r.data=i.data; r.cbrHandles:SetOnValueChangedCallback(r:GetSetting():GetVariable(),r.OnSettingValueChanged,r); r.Checkbox:SetChecked(r:GetSetting():GetValue()); r:EvaluateState() end}
+function optionRow(s) local r={Checkbox=new("f"),cbrHandles={SetOnValueChangedCallback=function(_,var,fn,owner) table.insert(options[var].watch,{fn,owner}) end}}
+ for _,m in ipairs({SettingsCheckboxControlMixin,TomzopoToolsSubCheckMixin}) do for k,v in pairs(m) do r[k]=v end end; r:Init(s.row); return r end
 function flush() local t=timers; timers={}; for _,fn in ipairs(t) do fn() end end
 -- what only the dev window uses
 M.GetFontString=function(s) s.__fs=s.__fs or new("fs"); return s.__fs end

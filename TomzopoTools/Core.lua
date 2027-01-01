@@ -44,6 +44,7 @@ ns.selected = {} -- class, spec and version, the last two from ns.Classes. Only 
 --     Export(list, class, spec, version, as), Read(text), Import(read)   sharing: see Lists.lua, and its PackList for as
 --     Choose(class, specName, versionName, link)   makes the linked list the open one, from the next ns.Select
 --     Options(root, list, class, spec, version)   optional: adds the module's own entries to a list's menu in the browser
+ns.saved = { ["TomzopoToolsDB.folded"] = "lists" } -- the core's own, as a module's saved. By the lists' ids, which start again with the lists
 ns.modules = {}
 ns.pages = {} -- the ones with a tab
 function ns.RegisterModule(module)

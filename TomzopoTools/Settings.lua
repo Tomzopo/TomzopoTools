@@ -3,8 +3,34 @@ local _, ns = ...
 
 local category
 
+-- A switch under another one, which covers it: while that's on, this is ticked and grey, and what was picked here is kept for when it's off.
+-- It's the game's own row with a template of ours (Settings.xml). The game's way, SetParentInitializer, can taint its options. What's here
+-- only runs inside calls the game protects itself from, and the row's setting and the one above it are in its data.
+TomzopoToolsSubCheckMixin = {}
+
+function TomzopoToolsSubCheckMixin:Init(initializer)
+  SettingsCheckboxControlMixin.Init(self, initializer)
+  self.cbrHandles:SetOnValueChangedCallback(self.data.above:GetVariable(), self.EvaluateState, self)
+end
+
+function TomzopoToolsSubCheckMixin:IsEnabled()
+  return SettingsCheckboxControlMixin.IsEnabled(self) and not self.data.above:GetValue()
+end
+
+function TomzopoToolsSubCheckMixin:EvaluateState()
+  SettingsCheckboxControlMixin.EvaluateState(self)
+  self.Checkbox:SetChecked(self.data.above:GetValue() or self:GetSetting():GetValue())
+end
+
+-- Such as by the game's Defaults button, which may get to this one first.
+function TomzopoToolsSubCheckMixin:OnSettingValueChanged(setting, value)
+  SettingsCheckboxControlMixin.OnSettingValueChanged(self, setting, value)
+  self:EvaluateState()
+end
+
 -- Every setting, the core's and then each module's: Page(module) starts a module's, and Header(text) and
--- Check(db, key, name, tooltip, onChange, off) are called for what's on it, with off for those that are off by default.
+-- Check(db, key, name, tooltip, onChange, off, above) are called for what's on it, with off for those that are off by default, and above
+-- for those that go under another: its key, in the same db. While that one is on, they count as on too.
 -- Choose(db, key, name, tooltip, choices, onChange) is for a dropdown: choices are { value, text }, the first the default.
 function ns.ListSettings(Page, Header, Check, Choose)
   Header("Minimap")
@@ -31,6 +57,8 @@ end
 function ns.RegisterSettings()
   if not (Settings and Settings.RegisterVerticalLayoutCategory and Settings.RegisterAddOnSetting) then return end
   local page, layout, prefix -- the page being filled, and what its settings' names start with
+  local settings = {} -- by name
+  local nests = C_XMLUtil and C_XMLUtil.GetTemplateInfo("TomzopoToolsSubCheckTemplate") -- not until a restart, after an update with the game open
   category, layout = Settings.RegisterVerticalLayoutCategory("Tomzopo Tools")
   page, prefix = category, "TomzopoTools_"
 
@@ -40,11 +68,15 @@ function ns.RegisterSettings()
   end
   local function Header(text) layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(text)) end
   -- The game reads and writes db[key] itself; the default is for its Defaults button.
-  local function Check(db, key, name, tooltip, onChange, off)
+  local function Check(db, key, name, tooltip, onChange, off, above)
     local variable = prefix .. key
     local setting = Settings.RegisterAddOnSetting(page, variable, key, db, Settings.VarType.Boolean, name, not off)
     Settings.SetOnValueChangedCallback(variable, function() onChange() end)
-    Settings.CreateCheckbox(page, setting, tooltip)
+    settings[variable] = setting
+    if not (above and nests) then return Settings.CreateCheckbox(page, setting, tooltip) end
+    local data = Settings.CreateSettingInitializerData(setting, nil, tooltip)
+    data.indent, data.above = true, settings[prefix .. above]
+    layout:AddInitializer(Settings.CreateSettingInitializer("TomzopoToolsSubCheckTemplate", data))
   end
   local function Choose(db, key, name, tooltip, choices, onChange)
     local variable = prefix .. key

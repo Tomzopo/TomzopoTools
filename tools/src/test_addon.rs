@@ -56,6 +56,7 @@ impl Addons {
                     "ListEditor.lua",
                     "Minimap.lua",
                     "Settings.lua",
+                    "Settings.xml",
                     "Updates.lua",
                 ];
                 if !self.release {
@@ -116,6 +117,9 @@ impl Addons {
             for file in self.files(addon) {
                 if file == "DevInfo.lua" {
                     continue; // only there after cargo addon dev
+                }
+                if file.ends_with(".xml") {
+                    continue; // templates: api.lua has its own of them
                 }
                 let source = read(self.folder.join(addon).join(file)).map_err(mlua::Error::external)?;
                 game.load(source).set_name(format!("@{addon}/{file}")).call::<()>((addon, &ns))?;

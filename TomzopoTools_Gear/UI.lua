@@ -1517,6 +1517,7 @@ function module.Settings(Header, Check, Choose)
   Check(TomzopoToolsGearDB, "listEnchants", "Show enchants",
     "Each item's enchant, at the end of its row. Without it, a row turns green once you have the item, enchanted or not. "
     .. "Enchants in the dressing room have their own setting.", core.Refresh)
+  ns.book.RecommendedSettings(Header, Check)
   Header("Progress")
   Check(TomzopoToolsGearDB, "trackSituational", "Track situational collection",
     "Counts the slots' situational items in the progress too, with bars under it for the BiS and for these.", core.Refresh)

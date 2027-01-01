@@ -49,13 +49,13 @@ click(row("flask")); click(row("flask",rec.flask)); assert(raid.picks.flask[1].w
 
 -- the browser stays open from tab to tab, with that tab's lists
 lists()["Manage lists..."](); local b=TomzopoToolsListsFrame; assert(b:IsShown() and b.__title=="Consumable Lists",b.__title)
--- a list's only build, always in a row under it, is left out here, and a * on the list says that it's lit; only() is that row
+-- a list's only build, in a row under it unless it's folded, is left out here, and a * on the list says that it's lit; only() is that row. A + is a folded list
 local function rows() local t={}; for _,l in ipairs({b.rows,b.provided}) do for i,r in ipairs(l.rows) do if r:IsShown() then local up,down=l.rows[i-1],l.rows[i+1]
-  if r.part=="list" then assert(down and down:IsShown() and down.part=="build","a list without its builds"); assert(not r.selected) end
-  if not (r.part=="build" and up.part=="list" and up.count==1) then t[#t+1]=r.list and ((r.selected or r.count==1 and down.selected) and "*" or "")..r.name.__text or "= "..r.title.__text end end end end; return table.concat(t,",") end
+  assert(r.fold:IsShown()==(r.part=="list" or r.title.__text=="Recommended")); if r.part=="list" then local has=down~=nil and down:IsShown() and down.part=="build"; assert(has==not r.folded,"a list without its builds, or folded with them"); assert(r.folded or not r.selected) end
+  if not (r.part=="build" and up.part=="list" and up.count==1) then t[#t+1]=r.list and (r.folded and "+" or "")..((r.selected or r.part=="list" and r.count==1 and not r.folded and down.selected) and "*" or "")..r.name.__text or "= "..(r.folded and "+" or "")..r.title.__text end end end end; return table.concat(t,",") end
 local function is(text) assert(rows()==text,rows().." instead of "..text) end
 local function line(name) for _,l in ipairs({b.rows,b.provided}) do for _,r in ipairs(l.rows) do if r:IsShown() and (r.list and r.name.__text==name or r.heading==name) then return r end end end; error("no row "..name) end
-local function only(name) for _,l in ipairs({b.rows,b.provided}) do for i,r in ipairs(l.rows) do if r:IsShown() and r.part=="list" and r.name.__text==name then assert(r.count==1); return l.rows[i+1] end end end; error("no list "..name) end
+local function only(name) for _,l in ipairs({b.rows,b.provided}) do for i,r in ipairs(l.rows) do if r:IsShown() and r.part=="list" and r.name.__text==name then assert(r.count==1 and not r.folded); return l.rows[i+1] end end end; error("no list "..name) end
 -- a list's menu, with what its only build's has besides that
 local function options(name) local r=line(name); local of; if r.count==1 then local o=only(name).options; assert(o:IsShown()); o.__s.OnClick(o); of=menu end
  assert(r.options:IsShown()); r.options.__s.OnClick(r.options); if of then setmetatable(menu,{__index=of}); menu.build=of end end
@@ -76,6 +76,14 @@ lists().Raid(); f:Hide(); TomzopoTools_Toggle(); core.Select("DRUID","Balance");
 options("One"); menu["Linked consumables"].Recommended(); assert(one.link=="recommended" and now()=="recommended","linking the open list should open it")
 options("One"); menu.Duplicate(); accept("Three"); local three=ns.MyLists("DRUID","Balance")[3]; assert(three.link=="recommended"); options("Three"); menu["Linked consumables"].Raid(); assert(now()=="#"..raid.id)
 options("Three"); menu["Linked consumables"].None(); assert(three.link==nil and now()=="#"..raid.id); options("One"); menu["Linked consumables"].Raid(); options("Two"); menu["Linked consumables"].Raid(); assert(one.link==two.link,"two can share one")
+
+-- each tab's lists are folded on their own, though their ids are the same
+do local function fold(name) local a=line(name).fold; a.__s.OnEnter(a); a.__s.OnClick(a) end; assert(one.id==raid.id); local gears=rows(); tab(conTab); lists().Raid(); local cons=rows(); fold("Raid"); fold("Default"); is("= My Lists,+*Raid,Cheap,= Recommended,+Default")
+ tab(gearTab); assert(rows()==gears); fold("One"); tab(conTab); fold("Raid"); fold("Default"); is(cons); tab(gearTab); assert(line("One").folded); fold("One"); assert(rows()==gears)
+ -- and so is the whole section, and the settings are each tab's own
+ local a=b.provided.rows[1].fold; a.__s.OnClick(a); assert(rows():find(",= %+Recommended$")); tab(conTab); is(cons); core.SetFolded(con.book,"DRUID","Balance",nil,false); tab(gearTab); a.__s.OnClick(a); assert(rows()==gears)
+ setOption("hideRecommended",true,TomzopoToolsGearDB); assert(not rows():find("Recommended") and not order():find("Recommended")); tab(conTab); is(cons); assert(order():find("= Recommended,Default"))
+ setOption("hideRecommended",false,TomzopoToolsGearDB); setOption("hideRecommended",true,db); lists().Raid(); assert(not rows():find("Recommended") and not order():find("Recommended")); tab(gearTab); assert(rows()==gears and order():find("= Recommended")); setOption("hideRecommended",false,db); tab(conTab); is(cons); tab(gearTab) end
 
 -- shared with its consumables, both come back, linked to each other
 options("One"); menu.Share(); assert(not dialog.data:find("+",1,true)); options("One"); menu["Share with its consumables"](); local text=dialog.data; assert(text:find("^TZT1!.*%+TZC1!") and not text:find("[|%s]"),text)

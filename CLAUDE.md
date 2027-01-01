@@ -32,10 +32,10 @@ Three addons in one repo and one download. The modules need the core and never e
     and tags.
   - `Minimap.lua`: the minimap button, drawn like LibDBIcon's but without the library. Its place is
     `TomzopoToolsDB.minimapAngle`.
-  - `Settings.lua`: the pages in the game's options, under AddOns: the core's, and one under it for each module with settings.
+  - `Settings.lua`, and `Settings.xml` for its one template: the pages in the game's options, under AddOns: the core's, and one under it for each module with settings.
   - `Updates.lua`: says when there's a newer version, heard from guild and group members' addons.
   - `Dev.lua`: the dev window under the main one. Not in releases. Its switches come from `ns.ListSettings`, a page at a time by a dropdown, and its resets go by
-    each module's `saved`: anything not named there counts as a setting, so add new saved lists to it. `DevInfo.lua`, git-ignored, is
+    each module's `saved`, and the core's `ns.saved`: anything not named there counts as a setting, so add new saved lists to it. `DevInfo.lua`, git-ignored, is
     what it shows about the checkout; `cargo addon dev` writes it, so it's as of the last switch.
 - `TomzopoTools_Gear/` ("TZT: Gear"): `Gear.lua` (slots, collected status, alternatives; no UI), `Lists.lua` (what's in the
   player's own lists, and sharing it; no UI), `UI.lua` (model, picker, item list, the preset, tier and reputation dropdowns)
@@ -191,7 +191,7 @@ Three addons in one repo and one download. The modules need the core and never e
   neither sends nor hears; to see the notice, `/run TomzopoTools.ShowUpdate("v9.9.9")`.
 - The game writes settings straight into the saved tables, then a callback applies them
   (`ns.ApplySheetSettings` in Window.lua, or the function a module gives `Check`). `SetParentInitializer` is avoided
-  since it can taint the game's options. The options can't be opened in combat.
+  since it can taint the game's options: a switch under another (`Check`'s `above`) is a row of our own template instead, `Settings.xml`, with its mixin in Settings.lua. The options can't be opened in combat.
 - With `besideWindows` on (the default), `Place` in Window.lua puts the window right of the game's rightmost open
   window (`GetUIPanel`). Without enough room the newest window stays, as with the game's own: ours closes when another opens,
   and opening ours closes others (not in combat, where that's protected). It used to shrink instead, which was disliked. It isn't registered as a UI panel
@@ -266,6 +266,10 @@ made-up lists. Leave that code in.
   hidden (`ns.ShowTabs`), since it opens right where they are, and they showed over it whatever its strata. It stays open from tab to tab, with the open one's lists.
   A provided list is there once, with the spec's versions under it as its builds (`ProvidedLists`), and opening one picks its version too (`row.version`). A section for each
   version, with the same lists in each, was disliked. The player's lists look the same, with one build or several: a row for the list, which isn't lit, and a short one for each build, the first too (`row.part`).
+  A minus or plus at the left of each list's row, the player's and the recommended alike, folds its builds away (`row.fold`): only that does, and a click on the row still opens the list. The open build's list is lit only while it's folded.
+  Its art is the gold plus and minus of the game's quest tracker, which has a sharp double-size version. The reputation list's boxed ones (`campaign_headericon_open`) have none, so looked pixelated, and in grey were disliked. What's folded is in `TomzopoToolsDB.folded`, by tab, then by the list's id, or class, spec and name for a recommended one (`ns.IsFolded` and `ns.SetFolded` in the core's Lists.lua).
+  The Recommended heading has one too, which folds the whole section for every spec. Settings, off by default, hide the recommended lists: `hideRecommended` everywhere, and `hideRecommendedBrowser` and `hideRecommendedDropdown` in one place each.
+  Gear and Consumables each have their own, in their own saved data and on their own pages (`book.RecommendedSettings` and `book.HidesRecommended` in the core's Lists.lua): one for both on the core's page was disliked. The two are under the first in the options, ticked and grey while it's on. That's only how they look: what was picked in them is kept. The dropdown, also the sheet's, still has them for a spec without lists of the player's own, so there's always something to open and copy. It also kept them while one was open, which looked like the setting didn't work.
   Each version of a spec with several has an `icon` in Specs.lua, from build_data.rs, and a player's build by the same name has it too (`ns.BuildIcon`).
   Every list is under a heading. "My Lists" is only the default one, which can be renamed or deleted too: a fixed section was disliked, and so were
   slim labels for headings. They're large text over a gold line: on the band of a slot page's headings, the grip ran into its ornaments. Deleting a heading deletes its lists, after asking.
@@ -274,7 +278,7 @@ made-up lists. Leave that code in.
   count that the action buttons' code reads, which would taint them. Tags (`ns.TAGS`) use the group finder's role icons and
   the quest log's raid and PvP icons.
 - The provided lists are called Recommended on screen ("Provided" was disliked), and come last, under that heading, in the browser and the dropdowns alike.
-  In the browser they have a pane of their own pinned to the bottom (`b.provided`), in view however far the player's own (`b.rows`) scroll. It's as tall as its lists and their builds, but leaves the player's own `OWN_ROWS`.
+  In the browser they have a pane of their own pinned to the bottom (`b.provided`), in view however far the player's own (`b.rows`) scroll. It's as tall as its lists and their builds, but leaves the player's own `OWN_ROWS`. The divider over it (`b.split`) can be dragged, for all tabs and specs at once (`TomzopoToolsDB.recommendedHeight`): never taller than its lists, and either pane keeps `LEAST_ROWS`. Dragged to where it would be by itself, that's nil again.
 - Headings are called sections on screen. Each has a plus by its gear for a new blank list under it (it had a menu of lists to start from; now those are duplicated instead), and the guild roster's note icon to import one there (it was an Import button at the top, and a download arrow looked odd). The green plus is first, then the others in the same grey, and New Section, with a plus too, is at the foot of the window:
   large green buttons among the rows for both (`AddButton`) were disliked.
 - Lists and headings in the browser are dragged into order, like a slot's items (`RowDrag` in Widgets.lua); Move up and Move down in their menus were replaced.

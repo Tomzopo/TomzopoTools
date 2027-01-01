@@ -19,6 +19,7 @@ Browser.lua
 ListEditor.lua
 Minimap.lua
 Settings.lua
+Settings.xml
 Updates.lua
 #@do-not-package@
 DevInfo.lua

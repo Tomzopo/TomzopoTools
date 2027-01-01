@@ -50,20 +50,24 @@ dev.toggle.__s.OnClick(dev.toggle); assert(not adv:IsShown() and TomzopoToolsDB.
 dev.toggle.__s.OnClick(dev.toggle); core.Docked=docked
 -- its switches are the settings page's, without its dropdowns, and do the same
 local n,switch=0,{}; for k,s in pairs(options) do if k~="registered" and not s.choices then n=n+1 end end
-local m=0; for _,p in ipairs(adv.pages) do for _,c in ipairs(p.checks) do m=m+1; switch[c.key]=c; assert(option(c.key).db==c.db) end end; assert(m==n and n>=5)
+local m=0; for _,p in ipairs(adv.pages) do for _,c in ipairs(p.checks) do m=m+1; switch[c.key]=c; assert(option(c.key,c.db)) end end; assert(m==n and n>=5)
 adv:Update(); local mini=switch.minimap; assert(mini:GetChecked()==TomzopoToolsDB.minimap)
 for _,on in ipairs({false,true}) do mini:SetChecked(on); mini.__s.OnClick(mini); assert(TomzopoToolsDB.minimap==on and TomzopoToolsMinimapButton:IsShown()==on) end
+-- one under another is ticked and grey while that is on, as in the options
+for _,p in ipairs(adv.pages) do for _,c in ipairs(p.checks) do if c.above then local was=c.db[c.above]; assert(c.key:find("^hideRecommended."))
+ c.db[c.above]=true; adv:Update(); assert(c:GetChecked() and c.__en==false and c.label.__alpha==0.5 and not c.db[c.key]); c.db[c.above]=was; adv:Update(); assert(not c:GetChecked() and c.__en and c.label.__alpha==1); covered=(covered or 0)+1 end end end
+assert(covered==4); covered=nil
 -- resets: each asks first, takes only its own part and can be undone
 local function open() popup=nil; adv.reset.__s.OnClick(adv.reset); assert(popup==nil and menu["Reset Settings"] and menu["Reset Lists"] and menu["Reset Everything"],"not a menu") end
 local function press(what) open(); menu[what](); assert(popup and popupTitle:find("reload"),"didn't ask") end
 local function accept() local was=reloads; StaticPopupDialogs.TOMZOPOTOOLS_DEV.OnAccept(nil,popup); assert(reloads==was+1) end
 local gear,char,cons,mine=TomzopoToolsGearDB,TomzopoToolsGearCharDB,TomzopoToolsConsumablesDB,TomzopoToolsCharDB
-gear.custom={k={[1]=5}}; char.seen={[5]=true}; char.tier=true; cons.picks={k={food=7}}; TomzopoToolsDB.minimapAngle=12; TomzopoToolsDB.devReopen=true
-local function whole() return gear.custom.k[1]==5 and char.seen[5] and char.tier and cons.picks.k.food==7 and TomzopoToolsDB.minimapAngle==12 end
+gear.custom={k={[1]=5}}; char.seen={[5]=true}; char.tier=true; cons.picks={k={food=7}}; TomzopoToolsDB.minimapAngle=12; TomzopoToolsDB.devReopen=true; TomzopoToolsDB.folded={gear={["#1"]=true}}
+local function whole() return gear.custom.k[1]==5 and char.seen[5] and char.tier and cons.picks.k.food==7 and TomzopoToolsDB.minimapAngle==12 and TomzopoToolsDB.folded.gear["#1"] end
 open(); assert(menu["Undo Reset"]==nil,"nothing to undo"); press("Reset Settings"); assert(whole() and mine.devBackup==nil,"reset without asking")
 local function undo() press("Undo Reset"); accept(); assert(whole() and mine.devBackup==nil and TomzopoToolsDB.devReopen) end
-accept(); assert(gear.custom.k[1]==5 and char.seen[5] and cons.picks.k.food==7 and char.tier==nil and TomzopoToolsDB.minimapAngle==nil and mine.last==nil and TomzopoToolsDB.devReopen); undo()
-press("Reset Lists"); accept(); assert(gear.custom==nil and cons.picks==nil and char.seen[5] and char.tier and TomzopoToolsDB.minimapAngle==12); undo()
+accept(); assert(gear.custom.k[1]==5 and char.seen[5] and cons.picks.k.food==7 and char.tier==nil and TomzopoToolsDB.minimapAngle==nil and TomzopoToolsDB.folded.gear["#1"] and mine.last==nil and TomzopoToolsDB.devReopen); undo()
+press("Reset Lists"); accept(); assert(gear.custom==nil and cons.picks==nil and TomzopoToolsDB.folded==nil and char.seen[5] and char.tier and TomzopoToolsDB.minimapAngle==12); undo()
 press("Reset Everything"); accept(); assert(next(gear)==nil and next(char)==nil and next(cons)==nil and TomzopoToolsDB.minimap==nil and TomzopoToolsDB.devReopen)
 -- a module that's turned off keeps its part of the backup
 TomzopoToolsGearDB=nil; press("Undo Reset"); accept(); assert(mine.devBackup.TomzopoToolsGearDB.custom.k[1]==5 and cons.picks.k.food==7); TomzopoToolsGearDB=gear; undo()

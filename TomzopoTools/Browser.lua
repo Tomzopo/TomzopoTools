@@ -7,6 +7,7 @@ local WIDTH, HEIGHT, MIN_ROOM = 340, 480, 8
 local HEAD, FOOT = 62, 34 -- the portrait and the spec's name over the lists, and the buttons under them
 local BUILDS_MAX = 30 -- in a shared list
 local OWN_ROWS = 3 -- room the player's own lists always have: with more provided ones than fit under that, those scroll
+local LEAST_ROWS = 2 -- the least either has once the player drags the divider between them
 local b -- the window
 local f -- the main one
 
@@ -168,8 +169,10 @@ function ns.ListsMenu(root, lists)
       end
     end
   end
-  root:CreateTitle("Recommended")
-  for _, one in ipairs(ProvidedLists(lists, spec, version)) do
+  -- Hidden, they're still here if there's nothing else to open
+  local hidden = lists.HidesRecommended("Dropdown") and lists.MyLists(class, spec.name)[1]
+  if not hidden then root:CreateTitle("Recommended") end
+  for _, one in ipairs(hidden and {} or ProvidedLists(lists, spec, version)) do
     if ns.Docked() and #spec.versions > 1 then
       local menu = root:CreateRadio(ns.ListLabel(lists, one.list), function() return Listed() == one.list end)
       for _, build in ipairs(one.builds) do Add(menu, ns.BuildLabel(build.version.name), build.list, build.version) end
@@ -603,6 +606,26 @@ local function AskForImport(heading)
   StaticPopup_Show("TOMZOPOTOOLS_LIST_IMPORT", nil, nil, { page = ns.Page(), class = class, spec = spec.name, heading = heading })
 end
 
+local FOLD_W = 20 -- the minus or plus at the left of a list's row, and of the Recommended heading
+-- The gold ones the game's quest tracker folds its sections with. Keep their colour: in grey they didn't look like the game's.
+local function DrawFold(t, folded)
+  local atlas = folded and "ui-questtrackerbutton-secondary-expand" or "ui-questtrackerbutton-secondary-collapse"
+  if ns.HasAtlas(atlas) then t:SetAtlas(atlas)
+  else t:SetTexture("Interface\\Buttons\\UI-" .. (folded and "Plus" or "Minus") .. "Button-Up") end
+end
+
+local function FoldTip(r)
+  return (r.folded and "Show " or "Hide ") .. (r.list and "builds" or "recommended lists")
+end
+
+local function FoldClick(r) -- without a list it's the Recommended heading, and folds all of them
+  PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
+  GameTooltip:Hide() -- it says what the click just did
+  local class, spec = Lists().Shown()
+  ns.SetFolded(Lists(), class, spec.name, r.list, not r.folded)
+  ns.DrawBrowser()
+end
+
 local function CreateRow(parent)
   local r = ns.CreateRow(parent)
   -- A heading is large text over a gold line. The band of the slot pages' headings has ornaments at its ends, which the grip ran into.
@@ -629,6 +652,10 @@ local function CreateRow(parent)
     t:SetAtlas("QuestLog-icon-setting")
     t:SetDesaturated(true)
   end, function() OpenRowMenu(r) end)
+  -- on a list: hides and shows its builds, and on the Recommended heading what's under it. As tall as the row, so a click just beside it doesn't open the list
+  r.fold = ns.IconButton(r, function() return FoldTip(r) end, function(t) DrawFold(t, r.folded) end, function() FoldClick(r) end)
+  r.fold:SetSize(FOLD_W, ns.TALL_ROW_H - 4)
+  r.fold:SetPoint("LEFT", 3, 0)
   r.add = ns.IconButton(r, "New list", DrawPlus, function() NewList(r.heading) end) -- on the player's headings: a list under it
   r.import = ns.IconButton(r, "Import list", DrawImport, function() AskForImport(r.heading) end) -- and one that goes under it
   r.import:SetPoint("RIGHT", r.options, "LEFT", -4, 0)
@@ -636,19 +663,28 @@ local function CreateRow(parent)
   return r
 end
 
--- line: { list, version = the one it's provided for, part, count = as for ListMenu } or { heading, mine = it's the player's own }. group: on the player's
+-- line: { list, version = the one it's provided for, part, count = as for ListMenu, folded = its builds are hidden } or { heading, mine = it's the player's own, folds = it has a minus or plus, folded }. group: on the player's
 -- lists and headings, the heading they're under.
 local function FillRow(r, line)
   local lists, list = Lists(), line.list
-  local _, _, version, listed = lists.Shown()
+  local class, spec, version, listed = lists.Shown()
   r.list, r.version, r.heading, r.group = list, line.version, line.mine and line.heading or nil, line.group
   local part = line.part
   r.part, r.count = part, line.count
   r.movable = r.heading ~= nil or list ~= nil and list.id ~= nil and part ~= "build"
   r:Indent(part == "build" and 24 or 0)
+  r.folded = line.folded or false
+  local folds = part == "list" or line.folds or false
+  r.fold:SetShown(folds)
+  if folds then r.fold:Draw() end
+  if part == "list" then r.icon:SetPoint("LEFT", FOLD_W + 4 + ns.ROW_INSET, 0) end -- right of the minus, as is the title
+  r.title:SetPoint("LEFT", folds and FOLD_W + 4 or 4, 0)
   r.grip:SetShown(r.movable)
   if r.movable then r:RegisterForDrag("LeftButton") else r:RegisterForDrag() end
-  r.selected, r.still = list ~= nil and list == listed and part ~= "list", list == nil -- the open build is lit, not its list
+  -- the open build is lit, and not its list, unless that's folded
+  if part == "list" then r.selected = r.folded and lists.MainList(class, spec.name, listed) == list
+  else r.selected = list ~= nil and list == listed end
+  r.still = list == nil
   r:EnableMouse(list ~= nil or r.heading ~= nil)
   for _, part in ipairs({ r.box, r.icon, r.border, r.name, r.source }) do part:SetShown(list ~= nil) end
   r.mark:Hide()
@@ -678,23 +714,26 @@ local function FillRow(r, line)
 end
 
 -- The player's own lists, and the provided ones, which have a pane of their own. A list has a row for itself and a short one for each of its builds,
--- also if there's just one.
+-- also if there's just one. A folded list has only its own, and the folded Recommended section its heading. A setting leaves that out altogether.
 local function Lines()
   local lists, lines = Lists(), {}
   local class, spec, version = lists.Shown()
   for _, heading in ipairs(lists.Headings(class, spec.name)) do
     lines[#lines + 1] = { heading = heading, mine = true, group = heading }
     for _, list in ipairs(lists.ListsUnder(class, spec.name, heading)) do
-      local builds = lists.Builds(class, spec.name, list)
-      lines[#lines + 1] = { list = list, group = heading, part = "list", count = #builds + 1 }
+      local builds, folded = lists.Builds(class, spec.name, list), ns.IsFolded(lists, class, spec.name, list)
+      lines[#lines + 1] = { list = list, group = heading, part = "list", count = #builds + 1, folded = folded }
       table.insert(builds, 1, list)
-      for _, build in ipairs(builds) do lines[#lines + 1] = { list = build, group = heading, part = "build", short = true } end
+      for _, build in ipairs(folded and {} or builds) do lines[#lines + 1] = { list = build, group = heading, part = "build", short = true } end
     end
   end
-  local provided = { { heading = "Recommended" } }
-  for _, one in ipairs(ProvidedLists(lists, spec, version)) do
-    provided[#provided + 1] = { list = one.list, version = one.version, part = "list", count = #one.builds }
-    for _, build in ipairs(one.builds) do
+  if lists.HidesRecommended("Browser") then return lines, {} end
+  local hidden = ns.IsFolded(lists, class, spec.name)
+  local provided = { { heading = "Recommended", folds = true, folded = hidden } }
+  for _, one in ipairs(hidden and {} or ProvidedLists(lists, spec, version)) do
+    local folded = ns.IsFolded(lists, class, spec.name, one.list)
+    provided[#provided + 1] = { list = one.list, version = one.version, part = "list", count = #one.builds, folded = folded }
+    for _, build in ipairs(folded and {} or one.builds) do
       provided[#provided + 1] = { list = build.list, version = build.version, part = "build", short = true }
     end
   end
@@ -755,6 +794,72 @@ local function FitRows()
   for _, rows in ipairs({ b.rows, b.provided }) do rows:SetPoint("BOTTOMRIGHT", right, 10) end
 end
 
+-- How much the two panes have between them, and the least one can be dragged to.
+local function Room() return (b:GetHeight() or HEIGHT) - HEAD - FOOT - 2 end
+local function Least() return LEAST_ROWS * b.rows:RowHeight() + 20 end
+
+-- The provided lists' pane is as tall as what's in it (b.needs) if there's room, or less if the player has dragged it smaller.
+local function SizePanes()
+  local picked = TomzopoToolsDB.recommendedHeight
+  local most = Room() - (picked and Least() or OWN_ROWS * b.rows:RowHeight() + 20)
+  b.providedPane:SetHeight(math.min(b.needs, picked or most, most))
+  local movable = b.needs > Least()
+  b.split:EnableMouse(movable)
+  b.split.grip:SetShown(movable)
+end
+
+-- Dragged to where it would be by itself, it's by itself again, so a spec with more lists isn't held to this one's height.
+local function DragSplit(split)
+  local _, y = GetCursorPosition()
+  local height = math.max(Least(), math.min(split.height + y / b:GetEffectiveScale() - split.y, Room() - Least(), b.needs))
+  local fits = b.needs <= Room() - (OWN_ROWS * b.rows:RowHeight() + 20)
+  TomzopoToolsDB.recommendedHeight = not (fits and height >= b.needs) and height or nil
+  SizePanes()
+  for _, rows in ipairs({ b.rows, b.provided }) do rows:ScrollBy(0) end -- back in reach of their ends
+  FitRows()
+end
+
+-- The divider between the panes, with the same arrows as rows that can be dragged.
+local function CreateSplit()
+  local split = CreateFrame("Frame", nil, b.providedPane)
+  split:SetHeight(12)
+  split:SetPoint("LEFT", b.providedPane, "TOPLEFT", 0, 1)
+  split:SetPoint("RIGHT", b.providedPane, "TOPRIGHT", 0, 1)
+  split:SetFrameLevel(b.providedPane:GetFrameLevel() + 20)
+  local line = ns.LyingDivider(split, "ARTWORK")
+  line:SetPoint("LEFT")
+  line:SetPoint("RIGHT")
+  local middle = CreateFrame("Frame", nil, split)
+  middle:SetSize(30, 16)
+  middle:SetPoint("CENTER")
+  split.grip = ns.Grip(middle)
+  function split:Stop()
+    self:SetScript("OnUpdate", nil)
+    self.grip:Light(self:IsMouseOver())
+  end
+  split:SetScript("OnEnter", function(self)
+    self.grip:Light(true)
+    if self:GetScript("OnUpdate") then return end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText("Drag to resize", 1, 1, 1)
+    GameTooltip:Show()
+  end)
+  split:SetScript("OnLeave", function(self)
+    GameTooltip:Hide()
+    if not self:GetScript("OnUpdate") then self.grip:Light(false) end
+  end)
+  split:SetScript("OnMouseDown", function(self, button)
+    if button ~= "LeftButton" then return end
+    GameTooltip:Hide()
+    local _, y = GetCursorPosition()
+    self.y, self.height = y / b:GetEffectiveScale(), b.providedPane:GetHeight()
+    self:SetScript("OnUpdate", DragSplit)
+  end)
+  split:SetScript("OnMouseUp", split.Stop)
+  split:SetScript("OnHide", split.Stop)
+  return split
+end
+
 local function CreateBrowser()
   b = CreateFrame("Frame", "TomzopoToolsListsFrame", f, "PortraitFrameTemplate")
   b:Hide()
@@ -787,7 +892,7 @@ local function CreateBrowser()
   b.providedPane:SetPoint("BOTTOMRIGHT", -ns.EDGE, FOOT)
   local pane = ns.SidePane(b)
   pane:SetPoint("TOPLEFT", ns.EDGE, -HEAD)
-  pane:SetPoint("BOTTOMRIGHT", b.providedPane, "TOPRIGHT", 0, 2)
+  b.ownPane = pane -- its foot is set by ns.DrawBrowser
   local function RowsIn(parent)
     local rows = ns.CreateRowList(parent, CreateRow, FillRow)
     rows:SetPoint("TOPLEFT", 10, -10)
@@ -796,6 +901,7 @@ local function CreateBrowser()
     return rows
   end
   b.rows, b.provided = RowsIn(pane), RowsIn(b.providedPane)
+  b.split = CreateSplit()
   b.section = ns.TextButton(b, 130, function() AskForHeading(Lists()) end)
   b.section:SetPoint("BOTTOMLEFT", 10, 8)
   b.section:SetText("     New Section") -- room for the plus
@@ -829,8 +935,11 @@ function ns.DrawBrowser()
   b:SetTitle(Lists().title)
   ns.SetDropdownText(b.spec, ns.SpecText())
   local own, provided = Lines()
-  local most = (b:GetHeight() or HEIGHT) - HEAD - FOOT - 2 - (OWN_ROWS * b.rows:RowHeight() + 20)
-  b.providedPane:SetHeight(math.min(b.provided:LinesHeight(provided) + 20, most))
+  b.needs = b.provided:LinesHeight(provided) + 20
+  SizePanes()
+  local shown = provided[1] ~= nil
+  b.providedPane:SetShown(shown)
+  if shown then b.ownPane:SetPoint("BOTTOMRIGHT", b.providedPane, "TOPRIGHT", 0, 2) else b.ownPane:SetPoint("BOTTOMRIGHT", -ns.EDGE, FOOT) end
   b.rows:SetLines(own)
   b.provided:SetLines(provided)
   FitRows()
