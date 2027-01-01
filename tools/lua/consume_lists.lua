@@ -33,13 +33,13 @@ TomzopoTools_Toggle(); local f=TomzopoToolsFrame; local gearTab,conTab=f.pages.g
 local function tab(t) t.__up(t,"LeftButton",true) end
 local function lists() return build(f.lists.__gen) end
 local function order() return table.concat(lists().order,",") end
-assert(order()=="= Recommended,*Tier 1,Pre-Raid,Browse lists..."); assert(f.preset:IsShown()); tab(conTab); assert(not f.preset:IsShown() and not f.rep:IsShown(),"Gear's dropdowns on another tab"); assert(order()=="= Recommended,*Default,Browse lists..." and f.lists.__text:find("Default") and f.lists:IsShown() and not f.editButton:IsShown(),order())
+assert(order()=="= Recommended,*Tier 1,Pre-Raid,Manage lists..."); assert(f.preset:IsShown()); tab(conTab); assert(not f.preset:IsShown() and not f.rep:IsShown(),"Gear's dropdowns on another tab"); assert(order()=="= Recommended,*Default,Manage lists..." and f.lists.__text:find("Default") and f.lists:IsShown() and not f.editButton:IsShown(),order())
 local function row(slot,alt) for _,r in ipairs((f.consumes.page:IsShown() and f.consumes.page.list or f.consumes.rows).rows) do if r:IsShown() and r.entry and r.entry.slot==slot and r.alt==alt then return r end end error("no row "..slot) end
 local function click(r,b) r.__s.OnClick(r,b or "LeftButton") end
 -- the recommended list can't be changed: picking, clearing and amounts offer a copy, which has the change
 click(row("flask")); click(row("flask",other)); assert(dialog.title:find("can't be changed") and dialog.editBox.t=="My Consumables" and next(con.MyLists("DRUID","Balance"))==nil)
 dialog=nil; f.consumes.page.back.__s.OnClick(); assert(row("flask").entry.id==rec.flask); click(row("flask")); click(row("flask",other)); accept("Raid")
-local raid=con.MyLists("DRUID","Balance")[1]; assert(f.lists.__text:find("Raid") and row("flask").entry.id==other and char.list[KEY]=="#"..raid.id and order()=="= My Lists,*Raid,= Recommended,Default,Browse lists...",order())
+local raid=con.MyLists("DRUID","Balance")[1]; assert(f.lists.__text:find("Raid") and row("flask").entry.id==other and char.list[KEY]=="#"..raid.id and order()=="= My Lists,*Raid,= Recommended,Default,Manage lists...",order())
 local function want(slot,t) local b=row(slot).want; b:SetText(t); b.__s.OnTextChanged(b,true) end
 want("flask","4"); lists().Default(); assert(row("flask").entry.id==rec.flask and row("flask").want.__text=="1" and char.list[KEY]=="recommended"); want("flask","9"); assert(row("flask").entry.want==1)
 local box=row("flask").want; box.__s.OnEditFocusGained(box); assert(dialog.which=="TOMZOPOTOOLS_LIST_NAME"); dialog=nil; click(row("flask"),"RightButton"); assert(not menu["Restore recommended"]); menu["Clear slot"](); accept("Cheap")
@@ -48,7 +48,7 @@ do local r=row("flask"); assert(r.entry.id==nil and r.entry.changed,"an empty sl
 click(row("flask")); click(row("flask",rec.flask)); assert(raid.picks.flask[1].want==4 and not row("flask").entry.changed); click(row("flask")); click(row("flask",other))
 
 -- the browser stays open from tab to tab, with that tab's lists
-lists()["Browse lists..."](); local b=TomzopoToolsListsFrame; assert(b:IsShown() and b.__title=="Consumable Lists",b.__title)
+lists()["Manage lists..."](); local b=TomzopoToolsListsFrame; assert(b:IsShown() and b.__title=="Consumable Lists",b.__title)
 local function rows() local t={}; for _,r in ipairs(b.rows.rows) do if r:IsShown() then t[#t+1]=r.list and (r.selected and "*" or "")..r.name.__text or "= "..r.title.__text end end; return table.concat(t,",") end
 local function is(text) assert(rows()==text,rows().." instead of "..text) end
 local function line(name) for _,r in ipairs(b.rows.rows) do if r:IsShown() and (r.list and r.name.__text==name or r.heading==name) then return r end end; error("no row "..name) end
@@ -95,6 +95,6 @@ click(row("flask")); click(row("flask",other)); assert(row("flask").entry.id==ot
 
 -- beside the sheet, in the one dropdown for lists and versions
 f:Hide(); CharacterFrame=new("f"); CharacterFrame.__shown=true; CharacterFrame.__w=540; for _,x in ipairs(frames) do if x.__ev and x.__ev.PLAYER_ENTERING_WORLD then x.__s.OnEvent(x,"PLAYER_ENTERING_WORLD") end end; flush()
-core.Select("DRUID","Feral Bear"); local function sheet() return build(f.dropdown.__gen) end; assert(f.dropdown.__text=="Bear: Default" and not f.lists:IsShown() and table.concat(sheet().order,",")=="= Recommended: Bear,*Default,= Recommended: Hybrid,Default,Browse lists...",f.dropdown.__text)
+core.Select("DRUID","Feral Bear"); local function sheet() return build(f.dropdown.__gen) end; assert(f.dropdown.__text=="Bear: Default" and not f.lists:IsShown() and table.concat(sheet().order,",")=="= Recommended: Bear,*Default,= Recommended: Hybrid,Default,Manage lists...",f.dropdown.__text)
 click(row("Strength"),"RightButton"); menu["Clear slot"](); accept("Tank"); assert(f.dropdown.__text=="Tank" and row("Strength").entry.id==nil)
 print=oldPrint; print("consumable lists checked")

@@ -21,10 +21,10 @@ it anywhere; it then opens where you left it.
 The dropdown under the list is for presets: combinations of the list's own items, such as what to wear for a boss. It's on **BiS**, and grey for
 lists that have no presets yet. Where WowSims has a cheaper Pre-Raid list, its items are among the alternatives.
 
-The Tier 1 and Pre-Raid lists can't be changed, but you can copy them. The book beside the settings icon, or **Browse lists** at the end of the list dropdown, opens a window with
+The Tier 1 and Pre-Raid lists can't be changed, but you can copy them. The **Manage lists** button, or the same at the end of the list dropdown, opens a window with
 every list for the spec. Your lists are in sections of your own: click the plus on one to make a list there, blank or as a copy, and click the small gear on
 one to share or delete it, or to set its name, icon and tags (tank, healer, damage, PvE and PvP). Drag a list or section to move it. **Share** gives you text to send to another player, who pastes it under **Import**.
-The window can be dragged anywhere, or **Attach** puts it beside the main one.
+It folds out of the main window's side if there's room. **Pop out** makes it a window you can drag anywhere, and **Attach** puts it back.
 
 Consumables have lists of their own on their tab, made and shared the same way, with how many you want of each in them. A gear list can be linked to one under
 **Linked consumables** in its menu: opening the gear list then opens those consumables too, and you can share the two together.
