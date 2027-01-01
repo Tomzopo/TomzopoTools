@@ -1,0 +1,2 @@
+# A shell script: Git on Windows would otherwise give it Windows line endings, which break it
+.agents/prepare text eol=lf
