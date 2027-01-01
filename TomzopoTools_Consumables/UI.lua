@@ -2,10 +2,21 @@ local _, ns = ...
 local core = TomzopoTools
 
 local CHECK, CROSS, EDGE = core.CHECK, core.CROSS, core.EDGE
-local module = { id = "consumes", name = "Consumables", icon = "Interface\\Icons\\INV_Potion_41", order = 2, Init = ns.InitDB }
-module.saved = { ["TomzopoToolsConsumablesDB.picks"] = "lists", ["TomzopoToolsConsumablesCharDB.wants"] = "lists" }
+local module = { id = "consumes", name = "Consumables", icon = "Interface\\Icons\\INV_Potion_41", order = 2 }
+function module.Init()
+  ns.InitDB()
+  if ns.MovePicks() > 0 then
+    core.Print("Consumables now come in lists, and the recommended ones can't be changed. Your picks and amounts are now lists of your own, in the list dropdown of the Consumables tab.")
+  end
+end
+module.saved = {
+  ["TomzopoToolsConsumablesDB.lists"] = "lists", ["TomzopoToolsConsumablesDB.lastList"] = "lists", ["TomzopoToolsConsumablesDB.headings"] = "lists",
+  ["TomzopoToolsConsumablesCharDB.list"] = "lists",
+  ["TomzopoToolsConsumablesDB.picks"] = "lists", ["TomzopoToolsConsumablesCharDB.wants"] = "lists", -- from before there were lists
+}
 local f                    -- main window, the core's
 local class, spec, version -- current selection; spec and version are the ones in ns.Classes here
+local listed               -- the open list
 local open                 -- the slot whose page has taken the list's place
 -- the full window: the width of the picks, with the shopping list beside them. Then their columns: the width of the names,
 -- where the slots (in compact rows) and the effects start and where the effects end, and for alternatives, which have no
@@ -22,17 +33,20 @@ local asked = {}    -- items the game has been asked about, once each
 -- enough in the bags, enough with the bank, not enough
 local STATUS_COLOR = { ready = { 0.1, 0.8, 0.2 }, bank = { 1, 0.82, 0 }, short = { 1, 0.2, 0.15 } }
 
-local function ConsumeKey() return ns.ConsumeKey(class, spec, version) end
 local function ClosePage()
   open = nil
   f.consumes.page:Hide()
   f.consumes.main:Show()
 end
-local function PickConsume(slot, id)
+-- Changes the open list, or if it's the recommended one, a copy the player is asked to name.
+local function Change(change)
+  if not listed.id then return core.AskForCopy(ns.book, change) end
+  change(listed)
   ClosePage()
-  ns.SetConsume(ConsumeKey(), version, slot, id)
   core.Refresh()
 end
+local function PickConsume(slot, id) Change(function(list) ns.SetPick(list, slot, id) end) end -- no id empties it
+local function RestoreConsume(slot) PickConsume(slot, ns.RecommendedPick(version, slot)) end
 
 local function StatText(s) return ("+%s%s %s%s"):format(s[2], s[3] and "%" or "", s[1], s[4] and " " .. s[4] or "") end
 -- What it gives, with what another pick already covers in grey.
@@ -56,8 +70,8 @@ end
 local function OpenConsumeMenu(owner, e)
   MenuUtil.CreateContextMenu(owner, function(_, root)
     root:CreateTitle(e.label)
-    if e.id then root:CreateButton("Clear slot", function() PickConsume(e.slot, 0) end) end
-    if e.custom then root:CreateButton("Restore recommended", function() PickConsume(e.slot, nil) end) end
+    if e.id then root:CreateButton("Clear slot", function() PickConsume(e.slot, nil) end) end
+    if e.changed then root:CreateButton("Restore recommended", function() RestoreConsume(e.slot) end) end
   end)
 end
 
@@ -70,7 +84,7 @@ local function ConsumeClick(self, button)
   local e = self.entry
   if not e or core.LinkClicked(self.alt or e.id) then return end
   if button == "RightButton" then
-    if not self.alt and (e.id or e.custom) then OpenConsumeMenu(self, e) end
+    if not self.alt and (e.id or e.changed) then OpenConsumeMenu(self, e) end
   elseif self.alt then
     PickConsume(e.slot, self.alt)
   elseif self.selected then -- already in use
@@ -105,7 +119,8 @@ local function ConsumeEnter(self)
   GameTooltip:Show()
 end
 
--- How many the player wants. Saved as it's typed, since clicking elsewhere doesn't end the typing.
+-- How many the player wants. Saved as it's typed, since clicking elsewhere doesn't end the typing. Clicking it on the recommended list
+-- offers a copy, where it can be changed.
 local function CreateWant(row)
   local box = CreateFrame("EditBox", nil, row, "InputBoxTemplate")
   box:SetSize(34, 18)
@@ -115,14 +130,20 @@ local function CreateWant(row)
   box:SetJustifyH("CENTER")
   box:SetFontObject(core.Font("GameFontHighlightSmall"))
   box:SetScript("OnTextChanged", function(self, typed)
-    if not typed or not self.slot then return end
-    ns.SetWant(self.key, self.slot, tonumber(self:GetText()))
+    if not typed or not self.slot or not self.list.id then return end
+    ns.SetWant(class, self.list, self.slot, tonumber(self:GetText()))
     core.Refresh()
   end)
-  box:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
+  box:SetScript("OnEditFocusGained", function(self)
+    if self.list and not self.list.id then
+      self:ClearFocus()
+      return core.AskForCopy(ns.book)
+    end
+    self:HighlightText()
+  end)
   box:SetScript("OnEditFocusLost", function(self)
     self:HighlightText(0, 0)
-    if self.slot then self:SetText(tostring(ns.GetWant(self.key, self.slot))) end -- blank and 0 are the default
+    if self.slot then self:SetText(tostring(ns.GetWant(class, self.list, self.slot))) end -- blank and 0 are the default
   end)
   box:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
   box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
@@ -138,12 +159,11 @@ end
 
 -- Leaves the text alone while the player is typing in it.
 local function FillWant(box, e)
-  local key = ConsumeKey()
   if box:HasFocus() then
-    if box.slot == e.slot and box.key == key then return end
+    if box.slot == e.slot and box.list == listed then return end
     box:ClearFocus()
   end
-  box.slot, box.key = e.slot, key
+  box.slot, box.list = e.slot, listed
   box:SetText(tostring(e.want))
 end
 
@@ -339,7 +359,7 @@ local function CreatePage(pane)
   p.back = core.BackButton(p, function() ClosePage(); core.Refresh() end)
   p.list = core.CreateRowList(p, CreateConsumeRow, FillConsume)
   p.list:SetPoint("TOPLEFT", 12, -34)
-  p.reset = core.MenuLine(p, "Restore recommended", function() if open then PickConsume(open, nil) end end)
+  p.reset = core.MenuLine(p, "Restore recommended", function() if open then RestoreConsume(open) end end)
   p.reset:SetPoint("BOTTOMLEFT", 12, 10)
   p.reset:SetPoint("RIGHT", -12, 0)
   return p
@@ -384,8 +404,31 @@ function module.Select()
   class = core.selected.class
   spec = core.Named(ns.Classes[class], core.selected.spec.name)
   version = core.Named(spec.versions, core.selected.version.name)
+  listed = ns.OpenedList(class, spec, version)
   ClosePage()
 end
+
+-- What the core asks of its lists: see the top of its Core.lua.
+local lists = ns.book
+module.lists = lists
+lists.title, lists.prefix, lists.linkable = "Consumable Lists", "TZC", true
+function lists.Shown() return class, spec, version, listed, listed end
+function lists.Provided(v) return { ns.Recommended(v) } end
+function lists.Name(list) return list.name end
+function lists.Icon(list) return list.icon or module.icon end
+function lists.Source() return "WowSims", core.SimPage(core.selected.spec) end
+function lists.CopyName() return "My Consumables" end
+function lists.Status(list)
+  local _, ready, _, total = ns.BuildConsumes(class, version, list)
+  return total > 0 and ready .. " / " .. total .. " ready" or "Blank"
+end
+function lists.New(c, s, _, name, from) return ns.NewList(c, s.name, name, from) end
+function lists.Open(list, newClass, newSpec, newVersion)
+  ns.ChooseList(newClass, newSpec, newVersion or version.name, list.id or "recommended")
+  core.Select(newClass, newSpec, newVersion or version.name)
+end
+function lists.Export(list, c, s) return ns.ExportList(c, s.name, list) end
+lists.Read, lists.Import, lists.Choose = ns.ReadList, ns.ImportList, ns.ChooseList
 
 -- Draws a list that ends side from the right and foot from the bottom, with room for the scroll bar only when there is one.
 local function DrawList(list, lines, side, foot)
@@ -402,13 +445,13 @@ local function DrawPage(e, options)
     lines[2] = { entry = e, current = true }
   end
   if #options > 0 then lines[#lines + 1] = { heading = "Alternatives" } end
-  local first = (ns.ConsumeSets[version.consumes] or {})[e.slot]
+  local first = ns.RecommendedPick(version, e.slot)
   for _, id in ipairs(options) do lines[#lines + 1] = { entry = e, alt = id, recommended = id == first } end
   p.back.title:SetText(e.label)
-  p.reset:SetShown(e.custom or false)
+  p.reset:SetShown(e.changed or false)
   pane.main:Hide()
   p:Show()
-  DrawList(p.list, lines, 12, e.custom and 34 or 12)
+  DrawList(p.list, lines, 12, e.changed and 34 or 12)
 end
 
 local function DrawShopping(options)
@@ -424,13 +467,13 @@ end
 function module.Refresh()
   local docked, hasOptions = core.Docked(), {}
   local ready, bank, total
-  consumes, ready, bank, total = ns.BuildConsumes(ConsumeKey(), version)
+  consumes, ready, bank, total = ns.BuildConsumes(class, version, listed)
   local lines, section, empty = {}, nil, 0
   for _, e in ipairs(consumes) do
     local options = ns.GetConsumeOptions(class, spec, version, e.slot, e.id)
     hasOptions[e.slot] = #options > 0
-    -- a slot the player cleared stays in view, so it can be filled again, and so does ammo, which WowSims only picks for hunters
-    local hide = not e.id and not e.custom and not (e.slot == "ammo" and #options > 0)
+    -- a slot the player left empty stays in view if something is recommended for it, and so does ammo, which WowSims only picks for hunters
+    local hide = not e.id and not e.changed and not (e.slot == "ammo" and #options > 0)
     if hide and #options > 0 then empty = empty + 1 end
     if not hide or (showEmpty and #options > 0) then
       if section ~= e.section then
@@ -444,7 +487,7 @@ function module.Refresh()
   if empty > 0 then lines[#lines + 1] = { toggle = showEmpty and "Hide empty slots" or "Show " .. empty .. " empty slots" } end
   DrawList(f.consumes.rows, lines, 10, 8)
   if not docked then DrawShopping(hasOptions) end
-  core.SetProgress(ready, total, ready .. " / " .. total .. " ready" .. (bank > 0 and ", " .. bank .. " in bank" or ""))
+  core.SetProgress(ready, total, total == 0 and "Blank: nothing picked yet" or ready .. " / " .. total .. " ready" .. (bank > 0 and ", " .. bank .. " in bank" or ""))
 end
 
 function module.Settings(Header, Check)

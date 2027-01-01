@@ -21,16 +21,28 @@ ns.selected = {} -- class, spec and version, the last two from ns.Classes. Only 
 --   Scan()                          bags, bank or worn gear changed, even with the window closed
 --   Create(f)                       builds its part of the window, once
 --   Select()                        ns.selected changed
---   Header(docked)                  the core has placed the dropdowns; add to them or move them
+--   Header(docked, shown)           the core has placed the dropdowns; add to them or move them if its tab is open (shown), and hide its own if not
 --   Layout(shown, docked, w, h)     shows, hides and places its part; shown is whether its tab is open
 --   Show(), Hide()                  its tab was opened or left, or the window was with it open
 --   Refresh()                       draws its tab
 --   Expand()                        the panel beside the sheet is about to become the full window: anything saved under
 --                                   "sheet" (ns.PlaceKey) should go under "last" too, so it shows the same
---   Credit(), Source()              who its data is from: the text, and a name and link. Gear's list browser shows its
---                                   own
---   VersionMenu(root, version)      splits versions further, in the one dropdown there is on the sheet. Called for each version in
---                                   turn, and says which it is
+--   Credit(), Source()              who its data is from: the text, and a name and link. The list browser has its own, under lists
+-- Its tab can have lists, which the core shows in the list dropdown and the list browser. Then it has
+--   lists            ns.NewBook's functions for the player's own (Lists.lua), and these. A list is either one of those, which has an id, or provided.
+--     title                         the list browser's, on its tab
+--     prefix                        what its shared text starts with: TZ and a letter of its own
+--     linkable                      whether other modules' lists can be linked to one of these. It then has Choose
+--     Shown()                       class, spec and version, as in its own data, the open list, and the version of it in use
+--     Provided(version)             the lists that come with the addon
+--     Name(list), Icon(list)        as shown
+--     Status(list)                  how much of it there is, for the browser
+--     Source(list)                  who a provided one is from: a name and link
+--     CopyName(list)                what to call a copy of a provided one
+--     New(class, spec, version, name, from)   makes one of the player's, blank or as a copy of from, which is the spec's
+--     Open(list, class, specName, versionName, editing)   opens it. Without a version, the open one
+--     Export(list, class, spec, version), Read(text), Import(read)   sharing: see Lists.lua
+--     Choose(class, specName, versionName, link)   makes the linked list the open one, from the next ns.Select
 ns.modules = {}
 ns.pages = {} -- the ones with a tab
 function ns.RegisterModule(module)

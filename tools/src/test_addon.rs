@@ -23,6 +23,7 @@ const MADE_UP: &str = include_str!("../lua/made_up.lua");
 const MADE_UP_CONSUMES: &str = include_str!("../lua/made_up_consumes.lua");
 const LISTS: &str = include_str!("../lua/lists.lua");
 const BROWSER: &str = include_str!("../lua/browser.lua");
+const CONSUME_LISTS: &str = include_str!("../lua/consume_lists.lua");
 const SHEET: &str = include_str!("../lua/sheet.lua");
 const ALONE: &str = include_str!("../lua/alone.lua");
 const ALONE_GEAR: &str = include_str!("../lua/alone_gear.lua");
@@ -44,14 +45,14 @@ impl Addons {
     fn files(&self, addon: &str) -> Vec<&'static str> {
         match addon {
             CORE => {
-                let mut files = vec!["Specs.lua", "Core.lua", "Widgets.lua", "Window.lua", "Minimap.lua", "Settings.lua", "Updates.lua"];
+                let mut files = vec!["Specs.lua", "Core.lua", "Lists.lua", "Widgets.lua", "Window.lua", "Browser.lua", "ListEditor.lua", "Minimap.lua", "Settings.lua", "Updates.lua"];
                 if !self.release {
                     files.extend(["DevInfo.lua", "Dev.lua"]);
                 }
                 files
             }
-            GEAR => vec!["Data.lua", "Gear.lua", "Lists.lua", "UI.lua", "Browser.lua", "ListEditor.lua"],
-            _ => vec!["Data.lua", "Consumables.lua", "UI.lua"],
+            GEAR => vec!["Data.lua", "Gear.lua", "Lists.lua", "UI.lua"],
+            _ => vec!["Data.lua", "Consumables.lua", "Lists.lua", "UI.lua"],
         }
     }
 
@@ -172,6 +173,7 @@ pub fn run(folder: &Path, release: bool) -> Result<()> {
 
     addons.alone(&[GEAR], &[("lists.lua", LISTS)])?;
     addons.alone(&[GEAR], &[("browser.lua", BROWSER)])?;
+    addons.alone(&[GEAR, CONS], &[("consume_lists.lua", CONSUME_LISTS)])?;
 
     // Each module on its own. With only one there are no tabs, and a tab saved for one that's off is ignored.
     let (gear, consumes) = (("", "ID,OTHER=\"gear\",\"consumes\" "), ("", "ID,OTHER=\"consumes\",\"gear\" "));

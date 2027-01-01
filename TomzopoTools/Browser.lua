@@ -1,18 +1,19 @@
 -- The list browser: a window of its own with the player's lists under their own headings, and the provided ones to copy. It floats
--- where it's dragged, or attaches to the side of the main window (TomzopoToolsGearDB.browserAttached). It belongs to the main window, so it closes
--- with it, and shows the lists of the spec that's open there.
+-- where it's dragged, or attaches to the side of the main window (TomzopoToolsDB.browserAttached). It belongs to the main window, so it closes
+-- with it, and shows the open tab's lists for the spec that's open there. The top of Core.lua has what a module gives for its lists.
 local _, ns = ...
-local core = TomzopoTools
 
 local WIDTH, HEIGHT, MIN_ROOM = 340, 480, 8
 local HEAD, FOOT = 62, 34 -- the portrait and the spec's name over the lists, and the buttons under them
 local b -- the window
-local f -- the main one, the core's
+local f -- the main one
+
+local function Lists() return ns.Page().lists end -- the open tab's
 
 ---------------------------------------------------------------- asking
 -- Asks for a name. data: { text = what's in the box to start with, accept = function(name) }.
 local function AcceptName(dialog, data)
-  local name = core.PopupEditBox(dialog):GetText() or ""
+  local name = ns.PopupEditBox(dialog):GetText() or ""
   if ns.CleanName(name) then data.accept(name) end
 end
 StaticPopupDialogs["TOMZOPOTOOLS_LIST_NAME"] = {
@@ -30,7 +31,7 @@ local function AskForName(question, text, accept)
   StaticPopup_Hide("TOMZOPOTOOLS_LIST_NAME") -- so a second question replaces the first
   local dialog = StaticPopup_Show("TOMZOPOTOOLS_LIST_NAME", question, nil, { text = text, accept = accept })
   if not dialog then return end
-  local box = core.PopupEditBox(dialog)
+  local box = ns.PopupEditBox(dialog)
   box:SetText(text)
   box:HighlightText()
   box:SetFocus()
@@ -42,19 +43,40 @@ StaticPopupDialogs["TOMZOPOTOOLS_LIST_DELETE"] = {
   OnAccept = function(_, accept) accept() end,
 }
 
--- Opens an imported list, or says where it went: beside the character sheet there's only the player's own class.
+-- The text can be of a list for any tab, or of two linked together. Opens the list, on its own tab, or says where it went: beside the
+-- character sheet there's only the player's own class. Nothing is saved unless all of it can be read.
 local function Import(text)
-  local read, why = ns.ReadList(text)
-  if not read then return core.Print(why) end
-  local list = ns.ImportList(read)
-  core.Print("Imported " .. list.name .. " for " .. read.spec .. " " .. core.ClassName(read.class) .. ".")
-  if f:IsShown() and not (core.Docked() and read.class ~= core.PlayerClass()) then ns.OpenList(list, read.class, read.spec) end
+  local found, off = {}, false
+  for part in (text or ""):gsub("%s", ""):gmatch("[^+]+") do
+    local page
+    for _, p in ipairs(ns.pages) do if p.lists and part:find("^" .. p.lists.prefix .. "%d+!") then page = p end end
+    if page then
+      local read, why = page.lists.Read(part)
+      if not read then return ns.Print(why) end
+      found[#found + 1] = { page = page, read = read }
+    elseif part:find("^TZ%u%d+!") then off = true
+    else return ns.Print("That isn't a list from Tomzopo Tools.") end
+  end
+  if off then ns.Print("Part of that is for a Tomzopo Tools module that's turned off, and was left out.") end
+  if not found[1] then return not off and ns.Print("That isn't a list from Tomzopo Tools.") or nil end
+  local open, linkable
+  for _, one in ipairs(found) do
+    one.list = one.page.lists.Import(one.read)
+    ns.Print("Imported " .. one.list.name .. " for " .. one.read.spec .. " " .. ns.ClassName(one.read.class) .. ".")
+    if one.page.lists.linkable then linkable = one else open = open or one end
+  end
+  if open and linkable and open.read.class == linkable.read.class and open.read.spec == linkable.read.spec then open.list.link = linkable.list.id end
+  open = open or linkable
+  if f and f:IsShown() and not (ns.Docked() and open.read.class ~= ns.PlayerClass()) then
+    ns.OpenPage(open.page)
+    open.page.lists.Open(open.list, open.read.class, open.read.spec)
+  end
 end
 StaticPopupDialogs["TOMZOPOTOOLS_LIST_IMPORT"] = {
   text = "Paste a list shared from Tomzopo Tools:", button1 = ACCEPT, button2 = CANCEL, hasEditBox = true, editBoxWidth = 320, maxLetters = 0,
   timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
-  OnShow = function(self) core.PopupEditBox(self):SetText(""); core.PopupEditBox(self):SetFocus() end,
-  OnAccept = function(self) Import(core.PopupEditBox(self):GetText()) end,
+  OnShow = function(self) ns.PopupEditBox(self):SetText(""); ns.PopupEditBox(self):SetFocus() end,
+  OnAccept = function(self) Import(ns.PopupEditBox(self):GetText()) end,
   EditBoxOnEnterPressed = function(self)
     Import(self:GetText())
     self:GetParent():Hide()
@@ -62,80 +84,142 @@ StaticPopupDialogs["TOMZOPOTOOLS_LIST_IMPORT"] = {
   EditBoxOnEscapePressed = function(self) self:GetParent():Hide() end,
 }
 
+---------------------------------------------------------------- the lists in the dropdowns
+function ns.ListLabel(lists, list) return "|T" .. lists.Icon(list) .. ":18:18:0:0:64:64:5:59:5:59|t " .. lists.Name(list) end
+
+-- What the provided lists are under.
+local function ProvidedHeading(version) return version.name == "Standard" and "Recommended" or "Recommended: " .. version.name end
+
+-- In the browser's order: the player's by heading, then the provided ones of these versions.
+function ns.ListsMenu(root, lists, versions)
+  local class, spec, version = lists.Shown()
+  if not version then return end -- nothing is picked yet
+  local function Add(list, versionName)
+    root:CreateRadio(ns.ListLabel(lists, list), function() return select(4, lists.Shown()) == list end,
+      function() lists.Open(list, class, spec.name, versionName) end)
+  end
+  for _, heading in ipairs(lists.Headings(class, spec.name)) do
+    local under = lists.ListsUnder(class, spec.name, heading)
+    if under[1] then root:CreateTitle(heading) end
+    for _, list in ipairs(under) do Add(list, version.name) end
+  end
+  for _, v in ipairs(versions) do
+    root:CreateTitle(ProvidedHeading(v))
+    for _, list in ipairs(lists.Provided(v)) do Add(list, v.name) end
+  end
+  root:CreateDivider()
+  root:CreateButton("Browse lists...", ns.OpenBrowser)
+end
+
 ---------------------------------------------------------------- what the menus do
 -- The open list can be its tier, budget or reputation version: that's the one to copy or share.
-local function Current(list)
-  local _, _, _, listed, set = ns.Shown()
+local function Current(lists, list)
+  local _, _, _, listed, set = lists.Shown()
   return list == listed and set or list
 end
 
--- from: nil for a blank list. heading: the one it goes under, if not the first.
-local function AskForList(from, heading, editing)
-  local class, spec, version = ns.Shown()
-  local text = not from and "My list" or from.id and from.name .. " copy" or "My " .. ns.ListName(from)
-  AskForName(from and "Name your copy of " .. ns.ListName(from) .. ":" or "Name your list:", text, function(name)
-    local list = ns.NewList(class, spec.name, name, from, from and ns.SetKey(class, spec, version, from))
+-- from: nil for a blank list. heading: the one it goes under, if not the first. made(list): called with it before it's opened.
+local function AskForList(lists, from, heading, editing, made)
+  local class, spec, version = lists.Shown()
+  local text = not from and "My list" or from.id and from.name .. " copy" or lists.CopyName(from)
+  local question = not from and "Name your list:" or made and "This list can't be changed. Name your own copy of it:" or "Name your copy of " .. lists.Name(from) .. ":"
+  AskForName(question, text, function(name)
+    local list = lists.New(class, spec, version, name, from)
     list.heading = heading or list.heading
-    ns.OpenList(list, class, spec.name, editing)
+    if made then made(list) end
+    lists.Open(list, class, spec.name, version.name, editing)
   end)
 end
 
--- For the Edit button: a provided list can only be copied, and the copy opens in edit mode.
-function ns.AskForCopy()
-  local _, _, _, _, set = ns.Shown()
-  AskForList(set, nil, true)
+-- For changing a provided list, which can only be copied. The copy opens, in edit mode where there is one.
+function ns.AskForCopy(lists, made)
+  AskForList(lists, select(5, lists.Shown()), nil, true, made)
 end
 
-local function Share(list)
-  local class, spec, version = ns.Shown()
-  core.ShowLink("Share " .. ns.ListName(list), ns.ExportList(class, spec.name, list, ns.SetKey(class, spec, version, list)),
-    "the list. Others paste it under Import in their list browser.")
+-- linked: the list it's linked to, to go along.
+local function Share(lists, list, linked)
+  local class, spec, version = lists.Shown()
+  local text = lists.Export(list, class, spec, version)
+  if linked then text = text .. "+" .. ns.Linkable(lists).lists.Export(linked, class, spec, version) end
+  ns.ShowLink("Share " .. lists.Name(list), text, "the list. Others paste it under Import in their list browser.")
 end
 
-local function AskForHeading(list)
-  local class, spec = ns.Shown()
+local function AskForHeading(lists, list)
+  local class, spec = lists.Shown()
   AskForName("Name your section:", "", function(name)
-    name = ns.AddHeading(class, spec.name, name)
+    name = lists.AddHeading(class, spec.name, name)
     if list then list.heading = name end
-    core.Refresh()
+    ns.Refresh()
   end)
 end
 
 local function NewListMenu(owner, heading)
+  local lists = Lists()
   MenuUtil.CreateContextMenu(owner, function(_, root)
-    local _, _, version = ns.Shown()
+    local _, _, version = lists.Shown()
     root:CreateTitle("Start from")
-    root:CreateButton("A blank list", function() AskForList(nil, heading, true) end)
-    for _, list in ipairs(ns.BaseLists(version)) do
-      root:CreateButton(ns.ListName(list), function() AskForList(Current(list), heading, true) end)
+    root:CreateButton("A blank list", function() AskForList(lists, nil, heading, true) end)
+    for _, list in ipairs(lists.Provided(version)) do
+      root:CreateButton(lists.Name(list), function() AskForList(lists, Current(lists, list), heading, true) end)
     end
   end)
 end
 
 -- The open list, or the first if that's the one that was deleted.
-local function Reopen() core.Select(core.selected.class, core.selected.spec.name, core.selected.version.name) end
+local function Reopen() ns.Select(ns.selected.class, ns.selected.spec.name, ns.selected.version.name) end
+
+-- Which of the other module's lists opens with this one.
+local function LinkMenu(root, lists, list)
+  local page = ns.Linkable(lists)
+  if not page then return end
+  local class, spec, version, listed = lists.Shown()
+  local menu = root:CreateButton("Linked " .. page.name:lower())
+  local function Add(text, link)
+    menu:CreateRadio(text, function() return list.link == link end, function()
+      list.link = link
+      if list == listed then
+        ns.FollowLink(lists, class, spec.name, version.name, list)
+        Reopen()
+      else ns.Refresh() end
+    end)
+  end
+  Add("None", nil)
+  Add("Recommended", "recommended")
+  for _, heading in ipairs(page.lists.Headings(class, spec.name)) do
+    for _, other in ipairs(page.lists.ListsUnder(class, spec.name, heading)) do Add(other.name, other.id) end
+  end
+end
 
 local function ListMenu(owner, list)
-  local class, spec = ns.Shown()
+  local lists = Lists()
+  local class, spec = lists.Shown()
   MenuUtil.CreateContextMenu(owner, function(_, root)
-    root:CreateTitle(ns.ListName(list))
-    root:CreateButton("Duplicate", function() AskForList(Current(list), list.heading) end)
-    root:CreateButton("Share", function() Share(Current(list)) end)
+    root:CreateTitle(lists.Name(list))
+    root:CreateButton("Duplicate", function() AskForList(lists, Current(lists, list), list.heading) end)
+    root:CreateButton("Share", function() Share(lists, Current(lists, list)) end)
     if not list.id then
-      root:CreateButton("Source", function() core.ShowLink(ns.ListName(list) .. ", from " .. ns.Source(Current(list)), (select(2, ns.Source(Current(list))))) end)
+      root:CreateButton("Source", function()
+        local who, url = lists.Source(Current(lists, list))
+        ns.ShowLink(lists.Name(list) .. ", from " .. who, url)
+      end)
       return
     end
-    root:CreateButton("Name, icon and tags...", function() ns.EditList(b, class, spec.name, list) end)
+    local _, linked = ns.LinkedList(lists, class, spec.name, list)
+    if linked then
+      root:CreateButton("Share with its " .. ns.Linkable(lists).name:lower(), function() Share(lists, list, linked) end)
+    end
+    root:CreateButton("Name, icon and tags...", function() ns.EditList(b, lists, class, spec.name, list) end)
+    LinkMenu(root, lists, list)
     local move = root:CreateButton("Move to")
     local function To(text, heading)
-      move:CreateRadio(text, function() return list.heading == heading end, function() list.heading = heading; core.Refresh() end)
+      move:CreateRadio(text, function() return list.heading == heading end, function() list.heading = heading; ns.Refresh() end)
     end
-    for _, heading in ipairs(ns.Headings(class, spec.name)) do To(heading, heading) end
-    move:CreateButton("New section...", function() AskForHeading(list) end)
+    for _, heading in ipairs(lists.Headings(class, spec.name)) do To(heading, heading) end
+    move:CreateButton("New section...", function() AskForHeading(lists, list) end)
     root:CreateDivider()
     root:CreateButton("Delete", function()
       StaticPopup_Show("TOMZOPOTOOLS_LIST_DELETE", list.name, nil, function()
-        ns.DeleteList(class, spec.name, list)
+        lists.DeleteList(class, spec.name, list)
         Reopen()
       end)
     end)
@@ -143,17 +227,18 @@ local function ListMenu(owner, list)
 end
 
 local function HeadingMenu(owner, name)
-  local class, spec = ns.Shown()
+  local lists = Lists()
+  local class, spec = lists.Shown()
   MenuUtil.CreateContextMenu(owner, function(_, root)
     root:CreateTitle(name)
     root:CreateButton("New list...", function() NewListMenu(owner, name) end)
     root:CreateButton("Rename", function()
-      AskForName("Rename " .. name .. ":", name, function(new) ns.RenameHeading(class, spec.name, name, new); core.Refresh() end)
+      AskForName("Rename " .. name .. ":", name, function(new) lists.RenameHeading(class, spec.name, name, new); ns.Refresh() end)
     end)
     root:CreateDivider()
     root:CreateButton("Delete", function()
-      local function Delete() ns.DeleteHeading(class, spec.name, name); Reopen() end
-      local count = #ns.ListsUnder(class, spec.name, name)
+      local function Delete() lists.DeleteHeading(class, spec.name, name); Reopen() end
+      local count = #lists.ListsUnder(class, spec.name, name)
       if count == 0 then return Delete() end
       StaticPopup_Show("TOMZOPOTOOLS_LIST_DELETE", name .. " and the " .. (count == 1 and "list" or count .. " lists") .. " under it", nil, Delete)
     end)
@@ -166,15 +251,19 @@ ns.TAG_ICONS = {
   T = "groupfinder-icon-role-micro-tank", H = "groupfinder-icon-role-micro-heal", D = "groupfinder-icon-role-micro-dps",
   E = "questlog-questtypeicon-raid", P = "questlog-questtypeicon-pvp",
 }
+-- Also the name of the list it's linked to.
 local function TagText(list)
-  local icons, names = {}, {}
+  local lists, icons, names = Lists(), {}, {}
+  local class, spec = lists.Shown()
+  local linked = ns.LinkedList(lists, class, spec.name, list)
+  if linked then icons[1] = "|T" .. ns.Linkable(lists).icon .. ":16:16:0:0:64:64:5:59:5:59|t" end
   for _, tag in ipairs(ns.TAGS) do
     if list.tags and list.tags[tag.id] then
       local atlas = ns.TAG_ICONS[tag.id]
-      icons[#icons + 1], names[#names + 1] = core.HasAtlas(atlas) and "|A:" .. atlas .. ":16:16|a" or tag.name, tag.name
+      icons[#icons + 1], names[#names + 1] = ns.HasAtlas(atlas) and "|A:" .. atlas .. ":16:16|a" or tag.name, tag.name
     end
   end
-  return table.concat(icons, " "), table.concat(names, ", ")
+  return table.concat(icons, " "), table.concat(names, ", "), linked
 end
 
 -- A row is a list (row.list), one of the player's headings (row.heading) or a plain heading. Headings are called sections on screen; in
@@ -187,15 +276,18 @@ local function RowClick(self, button)
   if button == "RightButton" then return OpenRowMenu(self) end
   if not self.list then return end
   PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
-  ns.OpenList(self.list)
+  local class, spec, version = Lists().Shown()
+  Lists().Open(self.list, class, spec.name, version.name)
 end
 
 local function RowEnter(self)
-  local names = self.list and select(2, TagText(self.list)) or ""
-  if names == "" then return end
+  if not self.list then return end
+  local _, names, linked = TagText(self.list)
+  if names == "" and not linked then return end
   GameTooltip:SetOwner(self, "ANCHOR_TOP")
-  GameTooltip:SetText(ns.ListName(self.list))
-  GameTooltip:AddLine(names, 1, 1, 1)
+  GameTooltip:SetText(Lists().Name(self.list))
+  if names ~= "" then GameTooltip:AddLine(names, 1, 1, 1) end
+  if linked then GameTooltip:AddLine("Opens with " .. linked .. " in " .. ns.Linkable(Lists()).name) end
   GameTooltip:Show()
 end
 
@@ -216,8 +308,8 @@ local function DragTarget()
   while not Ends(last + 1) do last = last + 1 end
   if what.heading then -- it takes the place of the one it's over
     if group == what.heading then return end
-    local class, spec = ns.Shown()
-    local headings, from, to = ns.Headings(class, spec.name), 0, 0
+    local class, spec = Lists().Shown()
+    local headings, from, to = Lists().Headings(class, spec.name), 0, 0
     for i, name in ipairs(headings) do
       if name == what.heading then from = i end
       if name == group then to = i end
@@ -245,12 +337,12 @@ end
 
 local function RowDragStart(self)
   if not self.movable then return end
-  drag = drag or core.RowDrag(b.rows, function()
+  drag = drag or ns.RowDrag(b.rows, function()
     local row, under, group = DragTarget()
     LightGroup(group)
     return row, under
   end)
-  drag:Begin(self, self.list and ns.ListIcon(self.list) or "Interface\\Icons\\INV_Misc_Note_01", { list = self.list, heading = self.heading })
+  drag:Begin(self, self.list and Lists().Icon(self.list) or "Interface\\Icons\\INV_Misc_Note_01", { list = self.list, heading = self.heading })
 end
 
 local function RowDragStop()
@@ -258,53 +350,54 @@ local function RowDragStop()
   local what, row, _, group, before = drag.what, DragTarget()
   EndDrag()
   if not row then return end
-  local class, spec = ns.Shown()
-  if what.heading then ns.PlaceHeading(class, spec.name, what.heading, before)
-  else ns.PlaceList(class, spec.name, what.list, group, before) end
-  core.Refresh()
+  local lists = Lists()
+  local class, spec = lists.Shown()
+  if what.heading then lists.PlaceHeading(class, spec.name, what.heading, before)
+  else lists.PlaceList(class, spec.name, what.list, group, before) end
+  ns.Refresh()
 end
 
 local function DrawPlus(t)
-  if core.HasAtlas("UI-Character-Info-Icon-Add") then t:SetAtlas("UI-Character-Info-Icon-Add")
+  if ns.HasAtlas("UI-Character-Info-Icon-Add") then t:SetAtlas("UI-Character-Info-Icon-Add")
   else t:SetTexture("Interface\\PaperDollInfoFrame\\Character-Plus") end
 end
 
 local function CreateRow(parent)
-  local r = core.CreateRow(parent)
+  local r = ns.CreateRow(parent)
   -- A heading is large text over a gold line. The band of the slot pages' headings has ornaments at its ends, which the grip ran into.
-  r.title = r:CreateFontString(nil, "OVERLAY", core.Font("GameFontNormalLarge"))
+  r.title = r:CreateFontString(nil, "OVERLAY", ns.Font("GameFontNormalLarge"))
   r.title:SetPoint("LEFT", 4, 0)
   r.title:SetJustifyH("LEFT")
   r.title:SetWordWrap(false)
   r.line = r:CreateTexture(nil, "ARTWORK")
-  if core.HasAtlas("Options_HorizontalDivider") then
+  if ns.HasAtlas("Options_HorizontalDivider") then
     r.line:SetAtlas("Options_HorizontalDivider")
     r.line:SetVertexColor(1, 0.82, 0)
   else r.line:SetColorTexture(1, 0.82, 0, 0.3) end
   r.line:SetHeight(2)
   r.line:SetPoint("BOTTOMLEFT", 0, 3)
   r.line:SetPoint("BOTTOMRIGHT", 0, 3)
-  r.tags = r:CreateFontString(nil, "OVERLAY", core.Font("GameFontHighlightSmall"))
+  r.tags = r:CreateFontString(nil, "OVERLAY", ns.Font("GameFontHighlightSmall"))
   r:SetScript("OnClick", RowClick)
   r:SetScript("OnEnter", RowEnter)
   r:SetScript("OnDragStart", RowDragStart)
   r:SetScript("OnDragStop", RowDragStop)
-  r.grip = core.Grip(r)
-  core.MakeRowButton(r)
-  r.options = core.IconButton(r, "Options", function(t)
+  r.grip = ns.Grip(r)
+  ns.MakeRowButton(r)
+  r.options = ns.IconButton(r, "Options", function(t)
     t:SetAtlas("QuestLog-icon-setting")
     t:SetDesaturated(true)
   end, function() OpenRowMenu(r) end)
-  r.add = core.IconButton(r, "New list", DrawPlus, function(self) NewListMenu(self, r.heading) end) -- on the player's headings: a list under it
+  r.add = ns.IconButton(r, "New list", DrawPlus, function(self) NewListMenu(self, r.heading) end) -- on the player's headings: a list under it
   r.add:SetPoint("RIGHT", r.options, "LEFT", -4, 0)
   return r
 end
 
--- line: { list, have, total } or { heading, mine = it's the player's own }. group: on the player's
+-- line: { list } or { heading, mine = it's the player's own }. group: on the player's
 -- lists and headings, the heading they're under.
 local function FillRow(r, line)
-  local _, _, _, listed = ns.Shown()
-  local list = line.list
+  local lists, list = Lists(), line.list
+  local _, _, _, listed = lists.Shown()
   r.list, r.heading, r.group = list, line.mine and line.heading or nil, line.group
   r.movable = r.heading ~= nil or list ~= nil and list.id ~= nil
   r.grip:SetShown(r.movable)
@@ -321,10 +414,10 @@ local function FillRow(r, line)
   r.add:SetShown(r.heading ~= nil)
   r.tags:SetText(list and TagText(list) or "")
   if list then
-    r.icon:SetTexture(ns.ListIcon(list))
+    r.icon:SetTexture(lists.Icon(list))
     r.border:SetVertexColor(0.5, 0.5, 0.5)
-    r.name:SetText(ns.ListName(list))
-    r.source:SetText((line.total > 0 and line.have .. " / " .. line.total .. " collected" or "Blank") .. (list.id and "" or ", from " .. ns.Source(list)))
+    r.name:SetText(lists.Name(list))
+    r.source:SetText(lists.Status(list) .. (list.id and "" or ", from " .. lists.Source(list)))
     local right = r.movable and 58 or 32
     r.tags:SetPoint("RIGHT", -right, 0)
     local tags = r.tags:GetStringWidth() or 0
@@ -335,48 +428,42 @@ local function FillRow(r, line)
 end
 
 local function Lines()
-  local class, spec, version = ns.Shown()
-  local lines = {}
-  local function Add(lists, group)
-    for _, list in ipairs(lists) do
-      local _, have, total = ns.BuildEntries(ns.SetKey(class, spec, version, list), list)
-      lines[#lines + 1] = { list = list, have = have, total = total, group = group }
-    end
-  end
-  for _, heading in ipairs(ns.Headings(class, spec.name)) do
+  local lists, lines = Lists(), {}
+  local class, spec, version = lists.Shown()
+  for _, heading in ipairs(lists.Headings(class, spec.name)) do
     lines[#lines + 1] = { heading = heading, mine = true, group = heading }
-    Add(ns.ListsUnder(class, spec.name, heading), heading)
+    for _, list in ipairs(lists.ListsUnder(class, spec.name, heading)) do lines[#lines + 1] = { list = list, group = heading } end
   end
-  lines[#lines + 1] = { heading = ns.ProvidedHeading(version) }
-  Add(ns.BaseLists(version))
+  lines[#lines + 1] = { heading = ProvidedHeading(version) }
+  for _, list in ipairs(lists.Provided(version)) do lines[#lines + 1] = { list = list } end
   return lines
 end
 
 ---------------------------------------------------------------- the window
 -- Attached, it's as tall as the main window and between it and its tabs, or left of it if only that side has the room.
 local function Anchor()
-  local attached = TomzopoToolsGearDB.browserAttached == true
+  local attached = TomzopoToolsDB.browserAttached == true
   b.attach:SetText(attached and "Pop out" or "Attach")
   b:ClearAllPoints()
   -- floating, it's clear of the main window's border; attached, it's level with it
   b:SetFrameStrata(attached and f:GetFrameStrata() or "DIALOG")
   if not attached then
-    core.SetSide(nil)
+    ns.SetSide(nil)
     b:SetSize(WIDTH, HEIGHT)
-    local p = TomzopoToolsGearDB.browserPos
+    local p = TomzopoToolsDB.browserPos
     if p then b:SetPoint(p[1], UIParent, p[2], p[3], p[4]) else b:SetPoint("CENTER") end
     return
   end
   b:SetSize(WIDTH, f:GetHeight())
-  local tabs = core.TabsWidth()
+  local tabs = ns.TabsWidth()
   local left = f:GetLeft() or 0
   local right = (UIParent:GetRight() or 0) * UIParent:GetEffectiveScale() / f:GetEffectiveScale() - (f:GetRight() or 0) - tabs
   if right < WIDTH + MIN_ROOM and left >= WIDTH + MIN_ROOM then
-    core.SetSide(nil)
+    ns.SetSide(nil)
     b:SetPoint("TOPRIGHT", f, "TOPLEFT", -4, 0)
   else
     b:SetPoint("TOPLEFT", f, "TOPRIGHT", 4, 0) -- the portrait sticks out, next to the main window's cross
-    core.SetSide(b)
+    ns.SetSide(b)
   end
 end
 
@@ -384,67 +471,69 @@ local function CreateBrowser()
   b = CreateFrame("Frame", "TomzopoToolsListsFrame", f, "PortraitFrameTemplate")
   b:Hide()
   b:SetPortraitToAsset("Interface\\Icons\\INV_Misc_Book_09")
-  b:SetTitle("Gear Lists")
   b:SetToplevel(true)
   b:EnableMouse(true)
   b:SetMovable(true)
   b:SetClampedToScreen(true)
   b:RegisterForDrag("LeftButton")
-  b:SetScript("OnDragStart", function() if not TomzopoToolsGearDB.browserAttached then b:StartMoving() end end)
+  b:SetScript("OnDragStart", function() if not TomzopoToolsDB.browserAttached then b:StartMoving() end end)
   b:SetScript("OnDragStop", function()
     b:StopMovingOrSizing()
-    if TomzopoToolsGearDB.browserAttached then return end
+    if TomzopoToolsDB.browserAttached then return end
     local point, _, relPoint, x, y = b:GetPoint(1)
-    TomzopoToolsGearDB.browserPos = { point, relPoint, x, y }
+    TomzopoToolsDB.browserPos = { point, relPoint, x, y }
   end)
   -- Closed by its cross or Escape it stays closed, but not when it goes along with the main window.
   b:SetScript("OnHide", function()
     EndDrag()
-    core.SetSide(nil)
+    ns.SetSide(nil)
     if not b:IsShown() then b.open = false end
   end)
   tinsert(UISpecialFrames, "TomzopoToolsListsFrame")
-  b.spec = b:CreateFontString(nil, "OVERLAY", core.Font("GameFontNormalLarge"))
+  b.spec = b:CreateFontString(nil, "OVERLAY", ns.Font("GameFontNormalLarge"))
   b.spec:SetPoint("TOPLEFT", 68, -34)
-  local pane = core.SidePane(b)
-  pane:SetPoint("TOPLEFT", core.EDGE, -HEAD)
-  pane:SetPoint("BOTTOMRIGHT", -core.EDGE, FOOT)
-  b.rows = core.CreateRowList(pane, CreateRow, FillRow)
+  local pane = ns.SidePane(b)
+  pane:SetPoint("TOPLEFT", ns.EDGE, -HEAD)
+  pane:SetPoint("BOTTOMRIGHT", -ns.EDGE, FOOT)
+  b.rows = ns.CreateRowList(pane, CreateRow, FillRow)
   b.rows:SetPoint("TOPLEFT", 10, -10)
   b.rows:SetPoint("BOTTOMRIGHT", -24, 10) -- room for the scroll bar
-  b.import = core.TextButton(b, 80, function() StaticPopup_Show("TOMZOPOTOOLS_LIST_IMPORT") end)
+  b.import = ns.TextButton(b, 80, function() StaticPopup_Show("TOMZOPOTOOLS_LIST_IMPORT") end)
   b.import:SetPoint("TOPRIGHT", -10, -32) -- level with the spec's name
   b.spec:SetPoint("RIGHT", b.import, "LEFT", -8, 0)
   b.spec:SetJustifyH("LEFT")
   b.spec:SetWordWrap(false)
   b.import:SetText("Import")
-  b.section = core.TextButton(b, 130, function() AskForHeading() end)
+  b.section = ns.TextButton(b, 130, function() AskForHeading(Lists()) end)
   b.section:SetPoint("BOTTOMLEFT", 10, 8)
   b.section:SetText("     New Section") -- room for the plus
   b.section.plus = b.section:CreateTexture(nil, "OVERLAY")
   b.section.plus:SetSize(14, 14)
   b.section.plus:SetPoint("LEFT", 10, 0)
   DrawPlus(b.section.plus)
-  b.attach = core.TextButton(b, 100, function()
-    TomzopoToolsGearDB.browserAttached = not TomzopoToolsGearDB.browserAttached
+  b.attach = ns.TextButton(b, 100, function()
+    TomzopoToolsDB.browserAttached = not TomzopoToolsDB.browserAttached
     Anchor()
   end)
   b.attach:SetPoint("BOTTOMRIGHT", -10, 8)
 end
 
--- With the gear tab, and sized with the main window. shown: whether that tab is open.
-function ns.PlaceBrowser(shown)
+-- It stays open from tab to tab, but for one without lists, and is sized with the main window.
+function ns.PlaceBrowser()
   if not b then return end
+  EndDrag() -- the tab may have changed
   local open = b.open
-  if open and shown then Anchor() end
-  b:SetShown(open and shown or false)
+  local shown = open and ns.Page().lists ~= nil
+  if shown then Anchor() end
+  b:SetShown(shown or false)
   b.open = open
 end
 
 function ns.DrawBrowser()
-  if not (b and b.open) then return end
-  local class, spec = ns.Shown()
-  b.spec:SetText(spec.name .. " " .. core.ClassName(class))
+  if not (b and b.open and b:IsShown()) then return end
+  local class, spec = Lists().Shown()
+  b:SetTitle(Lists().title)
+  b.spec:SetText(spec.name .. " " .. ns.ClassName(class))
   b.rows:SetLines(Lines())
 end
 
