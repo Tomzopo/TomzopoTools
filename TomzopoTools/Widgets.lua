@@ -63,6 +63,7 @@ StaticPopupDialogs["TOMZOPOTOOLS_LINK"] = {
   EditBoxOnEnterPressed = function(self) self:GetParent():Hide() end,
   EditBoxOnEscapePressed = function(self) self:GetParent():Hide() end,
 }
+-- Nothing uses it now: it's kept for the list browser to come, to show where a list is from.
 function ns.ShowLink(title, url)
   StaticPopup_Hide("TOMZOPOTOOLS_LINK") -- so a second link replaces the first
   local dialog = StaticPopup_Show("TOMZOPOTOOLS_LINK", title, nil, url)

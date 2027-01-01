@@ -198,16 +198,20 @@ fn move_folder(from: &Path, to: &Path) -> Result<()> {
     }
 }
 
+/// Modules there used to be. An install from then still has them, so they're taken out with the rest.
+const GONE: [&str; 1] = ["TomzopoTools_Export"];
+
 /// Takes the addons out of the game: a link is just unlinked, and a real folder is kept in `kept`.
 fn remove_installed(addons: &Path, kept: &Path) -> Result<()> {
-    for name in ALL {
+    let names = || ALL.iter().chain(&GONE);
+    for name in names() {
         // look at all of them before touching any
         let at = addons.join(name);
         let ours = at.is_symlink() || !at.exists() || at.join(format!("{name}.toc")).is_file();
         ensure!(ours, "{} doesn't look like this addon; leaving it alone.", at.display());
     }
     let when = format!("{}-{}", Local::now().format("%Y%m%d-%H%M%S"), std::process::id());
-    for name in ALL {
+    for name in names() {
         let at = addons.join(name);
         if at.is_symlink() {
             unlink(&at)?;
@@ -451,12 +455,12 @@ fn installed(addons: &Path) -> Result<String> {
 pub fn test(repo: &Path) -> Result<()> {
     let cargo = env::var_os("CARGO").unwrap_or_else(|| "cargo".into());
     show(Command::new(cargo).args(["test", "-q", "--locked", "--manifest-path"]).arg(repo.join("tools").join("Cargo.toml")))?; // the tools' own
-    test_addon::run(repo, false, false)?;
+    test_addon::run(repo, false)?;
     let mut files = working_files(repo)?; // again as a release has it
     finish_release(&mut files, "v0.0.0")?;
     let folder = tempfile::tempdir()?;
     write_files(&files, folder.path())?;
-    test_addon::run(folder.path(), true, false)
+    test_addon::run(folder.path(), true)
 }
 
 pub fn data(repo: &Path) -> Result<()> {
@@ -592,11 +596,21 @@ mod tests {
     }
 
     #[test]
+    fn a_dropped_module_is_taken_out() {
+        let f = folders();
+        let old = f.checkout.join(GONE[0]);
+        fs::create_dir_all(&old).unwrap();
+        link(&old, &f.addons.join(GONE[0])).unwrap();
+        install_links(&f.checkout, &f.addons, &f.kept).unwrap();
+        assert!(!f.addons.join(GONE[0]).is_symlink() && old.is_dir());
+    }
+
+    #[test]
     fn a_missing_module_is_said() {
         let f = folders();
-        fs::remove_dir_all(f.checkout.join("TomzopoTools_Export")).unwrap();
+        fs::remove_dir_all(f.checkout.join("TomzopoTools_Consumables")).unwrap();
         install_links(&f.checkout, &f.addons, &f.kept).unwrap();
-        assert!(installed(&f.addons).unwrap().contains("Not in the game yet: TomzopoTools_Export."));
+        assert!(installed(&f.addons).unwrap().contains("Not in the game yet: TomzopoTools_Consumables."));
     }
 
     #[test]
