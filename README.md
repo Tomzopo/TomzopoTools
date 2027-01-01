@@ -22,7 +22,7 @@ Where a Pre-Raid list has a cheaper version, there's a dropdown for budget: **Ma
 
 Click a slot to swap its item or enchant. A slot has three sections: **BiS** is the best in normal situations,
 **Situational** is for items that are best against some monsters or in some places, and **Alternatives** for ones worth considering while you gear up.
-To change them, tick **Edit list** (the pencil at the top of the slot's page); it turns off again when you close the window. Then
+To change them, click **Edit** at the top right of the window, and **Done** when you've finished; closing the window does that too. Then
 drop an item on a section's button to add it there. What you add has a grip at its right end: drag it to change
 the order or move it to another section, and right-click it to remove it. The two ring slots share their choices, and so do the two trinket slots.
 **Swap** on the enchant lists every one that fits.
