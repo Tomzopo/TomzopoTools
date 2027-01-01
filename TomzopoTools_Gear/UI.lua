@@ -7,7 +7,7 @@ local COMPLETE = { 0.1, 0.8, 0.2 } -- a row whose item and enchant are both tick
 local UNENCHANTED = { 1, 0.82, 0 } -- the item, but not its enchant: the yellow of Consumables' rows with some in the bank
 local PICK_W, PICK_H, PICK_ROWS = 300, core.TALL_ROW_H, 9 -- the picker: its width beside the model, a row, and how many before it scrolls
 local TIER_W, BUDGET_W = 88, 72 -- the tier and budget dropdowns
-local EDIT_W = 52 -- the Edit button
+local EDIT_W = 62 -- the Edit button
 local REP_W, REP_BESIDE_W = 138, 102 -- the reputation dropdown, and on the sheet, where its label is shorter
 local EDGE = core.EDGE
 -- the item list's columns in the full window: the width of the names, where the sources start, and from the right,
@@ -1079,7 +1079,7 @@ function module.Header(docked)
   f.lists:SetShown(not docked)
   core.SetDropdownText(f.lists, ListLabel(listed))
   if docked then
-    f.dropdown:SetWidth(core.BESIDE_W - 164 - (tier and TIER_W + 6 or 0) - (rep and repW + 6 or 0)) -- room for the Edit button and the settings icon
+    f.dropdown:SetWidth(core.BESIDE_W - 170 - (tier and TIER_W + 6 or 0) - (rep and repW + 6 or 0)) -- room for the Edit button and the settings icon
     core.SetDropdownText(f.dropdown, version.name == "Standard" and ns.ListName(listed) or version.name .. ": " .. ns.ListName(listed))
   end
 end
@@ -1160,7 +1160,8 @@ local function CreateSelectors()
 end
 
 ---------------------------------------------------------------- the tab
--- Edit mode, for every slot's page: a button that says Edit, and Done while editing. It ends when the window closes.
+-- Edit mode, for every slot's page: a button that says Edit with a pencil, and Done with a tick while editing. It ends when the window closes.
+local PENCIL = "Interface\\Buttons\\UI-GuildButton-PublicNote-Up"
 local function EditTooltip(self)
   GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
   if f.flyout.editing then
@@ -1180,7 +1181,16 @@ local function CreateEditButton()
   end)
   b:SetScript("OnEnter", EditTooltip)
   b:SetScript("OnLeave", function() GameTooltip:Hide() end)
-  function b:Draw() self:SetText(f.flyout.editing and "Done" or "Edit") end
+  b.icon = b:CreateTexture(nil, "OVERLAY")
+  b.icon:SetSize(14, 14)
+  function b:Draw()
+    self:SetText(f.flyout.editing and "Done" or "Edit")
+    self.icon:SetTexture(f.flyout.editing and core.CHECK or PENCIL)
+    local text = self:GetFontString() -- moved over by half the icon and its gap, so the two are centred together
+    text:ClearAllPoints()
+    text:SetPoint("CENTER", 8, 0)
+    self.icon:SetPoint("RIGHT", text, "LEFT", -2, 0)
+  end
   f.editButton = b
 end
 

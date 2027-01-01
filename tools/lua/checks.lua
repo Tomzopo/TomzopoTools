@@ -9,7 +9,7 @@ assert(f:IsShown() and f.specDropdown.__text:find("Balance") and f.classDropdown
 assert(f.progress.text.__text=="0 / 16 collected", f.progress.text.__text)
 -- the bar's colour goes by how much is there, and is green only when it's all of it
 do local seen={}; for i=0,16 do core.SetProgress(i,16,""); assert(f.progress.fill:IsShown()==(i>0) and f.progress.flare:IsShown()==(i>0 and i<16))
-    if i>0 then local fill=f.progress.fill; assert(math.abs(fill.__w-446*i/16)<0.01 and fill.__h==16 and 6+fill.__w<=f.progress.__w-6 and fill.__coords[2]==i/32 and f.progress.flare.__w<=fill.__w,"the fill doesn't fit the bar") end; seen[i]=f.progress.fill.__color end
+    if i>0 then local fill=f.progress.fill; assert(math.abs(fill.__w-438*i/16)<0.01 and fill.__h==16 and 6+fill.__w<=f.progress.__w-6 and fill.__coords[2]==i/32 and f.progress.flare.__w<=fill.__w,"the fill doesn't fit the bar") end; seen[i]=f.progress.fill.__color end
   local steps=1; for i=1,16 do if seen[i]~=seen[i-1] then steps=steps+1 end end; assert(steps==7 and seen[0]==seen[2] and seen[2]~=seen[3] and seen[14]==seen[15] and seen[15]~=seen[16],"seven colours, green only when complete")
   core.SetProgress(0,0,""); assert(not f.progress.fill:IsShown() and f.progress.fill.__color==seen[0]); ns.Refresh() end
 -- in the frame the fill and flare are masked to its rounded inside, as the game's own bar is; a strip has square ends
@@ -83,8 +83,8 @@ local function sl(i) for _,x in ipairs(frames) do if x.empty and x.entry and x.e
 local trinket; for _,i in ipairs({13,14}) do if sl(i).entry.id==19120 then trinket=i end; assert(sl(i).entry.id~=270275) end; assert(trinket,"no Horde trinket")
 faction="Alliance"; ns.Refresh(); assert(sl(trinket).entry.id==270275); faction="Horde"; ns.Refresh()
 -- while editing, a band over the item list says so, and its button stops it
-assert(not f.editBar:IsShown()); edit(true); assert(f.editBar:IsShown() and f.editBar.title.__text=="Edit Mode" and f.editButton.__text=="Done","the button doesn't say Done")
-f.editBar.done.__s.OnClick(f.editBar.done); assert(not f.flyout.editing and not f.editBar:IsShown() and f.editButton.__text=="Edit","Done didn't end edit mode"); edit(true)
+assert(not f.editBar:IsShown()); edit(true); assert(f.editBar:IsShown() and f.editBar.title.__text=="Edit Mode" and f.editButton.__text=="Done" and f.editButton.icon.__tex==core.CHECK,"the button doesn't say Done")
+f.editBar.done.__s.OnClick(f.editBar.done); assert(not f.flyout.editing and not f.editBar:IsShown() and f.editButton.__text=="Edit" and f.editButton.icon.__tex:find("PublicNote"),"Done didn't end edit mode"); edit(true)
 -- each side sees its own source, and its own version of an item the player added on the other
 do local function from(id) return (select(3,ns.ItemText(id))) end
  local function sides(fn) local horde=fn(); faction="Alliance"; ns.Refresh(); local alliance=fn(); faction="Horde"; ns.Refresh(); return horde,alliance end
@@ -143,9 +143,9 @@ do local db=TomzopoToolsGearDB; assert(option("trackSituational") and option("tr
  for var,s in pairs(options) do if var~="registered" then assert(s.default==(s.key~="trackSituational" and s.key~="trackAlternatives"),"the game's Defaults button: "..s.key) end end
  local function nums() local a,b=f.progress.text.__text:match("^(%d+) / (%d+) collected"); return tonumber(a),tonumber(b) end
  local h0,t0=nums(); setOption("trackSituational",true); assert(f.partsShown==2 and f.parts[2]:IsShown() and select(2,nums())==t0 and f.parts[1].texts[1]=="BiS "..h0.." / "..t0 and f.parts[2].texts[1]=="Situational 0 / 0",f.parts[2].texts[1])
- local a,b=f.parts[1],f.parts[2]; assert(a.__pt[1]=="TOPLEFT" and a.__pt[2]>=450 and a.__pt[3]==-58 and b.__pt[2]==a.__pt[2]+a.__w+4 and b.__pt[2]+b.__w==908,"not under the progress, right of the dropdowns")
+ local a,b=f.parts[1],f.parts[2]; assert(a.__pt[1]=="TOPLEFT" and a.__pt[2]>=450 and a.__pt[3]==-58 and b.__pt[2]==a.__pt[2]+a.__w+4 and b.__pt[2]+b.__w==900,"not under the progress, right of the dropdowns")
  cursor=778; add("Add situational item").__s.OnReceiveDrag(add("Add situational item")); assert(h.entry.id==first and select(2,nums())==t0+1 and b.texts[1]=="Situational 0 / 1","adding a situational item changed the BiS")
- setOption("trackAlternatives",true); assert(f.partsShown==3 and f.parts[3].texts[1]:find("^Alternatives 0 / %d+$") and select(2,nums())>t0+1 and f.parts[3].__pt[2]+f.parts[3].__w==908)
+ setOption("trackAlternatives",true); assert(f.partsShown==3 and f.parts[3].texts[1]:find("^Alternatives 0 / %d+$") and select(2,nums())>t0+1 and f.parts[3].__pt[2]+f.parts[3].__w==900)
  setOption("trackSituational",false); assert(f.partsShown==2 and f.parts[2].texts[1]:find("^Alternatives") and not f.parts[3]:IsShown())
  setOption("trackAlternatives",false); assert(f.partsShown==0 and not f.parts[1]:IsShown() and select(2,nums())==t0)
  for _,n in ipairs({"custom","added","situational","owned"}) do db[n]={} end; ns.Refresh(); assert(h.entry.id==first) end
@@ -464,7 +464,7 @@ tab.__up(tab,"LeftButton",true); sheet(false); sheet(true); assert(not f:IsShown
 local druid=UnitClass; UnitClass=function() return "Hunter","HUNTER" end; local kept=TomzopoToolsCharDB.sheet; TomzopoToolsCharDB.sheet={class="HUNTER",spec="Survival",version="Made up"}; TomzopoToolsGearCharDB.list.sheet="PreBiS"
 tab.__up(tab,"LeftButton",true); tab.__up(tab,"LeftButton",true); assert(f:IsShown() and f.__w==410 and f.budget:IsShown() and f.rep:IsShown())
 assert(f.budget.__pt[2]==f.specDropdown and 68+f.specDropdown.__w+4+f.budget.__w<=410-10-104,"budget under the view button")
-assert(f.rep.__pt[2]==f.dropdown and 68+f.dropdown.__w+6+f.rep.__w<=410-10-22-4-f.editButton.__w,"reputation under the Edit button"); assert(f.rep.__text=="Alterac")
+assert(f.rep.__pt[2]==f.dropdown and 68+f.dropdown.__w+6+f.rep.__w<=410-10-22-4-f.editButton.__w,"reputation under the Edit button"); assert(980-10-f.editButton.__w>900,"the Edit button is over the smaller bars"); assert(f.rep.__text=="Alterac")
 UnitClass=druid; TomzopoToolsCharDB.sheet=kept; tab.__up(tab,"LeftButton",true); tab.__up(tab,"LeftButton",true)
 TomzopoTools_Toggle(); assert(f:IsShown() and f.__w==980 and f.list:IsShown() and f.left:IsShown() and f.classDropdown:IsShown() and f.classDropdown.__text:find("MAGE")); sheet(false); assert(f:IsShown(),"floating window closed with sheet")
 TomzopoTools_Toggle(); assert(not f:IsShown())
