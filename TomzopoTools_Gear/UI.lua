@@ -7,6 +7,7 @@ local COMPLETE = { 0.1, 0.8, 0.2 } -- a row whose item and enchant are both tick
 local UNENCHANTED = { 1, 0.82, 0 } -- the item, but not its enchant: the yellow of Consumables' rows with some in the bank
 local PICK_W, PICK_H, PICK_ROWS = 300, core.TALL_ROW_H, 9 -- the picker: its width beside the model, a row, and how many before it scrolls
 local TIER_W, BUDGET_W = 88, 72 -- the tier and budget dropdowns
+local EDIT_W = 52 -- the Edit button
 local REP_W, REP_BESIDE_W = 138, 102 -- the reputation dropdown, and on the sheet, where its label is shorter
 local EDGE = core.EDGE
 -- the item list's columns in the full window: the width of the names, where the sources start, and from the right,
@@ -235,7 +236,7 @@ local function ReceiveCursor(self)
   local kind, id = GetCursorInfo()
   if kind ~= "item" or not self.entry then return false end
   if not CanEdit(self.entry.slot) then
-    core.Print("Click Edit on a slot's page to add items.")
+    core.Print("Click Edit at the top of the window to add items.")
     return true
   end
   ClearCursor()
@@ -718,7 +719,7 @@ local function ToggleEditing()
   core.Refresh()
 end
 
--- While editing, a band across the top of the item list, and of a slot's page, says so, with a button to stop: the lock alone was easy
+-- While editing, a band across the top of the item list, and of a slot's page, says so, with a button to stop: the header's button alone is easy
 -- to miss. Place it with bar:Place(parent's left, top, right).
 local EDIT_BAR_H = 30
 local function EditBar(parent, hint)
@@ -791,7 +792,7 @@ local function CreateFlyout()
   p:SetScript("OnHide", EndDrag)
   p.show = core.IconCheck(p.head, TRANSMOG_ICON, "Show on model",
     function() if p.slot then ToggleOnModel(p.slot) end end)
-  -- Off until the lock in the header is opened: nothing on the page can change by accident, not even which item or enchant is in use.
+  -- Off until Edit in the header is clicked: nothing on the page can change by accident, not even which item or enchant is in use.
   p.editing = false
   p.editBar = EditBar(p, "Drag items between sections, or onto BiS to use one.")
   p.reset = core.MenuLine(p, "", function() if p.slot and CanEdit(p.slot) then UseItem(p.slot, nil) end end)
@@ -1078,7 +1079,7 @@ function module.Header(docked)
   f.lists:SetShown(not docked)
   core.SetDropdownText(f.lists, ListLabel(listed))
   if docked then
-    f.dropdown:SetWidth(core.BESIDE_W - 164 - (tier and TIER_W + 6 or 0) - (rep and repW + 6 or 0)) -- 26 for the lock
+    f.dropdown:SetWidth(core.BESIDE_W - 164 - (tier and TIER_W + 6 or 0) - (rep and repW + 6 or 0)) -- room for the Edit button and the settings icon
     core.SetDropdownText(f.dropdown, version.name == "Standard" and ns.ListName(listed) or version.name .. ": " .. ns.ListName(listed))
   end
 end
@@ -1159,64 +1160,28 @@ local function CreateSelectors()
 end
 
 ---------------------------------------------------------------- the tab
--- Edit mode, for every slot's page: a lock on one of the game's square grey buttons, under the settings icon. Grey
--- while locked and gold while editing; a word beside it looked out of place. It locks again when the window closes.
--- The first lock the game has: atlases differ between clients, and a missing one draws nothing.
-local LOCK_ATLASES = { "common-icon-lock", "Forge-Lock", "lock" }
-local LOCK_FILE = "Interface\PetBattles\PetBattle-LockIcon"
-local function DrawLock(t)
-  for _, atlas in ipairs(LOCK_ATLASES) do if core.HasAtlas(atlas) then return t:SetAtlas(atlas) end end
-  t:SetTexture(LOCK_FILE)
-end
-
-local function LockTooltip(self)
+-- Edit mode, for every slot's page: a button that says Edit, and Done while editing. It ends when the window closes.
+local function EditTooltip(self)
   GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
   if f.flyout.editing then
     GameTooltip:SetText("Editing lists")
-    GameTooltip:AddLine("Click to lock them again, as closing the window does.", 1, 1, 1, true)
+    GameTooltip:AddLine("Click when you're done. Closing the window does it too.", 1, 1, 1, true)
   else
-    GameTooltip:SetText("Lists locked")
-    GameTooltip:AddLine("Click to edit them: add, move and remove items, and change the BiS and enchants, on each slot's page.", 1, 1, 1, true)
+    GameTooltip:SetText("Edit lists")
+    GameTooltip:AddLine("Add, move and remove items, and change the BiS and enchants, on each slot's page.", 1, 1, 1, true)
   end
   GameTooltip:Show()
 end
 
-local function CreateLock()
-  local b = CreateFrame("Button", nil, f)
-  b:SetSize(22, 22)
-  b.back = b:CreateTexture(nil, "BACKGROUND", nil, 1)
-  b.back:SetAllPoints()
-  if core.HasAtlas("common-button-square-gray-up") then b.back:SetAtlas("common-button-square-gray-up") else b.back:SetColorTexture(0.15, 0.15, 0.15, 1) end
-  b.icon = b:CreateTexture(nil, "ARTWORK", nil, 1)
-  b.icon:SetSize(16, 16)
-  b.icon:SetPoint("CENTER")
-  DrawLock(b.icon)
-  b.glow = b:CreateTexture(nil, "HIGHLIGHT", nil, 1)
-  b.glow:SetAllPoints(b.icon)
-  DrawLock(b.glow)
-  b.glow:SetBlendMode("ADD")
-  b.glow:SetAlpha(0.4)
-  b:SetScript("OnMouseDown", function()
-    if core.HasAtlas("common-button-square-gray-down") then b.back:SetAtlas("common-button-square-gray-down") end
-    b.icon:SetPoint("CENTER", 1, -1)
-  end)
-  b:SetScript("OnMouseUp", function()
-    if core.HasAtlas("common-button-square-gray-up") then b.back:SetAtlas("common-button-square-gray-up") end
-    b.icon:SetPoint("CENTER")
-  end)
-  b:SetScript("OnClick", function(self)
+local function CreateEditButton()
+  local b = core.TextButton(f, EDIT_W, function(self)
     ToggleEditing()
-    if GameTooltip:IsOwned(self) then LockTooltip(self) end
+    if GameTooltip:IsOwned(self) then EditTooltip(self) end
   end)
-  b:SetScript("OnEnter", LockTooltip)
+  b:SetScript("OnEnter", EditTooltip)
   b:SetScript("OnLeave", function() GameTooltip:Hide() end)
-  function b:Draw()
-    local editing = f.flyout.editing
-    self.icon:SetDesaturated(not editing)
-    if editing then self.icon:SetVertexColor(1, 0.82, 0) else self.icon:SetVertexColor(0.8, 0.8, 0.8) end
-    if editing then self.back:SetVertexColor(1, 0.82, 0.3) else self.back:SetVertexColor(1, 1, 1) end -- the button lit gold too
-  end
-  f.lock = b
+  function b:Draw() self:SetText(f.flyout.editing and "Done" or "Edit") end
+  f.editButton = b
 end
 
 function module.Create(window)
@@ -1243,7 +1208,7 @@ function module.Create(window)
     for _, slot in ipairs(column) do CreateSlot(left, slot) end
   end
   CreateFlyout()
-  CreateLock()
+  CreateEditButton()
 
   local list = core.SidePane(f)
   f.list = list
@@ -1270,11 +1235,11 @@ function module.Layout(shown, docked, w, h)
   f.edges.bottom:SetShown(docked) -- above the progress bar; the full window ends there
   f.edges:Fit(w - 2 * EDGE)
   f.viewButton:SetShown(docked and shown)
-  f.lock:SetShown(shown)
-  f.lock:ClearAllPoints()
-  if docked then f.lock:SetPoint("RIGHT", f.settings, "LEFT", -4, 0) -- the settings icon is on the second row there
-  else f.lock:SetPoint("TOPRIGHT", -10, -60) end -- under the settings icon, level with the second row
-  f.lock:Draw()
+  f.editButton:SetShown(shown)
+  f.editButton:ClearAllPoints()
+  if docked then f.editButton:SetPoint("RIGHT", f.settings, "LEFT", -4, 0) -- the settings icon is on the second row there
+  else f.editButton:SetPoint("TOPRIGHT", -10, -60) end -- under the settings icon, level with the second row
+  f.editButton:Draw()
   f.viewButton:SetText(listOnly and "Dressing room" or "Item list")
   f.left:SetShown(shown and not listOnly)
   f.list:SetShown(shown and (listOnly or not docked))
@@ -1371,7 +1336,7 @@ function module.Refresh()
     for i = 2, #parts do have, total = have + parts[i][1], total + parts[i][2] end
   end
   core.SetProgress(have, total, total > 0 and (have .. " / " .. total .. " collected") or "Blank: click a slot to add items", parts[1] and parts)
-  f.lock:Draw()
+  f.editButton:Draw()
 end
 
 function module.Show() Dress() end

@@ -225,17 +225,17 @@ made-up lists. Leave that code in.
   It counts again after each heading, divider or add button.
   An opened slot has its icon (the game's empty slot) and its name large on a dark band over the metal divider (`PageBand`), then two headings, Gear and Enchant. Gear has three
   sections: BiS, which is only ever the one item in use, then (`ns.SECTIONS`) Situational (best against some monsters or in some places) and
-  Alternatives (worth considering while gearing). Edit mode (`flyout.editing`) is a lock on the game's square grey button in the header (`f.lock`), for every slot's page: under the
-  settings icon in the full window, and beside it on the sheet. Grey while locked, gold while editing, button and all, with a tooltip to say
-  so: Edit or Done beside it, then Locked or Editing, looked out of place. As that alone was hard to tell, while editing a gold band, Edit Mode, across the
+  Alternatives (worth considering while gearing). Edit mode (`flyout.editing`) is a button in the header (`f.editButton`), for every slot's page: under the
+  settings icon in the full window, and beside it on the sheet. It says Edit, or Done while editing, in the same style as Item list / Dressing room. It was a lock
+  icon before, grey or gold: that wasn't intuitive, and a word beside the icon looked out of place. While editing, a gold band, Edit Mode, across the
   top of the item list and of a slot's page, above its name (`flyout.head` moves down under it), says so, with a hint and a Done button (`EditBar`: `f.editBar`, `flyout.editBar`), and the rows
-  move down under it. Not on the shirt's and tabard's pages, which need no edit mode. The lock is the first art the client has (`LOCK_ATLASES`): `LockButton-Locked-Up` drew nothing here. A pencil and tickbox, then an
-  Edit / Done button, in the page's band were replaced. It's off until opened, and again once the window closes: only then can items be picked, restored, added, moved, removed or
+  move down under it. Not on the shirt's and tabard's pages, which need no edit mode. A pencil and tickbox, then an
+  Edit / Done button, in the page's band were replaced. It's off until clicked, and again once the window closes: only then can items be picked, restored, added, moved, removed or
   cleared, the enchant swapped, added or removed, does each section end in a button to add an item, and do empty sections show. Out of it, hovering still previews an item on the model, and the enchant beside a slot on the model opens its page. The item in use is lit in its place: a tickbox for it was tried and disliked. A list can carry
   `situational` by slot, like `alts`; none does yet, so only the player fills it. In edit mode every item but the BiS has a grip of six dots (`Grip`) and can be dragged within a section or to
   another (`OptionDragStart` in Gear's UI.lua). Dropping one on BiS swaps it with the BiS, which takes its place (`ns.Promote`): a click doesn't pick gear,
   as that changed the BiS by accident. Shirts and tabards, which no list has, can always be changed (`CanEdit`): a click picks one
-  without opening the lock.
+  without edit mode.
   BiS ends in a button to add one only while the slot is empty. Each section's label has how many of its items are collected at its right (`row.count`).
   The progress counts the BiS in each slot. Gear's settings track the situational items (`trackSituational`) and the alternatives (`trackAlternatives`)
   too: then the progress is all of them, with a smaller bar each under it for the BiS and those tracked, left to right (`TRACKED` in Gear's UI.lua), each
