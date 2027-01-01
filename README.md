@@ -22,8 +22,8 @@ The dropdown under the list is for presets: combinations of the list's own items
 lists that have no presets yet. Where WowSims has a cheaper Pre-Raid list, its items are among the alternatives.
 
 The Tier 1 and Pre-Raid lists can't be changed, but you can copy them. The **Manage lists** button, or the same at the end of the list dropdown, opens a window with
-every list for the spec. Your lists are in sections of your own: click the plus on one to make a list there, blank or as a copy, and click the small gear on
-one to share or delete it, or to set its name, icon and tags (tank, healer, damage, PvE and PvP). Drag a list or section to move it. **Share** gives you text to send to another player, who pastes it under **Import**.
+every list for the spec. Your lists are in sections of your own: click the plus on one to make a blank list there, and click the small gear on
+one to share, duplicate or delete it, or to set its name, icon and tags (tank, healer, damage, PvE and PvP). Drag a list or section to move it. **Share** gives you text to send to another player, who clicks the note icon on a section to import it there. The recommended lists are always in view at the bottom.
 It folds out of the main window's side if there's room. **Pop out** makes it a window you can drag anywhere, and **Attach** puts it back.
 
 To see in item tooltips which lists an item is on, tick **Show in item tooltips** in a gear list's menu. It works for any number of lists, other classes' too. The tooltip then has a line for

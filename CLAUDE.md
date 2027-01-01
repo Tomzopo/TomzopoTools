@@ -232,7 +232,8 @@ made-up lists. Leave that code in.
   count that the action buttons' code reads, which would taint them. Tags (`ns.TAGS`) use the group finder's role icons and
   the quest log's raid and PvP icons.
 - The provided lists are called Recommended on screen ("Provided" was disliked), and come last, under that heading, in the browser and the dropdowns alike.
-- Headings are called sections on screen. Each has a plus by its gear for a new list under it, and New Section, with a plus too, is at the foot of the window:
+  In the browser they have a pane of their own pinned to the bottom (`b.provided`), in view however far the player's own (`b.rows`) scroll.
+- Headings are called sections on screen. Each has a plus by its gear for a new blank list under it (it had a menu of lists to start from; now those are duplicated instead), and the guild roster's note icon to import one there (it was an Import button at the top, and a download arrow looked odd). The green plus is first, then the others in the same grey, and New Section, with a plus too, is at the foot of the window:
   large green buttons among the rows for both (`AddButton`) were disliked.
 - Lists and headings in the browser are dragged into order, like a slot's items (`RowDrag` in Widgets.lua); Move up and Move down in their menus were replaced.
 - Class and spec are one dropdown with icons (`f.specDropdown`), not icon rows or side tabs: each class opens a submenu of its specs, and picking
@@ -293,7 +294,7 @@ made-up lists. Leave that code in.
   move down under it. Not on the shirt's and tabard's pages, which need no edit mode. A pencil and tickbox, then an
   Edit / Done button, in the page's band were replaced. It's off until clicked, and again once the window closes: only then can items be picked, restored, added, moved, removed or
   cleared, the enchant swapped, added or removed, does each section end in a button to add an item, and do empty sections show. Out of it, hovering still previews an item on the model, and the enchant beside a slot on the model opens its page. The item in use is lit in its place: a tickbox for it was tried and disliked. A list can carry
-  `situational` by slot, like `alts`; the generator fills it with what the ready-made presets use, and the player adds the rest. In edit mode every item but the BiS has a grip of six dots (`Grip`) and can be dragged within a section or to
+  `situational` by slot, like `alts`; the generator fills it with what the ready-made presets use, and the player adds the rest. In edit mode every item but the BiS has an up and down arrow as its grip (`Grip`; six dots drawn in code looked bad) and can be dragged within a section or to
   another (`OptionDragStart` in Gear's UI.lua). Dropping one on Equipped swaps it with the BiS, which takes its place (`ns.Promote`): a click doesn't pick gear,
   as that changed the BiS by accident. The exception is "Choose another item" in a slot's menu, which opens its page to swap (`flyout.swapping`):
   a click there picks one. "Add new item" asks for a link or ID, and it goes with the alternatives, or in the slot if that's empty. The entries of the edit menus have icons (`core.MenuText`). Shirts and tabards, which no list has, can always be changed (`CanEdit`): a click picks one

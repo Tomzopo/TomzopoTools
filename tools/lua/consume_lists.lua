@@ -49,9 +49,9 @@ click(row("flask")); click(row("flask",rec.flask)); assert(raid.picks.flask[1].w
 
 -- the browser stays open from tab to tab, with that tab's lists
 lists()["Manage lists..."](); local b=TomzopoToolsListsFrame; assert(b:IsShown() and b.__title=="Consumable Lists",b.__title)
-local function rows() local t={}; for _,r in ipairs(b.rows.rows) do if r:IsShown() then t[#t+1]=r.list and (r.selected and "*" or "")..r.name.__text or "= "..r.title.__text end end; return table.concat(t,",") end
+local function rows() local t={}; for _,l in ipairs({b.rows,b.provided}) do for _,r in ipairs(l.rows) do if r:IsShown() then t[#t+1]=r.list and (r.selected and "*" or "")..r.name.__text or "= "..r.title.__text end end end; return table.concat(t,",") end
 local function is(text) assert(rows()==text,rows().." instead of "..text) end
-local function line(name) for _,r in ipairs(b.rows.rows) do if r:IsShown() and (r.list and r.name.__text==name or r.heading==name) then return r end end; error("no row "..name) end
+local function line(name) for _,l in ipairs({b.rows,b.provided}) do for _,r in ipairs(l.rows) do if r:IsShown() and (r.list and r.name.__text==name or r.heading==name) then return r end end end; error("no row "..name) end
 local function options(name) local o=line(name).options; o.__s.OnClick(o) end
 is("= My Lists,*Raid,Cheap,= Recommended,Default"); assert(line("Raid").source.__text:find("^0 / %d+ ready$") and line("Default").source.__text:find("ready, from WowSims$"),line("Default").source.__text)
 options("Raid"); assert(menu.Duplicate and menu["Move to"] and not menu["Linked consumables"],"only gear lists link")
@@ -73,7 +73,7 @@ options("Three"); menu["Linked consumables"].None(); assert(three.link==nil and 
 
 -- shared with its consumables, both come back, linked to each other
 options("One"); menu.Share(); assert(not dialog.data:find("+",1,true)); options("One"); menu["Share with its consumables"](); local text=dialog.data; assert(text:find("^TZT1!.*%+TZC1!") and not text:find("[|%s]"),text)
-local gears,cons=#ns.MyLists("DRUID","Balance"),#con.MyLists("DRUID","Balance"); local function import(t) said={}; b.import.__s.OnClick(b.import); accept(t) end
+local gears,cons=#ns.MyLists("DRUID","Balance"),#con.MyLists("DRUID","Balance"); local function import(t) said={}; local i=b.rows.rows[1].import; i.__s.OnClick(i); accept(t) end
 import(text); local g,c=ns.MyLists("DRUID","Balance")[gears+1],con.MyLists("DRUID","Balance")[cons+1]; assert(#said==2 and g.name=="One 2" and c.name=="Raid 2" and g.link==c.id and now()=="#"..c.id and line("One 2").selected and c.picks.flask[1].id==other and c.picks.flask[1].want==4)
 -- all of it or nothing
 import(text:sub(1,-3)); assert(#said==1 and said[1]:find("missing or changed") and #ns.MyLists("DRUID","Balance")==gears+1); import(""); assert(said[1]:find("isn't a list")); import("TZX1!x"); assert(#said==1 and said[1]:find("turned off"))
@@ -90,7 +90,7 @@ for class,specs in pairs(con.Classes) do for _,sp in ipairs(specs) do for _,v in
 -- deleting a list takes it out of the links, and what's open goes back to the recommended one
 lists().Raid(); options("Raid"); menu.Delete(); accept(); assert(f.lists.__text:find("Default") and not rows():find("Raid,")); tab(gearTab); assert(line("Two").tags.__text=="" and ns.MyLists("DRUID","Balance")[2].link==raid.id); lists().Two(); assert(f.lists.__text:find("Two"))
 -- a blank one has every recommended slot in view, to fill
-tab(conTab); local a=line("My Lists").add; a.__s.OnClick(a); assert(menu["A blank list"] and menu.Default); menu["A blank list"](); accept("Empty"); assert(row("flask").entry.id==nil and line("Empty").source.__text=="Blank" and f.progress.text.__text:find("^Blank"))
+tab(conTab); local a=line("My Lists").add; a.__s.OnClick(a); accept("Empty"); assert(row("flask").entry.id==nil and line("Empty").source.__text=="Blank" and f.progress.text.__text:find("^Blank"))
 click(row("flask")); click(row("flask",other)); assert(row("flask").entry.id==other and f.progress.text.__text=="0 / 1 ready")
 
 -- beside the sheet, in the one dropdown for lists and versions
