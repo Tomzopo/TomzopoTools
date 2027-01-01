@@ -323,7 +323,7 @@ made-up lists. Leave that code in.
   Show on model). The shirt and tabard can still be changed there. It says Edit with a pencil, or Done with a tick while editing, in the same style as Item list / Dressing room. It was a lock
   icon before, grey or gold: that wasn't intuitive, and a word beside the icon looked out of place. While editing, a gold band, Edit Mode, across the
   top of the item list and of a slot's page, above its name (`flyout.head` moves down under it), says so, with a hint (`EditBar`: `f.editBar`, `flyout.editBar`). Its own Done button was dropped, as the header has one.
-  The item list's has Add items instead, a small one of the add buttons (`AddButton`), for any slots and any number at once (`ns.ItemIDs`, `ns.AddAnywhere`).
+  The item list's has Add items instead, a small one of the add buttons (`AddButton`), for any slots and any number at once (`ns.ItemIDs`, `ns.AddAnywhere`). A section's own button takes any number for it too (`AddToSection`), but Equipped's just one.
   The two hands keep lists of their own (sharing them like rings was considered and dropped), so it adds a one-handed weapon to both (equipped in an empty one, it's an alternative in the other), or just the main hand if the class can't dual wield or a
   two-handed weapon, shield or held item is in the way. The rows
   move down under it. Not on the shirt's and tabard's pages, which need no edit mode. A pencil and tickbox, then an

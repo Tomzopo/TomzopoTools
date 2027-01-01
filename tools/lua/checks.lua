@@ -198,7 +198,7 @@ assert(not f.flyout.reset:IsShown(),"nothing to restore yet")
 do local id=opts()[2].alt; opts()[2].__s.OnClick(opts()[2],"LeftButton"); assert(h.entry.id==id and f.flyout:IsShown() and opts()[2].alt==first,"a click didn't equip it"); opts()[2].__s.OnClick(opts()[2],"LeftButton"); assert(h.entry.id==first); for _,n in ipairs({"custom","added","situational","owned"}) do TomzopoToolsGearDB[n]={} end; ns.Refresh() end; opts()[1].__s.OnClick(opts()[1],"LeftButton"); assert(f.flyout:IsShown(),"clicking the BiS went back")
 cursor=alt; opts()[1].__s.OnReceiveDrag(opts()[1]); assert(h.entry.id==alt and on(alt) and f.flyout:IsShown(),"dropped on BiS, it isn't in use"); assert(f.flyout.reset:IsShown()); local back; for _,r in ipairs(opts()) do if r.entry and r.alt==first then back=true end end; assert(back,"original not offered")
 f.flyout.reset.__s.OnClick(); assert(h.entry.id==first and next(TomzopoToolsGearDB.custom)==nil and f.flyout:IsShown())
-add("item").__s.OnClick(add("item")); assert(popup==1); popup=nil; assert(add("item").__en); cursor=777; add("item").__s.OnReceiveDrag(add("item")); assert(h.entry.id==first,"an added alternative went in use"); f.flyout.reset.__s.OnClick()
+add("item").__s.OnClick(add("item")); assert(popup.slot==1 and popup.section=="alternatives"); popup=nil; assert(add("item").__en); cursor=777; add("item").__s.OnReceiveDrag(add("item")); assert(h.entry.id==first,"an added alternative went in use"); f.flyout.reset.__s.OnClick()
 -- enchants: the button and the enchant open a list of all of them, and picking one replaces it
 do local db,p=TomzopoToolsGearDB,f.flyout; local own=h.entry.enchantID; assert(own and next(db.enchants)==nil)
  local function row(id) for _,r in ipairs(pageRows()) do if r:IsShown() and r.enchanted and r.enchantID==id then return r end end end
@@ -275,7 +275,10 @@ do local function layout() local t={} for _,r in ipairs(pageRows()) do if r:IsSh
  drop(778,"item"); is("Equipped Situational 777 Alternatives 778"); drop(777,"item"); is("Equipped Situational Alternatives 778 777"); assert(none("situational"),"in both sections")
  drop(778,"Add situational item"); cursor=778; h.__s.OnReceiveDrag(h); is("Equipped *778 Situational Alternatives 777"); assert(f.flyout:IsShown() or true)
  if not f.flyout:IsShown() then h.__s.OnClick(h,"LeftButton") end
- add("Add situational item").__s.OnClick(add("Add situational item")); assert(popup==1); popup=nil; StaticPopupDialogs.TOMZOPOTOOLS_SET_ITEM.OnAccept({editBox={GetText=function() return "779" end},GetEditBox=function(s) return s.editBox end},1); is("Equipped *778 Situational 779 Alternatives 777")
+ add("Add situational item").__s.OnClick(add("Add situational item")); do local asked; local show=StaticPopup_Show; StaticPopup_Show=function(which,_,_,data) assert(which=="TOMZOPOTOOLS_ADD_TO_SECTION"); asked=data end; local b=add("Add situational item"); b.__s.OnClick(b); StaticPopup_Show=show
+   local said={}; local function accept(text) local p=print; print=function(t) said[#said+1]=t end; StaticPopupDialogs.TOMZOPOTOOLS_ADD_TO_SECTION.OnAccept({editBox={GetText=function() return text end},GetEditBox=function(s) return s.editBox end},asked); print=p end
+   equip[790]="INVTYPE_FEET"; accept("779, 777 |cff0070dd|Hitem:778::::|h[In use]|h|r 790"); is("Equipped *778 Situational 779 777 Alternatives"); assert(#said==3 and said[1]:find("2 items to Situational") and said[2]:find("1 item already") and said[3]:find("head slot: 790"),table.concat(said,"|")); equip[790]=nil
+   local now=asked; asked={key="other",slot=1,section="situational"}; accept("779"); assert(said[4]:find("Nothing was added")); asked=now; drop(777,"item") end; popup=nil; is("Equipped *778 Situational 779 Alternatives 777")
  f.flyout.reset.__s.OnClick(); is("Equipped Situational 778 779 Alternatives 777"); for _,id in ipairs({777,778,779}) do for _,r in ipairs(opts()) do if r.alt==id then menu={}; r.__s.OnClick(r,"RightButton"); menu["Remove item"](); break end end end
  is("Equipped Situational Alternatives"); assert(none("added") and none("situational"))
  -- a list's own, and a blank list, where the player's pick is the BiS
@@ -348,8 +351,8 @@ do local p=f.flyout; local db=TomzopoToolsGearDB; if p:IsShown() then p.close.__
  local function row(id) for _,r in ipairs(opts()) do if (r.alt or r.entry.id)==id then return r end end end
  local function adds() for _,r in ipairs(p.list.rows) do if r:IsShown() and r.add:IsShown() then return true end end end
  local function right() menu={}; h.__s.OnClick(h,"RightButton") end
- popup=nil; right(); menu["Add new item..."](); assert(popup==1 and p:IsShown() and p.slot==1 and not p.swapping); popup=nil
- StaticPopupDialogs.TOMZOPOTOOLS_SET_ITEM.OnAccept({editBox={GetText=function() return "777" end},GetEditBox=function(s) return s.editBox end},1); assert(h.entry.id==first and row(777).section=="alternatives","a new item replaced the one in use")
+ popup=nil; right(); menu["Add new item..."](); assert(popup.slot==1 and popup.section=="alternatives" and p:IsShown() and p.slot==1 and not p.swapping); local asked=popup; popup=nil
+ StaticPopupDialogs.TOMZOPOTOOLS_ADD_TO_SECTION.OnAccept({editBox={GetText=function() return "777" end},GetEditBox=function(s) return s.editBox end},asked); assert(h.entry.id==first and row(777).section=="alternatives","a new item replaced the one in use")
  p.close.__s.OnClick(); right(); menu["Choose another item..."](); assert(popup==nil and p:IsShown() and p.title.__text:find("choose an item") and not adds() and not p.panel:IsShown())
  assert(row(777).arrowButton.text:IsShown() and not row(first).arrowButton.text:IsShown() and not row(777).movable); row(777).__s.OnEnter(row(777))
  p.back.__s.OnClick(p.back); assert(p:IsShown() and not p.swapping and adds() and h.entry.id==first); row(777).__s.OnClick(row(777),"LeftButton"); assert(h.entry.id==777,"a click didn't equip it when not choosing"); row(first).__s.OnClick(row(first),"LeftButton"); assert(h.entry.id==first)
