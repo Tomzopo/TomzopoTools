@@ -201,7 +201,7 @@ local function CreateSelectors()
     local versions = selected.spec and selected.spec.versions or {}
     if Docked() and selected.spec and page.lists then return ns.ListsMenu(root, page.lists) end
     if selected.spec and page.lists and select(4, page.lists.Shown()).id then return ns.BuildsMenu(root, page.lists) end
-    local Add = page.lists and selected.spec and ns.StarRadios(root, page.lists) or function(...) root:CreateRadio(...) end
+    local Add = selected.spec and page.lists and ns.StarRadios(root, page.lists) or function(...) root:CreateRadio(...) end
     local function Opens(v) -- the list a version opens on, for its star: the open one, or its first if it doesn't have that
       if not page.lists then return end
       local _, spec, _, listed = page.lists.Shown()

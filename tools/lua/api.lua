@@ -8,7 +8,7 @@ local M = {
  SetColorTexture=function(s,...) s.__col=table.concat({...},",") end,
  SetTitle=function(s,t) s.__title=t end,
  SetID=function(s,i) s.__id=i end, GetID=function(s) return s.__id end, GetChecked=function(s) return s.__checked end, SetTexture=function(s,t) s.__tex=t end,
- Undress=function() tried,glows={},{} end, TryOn=function(s,l,h,e) tried[#tried+1]=l; if h then glows[h]=e end end, SetupMenu=function(s,g) s.__gen=g end, OverrideText=function(s,t) s.__text=t end,
+ Undress=function() tried,glows={},{} end, TryOn=function(s,l,h,e) tried[#tried+1]=l; if h then glows[h]=e end end, SetupMenu=function(s,g) s.__gen=g; local root; root=setmetatable({},{__index=function() return function() return root end end}); g(s,root) end, OverrideText=function(s,t) s.__text=t end,
  RegisterEvent=function(s,e) s.__ev=s.__ev or {}; s.__ev[e]=true end, SetValue=function(s,v) s.__v=v end,
 }
 local noop=function() end

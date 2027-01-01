@@ -140,10 +140,11 @@ Three addons in one repo and one download. The modules need the core and never e
   spec's icon (or the list's own `icon`), the list's name in its class colour, its spec (and class, if it isn't the character's own), and a mark for the part it's in, BiS, Situational or Alternatives, with the word.
   They're at the end, after an empty line, each on a band of the part's colour. Without the bands they were too easy to miss there;
   right under the item's name, and a heading over them, were tried and dropped.
-  Saved by `ns.SetKey` in `TomzopoToolsGearDB.tooltipLists`, for the account, so the player's own lists stay tracked when renamed; `trackSituational` and `trackAlternatives` are about the progress instead.
+  Saved by `ns.SetKey` in `TomzopoToolsGearCharDB.tooltipLists`, for each character: for the account, as it was before (`ns.InitTracked` moves those), alts' lists showed too, which wasn't wanted. By that key the player's own lists stay tracked when renamed; `trackSituational` and `trackAlternatives` are about the progress instead.
   `ListByKey` in Tooltip.lua finds a list by its key, provided or the player's, and one that's gone is ignored. Lines come from an index by item: whatever changes
   a list, other than the functions hooked there, has to call `ns.ListsChanged`. It's picked in each list's menu in the
-  list browser (`lists.Options`): a button of its own in the header was disliked. The marks' style is a setting (`tooltipMarks`): in those menus it was out of place.
+  list browser (`lists.Options`), or with the map pin beside the star on each build's row (`row.track`, by `lists.Tracks` and `lists.Track`): grey until it's
+  tracked. A speech bubble and a gold magnifying glass by the gear, only there when tracked or under the mouse, were tried and disliked. A folded list has it if any of its builds is tracked. Before it, nothing but the menus said what was tracked. A button of its own in the header was disliked. The marks' style is a setting (`tooltipMarks`): in those menus it was out of place.
 - Item tooltips are added to with `TooltipDataProcessor.AddTooltipPostCall`, which covers them all: bags, loot, links in chat and the comparisons. `AddLinePostCall` is for a place
   among the game's own lines.
 - Enchants have no alternatives: picking one replaces it (`TomzopoToolsGearDB.enchants`, 0 for none). A pick that

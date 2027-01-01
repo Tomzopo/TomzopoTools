@@ -654,9 +654,10 @@ local function MoveBearLists()
   local db = TomzopoToolsGearDB
   for _, version in ipairs({ "Bear", "Hybrid" }) do
     local old, now = "DRUID/Feral/" .. version .. "/Default", "DRUID/Feral/" .. version .. "/PreBiS"
-    for _, name in ipairs({ "custom", "added", "situational", "enchants", "owned", "tooltipLists" }) do
-      local saved = db[name]
-      if saved and saved[old] ~= nil then
+    local stores = { TomzopoToolsGearCharDB.tooltipLists or {} }
+    for _, name in ipairs({ "custom", "added", "situational", "enchants", "owned", "tooltipLists" }) do stores[#stores + 1] = db[name] end
+    for _, saved in ipairs(stores) do
+      if saved[old] ~= nil then
         if saved[now] == nil then saved[now] = saved[old] end
         saved[old] = nil
       end
@@ -702,6 +703,7 @@ function ns.InitDB()
   -- what was saved for specs that are part of another now
   ns.MoveSpecs()
   for _, name in ipairs({ "custom", "added", "situational", "enchants", "owned", "tooltipLists" }) do core.MoveSpecKeys(TomzopoToolsGearDB[name]) end
+  core.MoveSpecKeys(char.tooltipLists)
   MoveBearLists()
   core.MoveSpecKeys(char.presets)
   core.EachOldSpec(function(old, now)
