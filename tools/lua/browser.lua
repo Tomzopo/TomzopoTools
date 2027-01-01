@@ -196,8 +196,8 @@ do core.OpenBrowser(); core.Select("HUNTER","Survival","Melee weave"); local _,s
  assert(text(dd()["New build"])=="Blank,Copy of current"); dd()["New build"]["Copy of current"](); assert(dialog.editBox.t=="Melee copy"); accept("Standard"); assert(words(f.dropdown.__text)=="Standard 2" and first()==902,"a build's name was taken twice")
  dd().Standard(); assert(first()==ranged.items[1] and row("Shots").source.__text=="3 builds"); is("= My Lists,Shots,*Standard,Melee,Standard 2,= Recommended,Tier 1,Melee weave,Melee,Ranged,Pre-Raid,Melee weave,Melee,Ranged")
  local function build2(name) for _,r in ipairs(b.rows.rows) do if r:IsShown() and r.part=="build" and r.list.id and r.name.__text==name then return r end end end
- -- a build's menu: no moving, and it's shared, tracked and copied on its own
- assert(not build2("Melee").movable and row("Shots").movable and build2("Melee").box.__pt[2]==24 and row("Shots").box.__pt[2]==0); menuOf(build2("Melee")); assert(menu.order[1]=="= Shots: Melee" and not menu["Move to"] and not menu["New build"])
+ -- a build's menu: no moving to a section, and it's shared, tracked and copied on its own
+ assert(build2("Melee").movable and row("Shots").movable and build2("Melee").box.__pt[2]==24 and row("Shots").box.__pt[2]==0); menuOf(build2("Melee")); assert(menu.order[1]=="= Shots: Melee" and not menu["Move to"] and not menu["New build"])
  menu["Show in item tooltips"](); assert(itemTooltip(902)[1] and table.concat((function() local t={}; for _,l in ipairs(itemTooltip(902)) do t[#t+1]=tostring(type(l)=="table" and l[1] or l) end; return t end)()," "):find("Shots: Melee",1,true)); menu["Show in item tooltips"]()
  menu.Share(); assert(ns.ReadList(dialog.data).name=="Shots: Melee" and ns.ReadList(dialog.data).list.items[1]==902)
  assert(build2("Melee").icon.__tex:find("MeleeDamage"),"a build by a version's name should have its icon"); menuOf(build2("Standard")); assert(not menu.Delete and menu.order[1]=="= Shots: Standard"); local function edit(name,to,i) menuOf(build2(name)); menu["Name and icon..."](); local e=TomzopoToolsListEditor; local box=e.BorderBox.IconSelectorEditBox; assert(e:IsShown() and box.__text==name and e.BorderBox.EditBoxHeaderText.__text=="Build name:" and not e.tags.T:IsShown()); if i then e.IconSelector.picked(i,e.IconSelector.get(i)) end; box:SetText(to); e:OkayButton_OnClick(); assert(not e:IsShown()) end
@@ -254,11 +254,70 @@ do core.OpenBrowser(); core.Select("HUNTER","Survival","Melee weave"); local _,s
 do local P,S="PRIEST","Shadow"; local function open() return words(f.lists.__text) end; local function back() core.Select("ROGUE","Combat"); assert(open()=="Pre-Raid" or open()=="Tier 1",open()); core.Select(P,S); return open() end
  local one,two=ns.NewList(P,S,"One"),ns.NewList(P,S,"Two"); ns.MakeBuild(P,S,one,ns.NewList(P,S,"Other"),"Other"); assert(back()=="One",open())
  ns.PlaceList(P,S,two,"My Lists",one); assert(back()=="Two","not in the player's order"); ns.AddHeading(P,S,"Later"); ns.PlaceList(P,S,two,"Later"); ns.PlaceList(P,S,one,"My Lists"); assert(back()=="One","not by section")
- lists()["Pre-Raid"](); core.Select(P,S); assert(open()=="Pre-Raid"); f:Hide(); TomzopoTools_Toggle(); assert(open()=="Pre-Raid","the one picked didn't stay open"); assert(back()=="One")
- lists().Two(); f:Hide(); TomzopoTools_Toggle(); assert(open()=="Two"); ns.DeleteList(P,S,one); ns.DeleteList(P,S,two); assert(back()~="One" and not open():find("Two")) end
+ lists()["Pre-Raid"](); core.Select(P,S); assert(open()=="Pre-Raid","the one picked didn't stay open"); assert(back()=="One")
+ -- and so does the window each time it's opened, on the character's own spec
+ local was=UnitClass; UnitClass=function() return "Priest",P end; local own=core.PlayerSpec; core.PlayerSpec=function() return core.Named(core.Classes[P],S) end; local function again() f:Hide(); TomzopoTools_Toggle(); assert(core.selected.class==P and core.selected.spec.name==S); return open() end
+ lists().Two(); assert(again()=="One"); lists()["Pre-Raid"](); assert(again()=="One"); core.Select("ROGUE","Combat"); assert(again()=="One"); ns.SetFavourite(P,S,two); assert(again()=="Two"); ns.SetFavourite(P,S,core.Named(ns.Classes[P],S).versions[1].sets[2],{name="Standard"}); assert(again()==ns.ListName(core.Named(ns.Classes[P],S).versions[1].sets[2]),open()); ns.SetFavourite(P,S,nil)
+ UnitClass,core.PlayerSpec=was,own; core.Select(P,S); ns.DeleteList(P,S,one); ns.DeleteList(P,S,two); assert(back()~="One" and not open():find("Two")) end
 -- on the sheet, where one dropdown picks version and list, the player's lists come once, before the first version's
 core.Select("DRUID","Feral Bear"); ns.MakeBuild("DRUID","Feral Bear",ns.NewList("DRUID","Feral Bear","Tank"),ns.NewList("DRUID","Feral Bear","Threat"),"Threat"); local docked=core.Docked; f:Hide()
 CharacterFrame=new("f"); CharacterFrame.__shown=true; CharacterFrame.__w=540; for _,x in ipairs(frames) do if x.__ev and x.__ev.PLAYER_ENTERING_WORLD then x.__s.OnEvent(x,"PLAYER_ENTERING_WORLD") end end; flush()
 core.Select("DRUID","Feral Bear"); local order=table.concat(build(f.dropdown.__gen).order,","); assert(order=="= My Lists,*Tank,= Recommended,Default,-,Manage lists...",order); build(f.dropdown.__gen).Default.Bear()
 do local d=build(f.dropdown.__gen); assert(table.concat(d.Tank.order,",")=="Standard,Threat" and table.concat(d.Default.order,",")=="*Bear,Hybrid"); d.Default.Hybrid(); assert(words(f.dropdown.__text)=="Hybrid: Default" and f.dropdown.__text:find("CatForm")) end; build(f.dropdown.__gen).Tank.Threat(); assert(words(f.dropdown.__text)=="Tank: Threat"); build(f.dropdown.__gen).Tank.Standard(); assert(words(f.dropdown.__text)=="Tank" and char.list.sheet:find("^#"),f.dropdown.__text)
+
+CharacterFrame.__shown=false; core.Docked=docked
+-- builds are dragged into order within their list, the first too: then the next one is the list, and everything stays with what it was about
+do f:Hide(); TomzopoTools_Toggle(); local P,S="PRIEST","Shadow"; core.Select(P,S); core.OpenBrowser(); local spec=select(2,ns.book.Shown())
+ local function new(name,id) return ns.NewList(P,S,name,{items={[1]=id}}) end; local function key(l) return ns.SetKey(P,spec,nil,l) end
+ local other,a,x,bb,c=new("Other",1),new("Raid",901),new("Last",2),new("B",902),new("C",903); ns.MakeBuild(P,S,a,bb,"Night"); ns.MakeBuild(P,S,a,c,"Third")
+ a.icon,a.buildIcon,a.tags,bb.icon,a.link,bb.link=1012,1009,{T=true},1011,"recommended",nil; a.presets={{name="Boss",items={[1]=0}}}
+ ns.AddItem(key(a),1,950); ns.PickPreset(key(a),a.presets[1]); db.tooltipLists[key(a)]=true; db.tooltipLists[key(bb)]=true; ns.ListsChanged(); lists().Raid()
+ local function r(list,part) for _,w in ipairs(b.rows.rows) do if w:IsShown() and w.list==list and w.part==part then return w end end; error("no row") end
+ local function put(what,over,lower,part) local from,o=r(what,"build"),r(over,part or "build"); from.__s.OnDragStart(from); o.IsMouseOver=function() return true end; o.GetCenter=function() return 0,lower and 200 or 50 end
+  from.__s.OnDragStop(from); o.IsMouseOver,o.GetCenter=nil,nil end
+ local function order(want) local t={}; for _,w in ipairs(b.rows.rows) do if w:IsShown() and w.list then t[#t+1]=(w.part=="list" and "= " or "")..w.name.__text end end; t=table.concat(t,","); assert(t==want,t.." instead of "..want) end
+ local rest="= Last,Standard"
+ assert(r(a,"build").movable and r(bb,"build").grip.arrows[1]:IsShown() and not r(other,"build").movable and not r(other,"build").grip.arrows[1]:IsShown()); for _,w in ipairs(b.provided.rows) do assert(not w.movable) end
+ order("= Other,Standard,= Raid,Standard,Night,Third,"..rest)
+ put(bb,other); put(bb,x,true); put(bb,x,false,"list"); put(bb,bb); put(a,a,true); order("= Other,Standard,= Raid,Standard,Night,Third,"..rest)
+ put(bb,c,true); order("= Other,Standard,= Raid,Standard,Third,Night,"..rest); assert(a.of==nil and bb.of==a.id); put(bb,c); order("= Other,Standard,= Raid,Standard,Night,Third,"..rest)
+ -- the first one down, with a question about one of them open
+ menu=nil; r(bb,"build").options.__s.OnClick(r(bb,"build").options); menu.Delete(); local hidden; local hide=StaticPopup_Hide; StaticPopup_Hide=function(w) hidden=w end; put(a,bb,true); StaticPopup_Hide=hide; assert(hidden=="TOMZOPOTOOLS_LIST_DELETE"); dialog=nil
+ order("= Other,Standard,= Raid,Night,Standard,Third,"..rest)
+ assert(bb.of==nil and bb.name=="Raid" and bb.build=="Night" and bb.icon==1012 and bb.buildIcon==1011 and bb.tags.T and bb.link==nil and bb.heading=="My Lists")
+ assert(a.of==bb.id and c.of==bb.id and a.name=="Standard" and a.icon==1009 and a.tags==nil and a.build==nil and a.buildIcon==nil and a.link=="recommended")
+ assert(r(bb,"list").icon.__tex==1012 and r(bb,"build").icon.__tex==1011 and r(a,"build").icon.__tex==1009 and r(a,"build").selected,"another build is open")
+ assert(char.list.last=="#"..a.id and ns.PresetItem and char.presets[key(a)] and db.added[key(a)]); local t=table.concat({itemTooltip(950)[1][1],itemTooltip(902)[1][1]}," "); assert(t:find("|T1009:",1,true) and t:find("Raid: Standard",1,true) and t:find("|T1012:",1,true),t)
+ local d=build(f.dropdown.__gen); assert(table.concat(d.order,",")=="Night,*Standard,Third,-,New build",table.concat(d.order,",")); assert(words(f.dropdown.__text)=="Standard" and words(f.lists.__text)=="Raid")
+ -- copied and shared in the new order
+ r(bb,"list").options.__s.OnClick(r(bb,"list").options); menu["Duplicate with its builds"](); accept("Copy"); order("= Other,Standard,= Raid,Night,Standard,Third,"..rest..",= Copy,Night,Standard,Third")
+ menu.Share(); local text=dialog.data; dialog=nil; assert(text:find("!b:Night:1011!",1,true) and text:find("^[^+]+!b:Night[^+]+%+[^+]+!o:Standard![^+]+%+[^+]+!o:Third!"),text)
+ local copy=ns.MyLists(P,S)[6]; assert(copy.name=="Copy" and copy.items[1]==902 and copy.icon==1012 and copy.buildIcon==1011); ns.DeleteList(P,S,copy); import("My Lists"); accept(text); order("= Other,Standard,= Raid,Night,Standard,Third,"..rest..",= Raid 2,Night,Standard,Third")
+ ns.DeleteList(P,S,ns.MyLists(P,S)[6]); core.Select(P,S)
+ -- over the list's own row is first. The list is moved whole after, and a build that was first can be deleted
+ put(c,bb,false,"list"); order("= Other,Standard,= Raid,Third,Night,Standard,"..rest); local m=r(c,"list"); m.__s.OnDragStart(m); local o=r(other,"list"); o.IsMouseOver=function() return true end; o.GetCenter=function() return 0,50 end; m.__s.OnDragStop(m); o.IsMouseOver,o.GetCenter=nil,nil
+ order("= Raid,Third,Night,Standard,= Other,Standard,"..rest); core.Select("ROGUE","Combat"); core.Select(P,S); assert(char.list.last=="#"..c.id,"a spec opens on the new first build"); put(a,c); order("= Raid,Standard,Third,Night,= Other,Standard,"..rest); ns.DeleteList(P,S,c); core.Refresh(); order("= Raid,Standard,Night,= Other,Standard,"..rest); assert(a.name=="Raid" and a.icon==1012 and a.buildIcon==1009 and a.tags.T)
+ -- the name window stays about the list, and a build is made for it, when another is put first meanwhile
+ do local e=TomzopoToolsListEditor; r(a,"list").options.__s.OnClick(r(a,"list").options); menu["Name, icon and tags..."](); menu["New build"].Blank(); local ask=dialog; put(bb,a); e.BorderBox.IconSelectorEditBox:SetText("Raids"); e:OkayButton_OnClick(); dialog=ask; accept("New"); order("= Raids,Night,Standard,New,= Other,Standard,"..rest) end
+
+ -- the favourite: one for each spec, which opens instead of the first. The star is left of every build, and not on lists
+ local function star(l) local s=r(l,"build").star; assert(s:IsShown()); s.__s.OnEnter(s); s.__s.OnClick(s) end; local function back() core.Select("ROGUE","Combat"); core.Select(P,S); return char.list.last end
+ for _,l in ipairs({b.rows,b.provided}) do for _,w in ipairs(l.rows) do if w:IsShown() then assert(w.star:IsShown()==(w.part=="build")) end end end
+ star(x); assert(ns.IsFavourite(P,S,x) and back()=="#"..x.id); star(other); assert(not ns.IsFavourite(P,S,x) and back()=="#"..other.id); star(other); assert(ns.Favourite(P,S)==nil and back()=="#"..bb.id)
+ lists().Raids(); star(bb); lists().Other(); core.Select(P,S); assert(char.list.last=="#"..other.id,"only another spec opens the favourite"); assert(back()=="#"..bb.id)
+ -- the same star on the builds in the dropdown, which goes out when another is clicked. fakes: the game's menu rows
+ do local gens={}; MenuTemplates={AttachBasicButton=function(row) local x=_G.new("b"); row.button=x; return x end}; local rowsOf=function() local all={}; f.dropdown.__gen(nil,{CreateDivider=function() end,CreateButton=function() return {CreateButton=function() end} end,
+   CreateRadio=function(_,t) local d={AddInitializer=function(_,init) local w={}; w.AttachTexture=function() w.star=_G.new("t"); w.star.SetDesaturated=function(s,v) s.lit=not v end; return w.star end; init(w); all[#all+1]=w end}; return d end}); return all end
+  lists().Raids(); local m=rowsOf(); assert(#m==#ns.Builds(P,S,bb)+1); local function lit() local t={}; for i,w in ipairs(m) do t[i]=tostring(w.star.lit) end; return table.concat(t,",") end
+  m[2].button.__s.OnEnter(); m[2].button.__s.OnClick(); assert(lit()=="false,true,false",lit()); assert(ns.IsFavourite(P,S,ns.Builds(P,S,bb)[1])); m[1].button.__s.OnClick(); assert(lit()=="true,false,false" and ns.IsFavourite(P,S,bb)); m[1].button.__s.OnClick(); assert(ns.Favourite(P,S)==nil)
+  core.Select("HUNTER","Survival"); lists()["Pre-Raid"](); m=rowsOf(); assert(#m==3); m[3].button.__s.OnClick(); local _,p=ns.Favourite("HUNTER","Survival"); assert(p.version=="Ranged" and p.list=="PreBiS"); m[3].button.__s.OnClick(); MenuTemplates=nil; core.Select(P,S) end
+ ns.SetFavourite(P,S,bb); core.SetFolded(ns.book,P,S,bb,true); ns.PlaceBuild(P,S,a,bb); assert(core.IsFolded(ns.book,P,S,a) and not core.IsFolded(ns.book,P,S,bb),"being folded is the list's"); core.SetFolded(ns.book,P,S,a,false); core.Refresh(); assert(ns.IsFavourite(P,S,bb) and not ns.IsFavourite(P,S,a) and bb.of==a.id and back()=="#"..bb.id and words(f.dropdown.__text)=="Night","the favourite is the build, wherever it goes"); star(a); star(bb); assert(not ns.IsFavourite(P,S,a) and back()=="#"..bb.id)
+ r(a,"list").options.__s.OnClick(r(a,"list").options); menu["Duplicate with its builds"](); accept("Copy"); assert(back()=="#"..bb.id,"a copy is the favourite")
+ ns.DeleteList(P,S,a); assert(next(db.favourites)==nil and back()=="#"..other.id,"a favourite that's gone");
+ -- a recommended one too, over the player's own lists, and it opens its version
+ do local H,U="HUNTER","Survival"; local mine=ns.NewList(H,U,"Mine"); core.Select(H,U); assert(char.list.last=="#"..mine.id); local function at(version) for i,w in ipairs(b.provided.rows) do if w:IsShown() and w.part=="build" and w.version.name==version and w.list.name=="PreBiS" then return w end end error("no row") end
+  local function click(w) w.star.__s.OnEnter(w.star); w.star.__s.OnClick(w.star) end; local function opens() core.Select("ROGUE","Combat"); core.Select(H,U); return core.selected.version.name.." "..char.list.last end
+  click(at("Ranged")); assert(ns.IsFavourite(H,U,at("Ranged").list,at("Ranged").version) and not ns.IsFavourite(H,U,at("Melee").list,at("Melee").version) and char.list.last=="#"..mine.id,"a star shouldn't open it")
+  assert(opens()=="Ranged PreBiS" and at("Ranged").selected,opens()); core.Select(H,U,"Melee"); assert(core.selected.version.name=="Melee" and char.list.last=="PreBiS"); lists().Mine(); assert(char.list.last=="#"..mine.id)
+  click(at("Melee")); assert(opens()=="Melee PreBiS"); click(at("Melee")); assert(opens()=="Melee weave #"..mine.id,opens()); ns.DeleteList(H,U,mine); core.Select(P,S) end while ns.MyLists(P,S)[1] do ns.DeleteList(P,S,ns.MyLists(P,S)[1]) end; db.tooltipLists={}; ns.ListsChanged(); b:Hide() end
 print=oldPrint; print("list browser checked")

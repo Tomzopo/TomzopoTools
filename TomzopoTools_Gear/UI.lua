@@ -28,6 +28,7 @@ module.saved = {
   ["TomzopoToolsGearDB.situational"] = "lists",
   ["TomzopoToolsGearDB.enchants"] = "lists", ["TomzopoToolsGearDB.owned"] = "lists",
   ["TomzopoToolsGearDB.lists"] = "lists", ["TomzopoToolsGearDB.lastList"] = "lists", ["TomzopoToolsGearDB.headings"] = "lists",
+  ["TomzopoToolsGearDB.favourites"] = "lists",
   ["TomzopoToolsGearCharDB.seen"] = "collected", ["TomzopoToolsGearCharDB.enchanted"] = "collected",
 }
 local TRANSMOG_ICON = "Interface\\Minimap\\Tracking\\Transmogrifier"
@@ -1179,14 +1180,17 @@ end
 
 -- The list saved for the sheet or the full window: a provided one's name, or # and the id of one of the player's. listSpec has the spec it was
 -- picked on: on another it's the first of the player's own, and without any the provided one by that name, or the first.
--- Also says whether it's one of the player's that they didn't pick.
-local function SavedList()
+-- opening: as if nothing was picked. Also says whether it's one of the player's that they didn't pick.
+local function SavedList(opening)
   local place = core.PlaceKey()
   local saved, savedSpec = TomzopoToolsGearCharDB.list[place] or "", TomzopoToolsGearCharDB.listSpec[place]
-  for _, list in ipairs(ns.MyLists(class, spec.name)) do if saved == "#" .. list.id then return list end end
-  local picked = savedSpec == class .. "/" .. spec.name or not savedSpec and saved:find("^[^#]") -- older versions saved no spec
-  local first = not picked and ns.FirstList(class, spec.name)
-  if first then return first, true end
+  for _, list in ipairs(opening and {} or ns.MyLists(class, spec.name)) do if saved == "#" .. list.id then return list end end
+  local picked = not opening and (savedSpec == class .. "/" .. spec.name or not savedSpec and saved:find("^[^#]")) -- older versions saved no spec
+  if not picked then
+    local first, starred = ns.FirstList(class, spec.name)
+    if first then return first, true end
+    if starred then saved = starred.list end -- a provided one, for the version the core has just picked
+  end
   return (core.Named(ns.BaseLists(version), saved))
 end
 local function SaveList(list, class, specName)
@@ -1238,16 +1242,16 @@ function lists.Export(list, c, s, v, as) return ns.ExportList(c, s.name, list, n
 lists.Read, lists.Import = ns.ReadList, ns.ImportList
 
 -- Another spec opens on the first of the player's own lists for it. Without any, the list stays the same across classes, specs and versions,
--- where they have it. Its linked consumables open with it, but not when it's just
+-- where they have it. The same goes for opening the window. Its linked consumables open with it, but not when it's just
 -- shown again, as the player may have picked others since.
-function module.Select()
+function module.Select(opening)
   local was, wasVersion = listed, version
   class = core.selected.class
   spec = core.Named(ns.Classes[class], core.selected.spec.name)
   version = core.Named(spec.versions, core.selected.version.name)
   local atlas = "dressingroom-background-" .. class:lower()
   if core.HasAtlas(atlas) then f.modelBG:SetAtlas(atlas) else f.modelBG:SetColorTexture(0.05, 0.05, 0.07, 1) end
-  local list, first = SavedList()
+  local list, first = SavedList(opening)
   UseList(list)
   if first or was and (was ~= listed or wasVersion ~= version) then core.FollowLink(lists, class, spec.name, version.name, listed) end
 end

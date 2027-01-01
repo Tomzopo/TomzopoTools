@@ -73,7 +73,7 @@ local index
 function ns.ListsChanged() index = nil end
 -- The list editor sets the icon right after renaming, so that is covered too. ns has copies of the book's functions, and both are called.
 for _, name in ipairs({ "SetSlotItem", "MoveItem", "RemoveItem", "TakeOver" }) do hooksecurefunc(ns, name, ns.ListsChanged) end
-for _, name in ipairs({ "SaveList", "RenameList", "DeleteList" }) do
+for _, name in ipairs({ "SaveList", "RenameList", "DeleteList", "PlaceBuild" }) do
   hooksecurefunc(ns, name, ns.ListsChanged)
   hooksecurefunc(ns.book, name, ns.ListsChanged)
 end

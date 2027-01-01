@@ -55,11 +55,14 @@ function ns.ChooseList(class, specName, versionName, id)
   TomzopoToolsConsumablesCharDB.list[ns.ConsumeKey(class, spec, version)] = id == "recommended" and id or "#" .. id
 end
 
--- Coming from another spec, the first of the player's own is opened, unless they've chosen one here, the recommended one too.
-function ns.OpenFirstList(class, spec, version)
-  if TomzopoToolsConsumablesCharDB.list[ns.ConsumeKey(class, spec, version)] == "recommended" or ns.OpenedList(class, spec, version).id then return end
-  local first = ns.FirstList(class, spec.name)
-  if first then ns.ChooseList(class, spec.name, version.name, first.id) end
+-- Coming from another spec, or opening the window, the player's favourite is opened. Without one it's the first of their own, unless they've chosen one here, the
+-- recommended one too. keep: one they've chosen stays, favourite or not.
+function ns.OpenFirstList(class, spec, version, keep)
+  local chosen = TomzopoToolsConsumablesCharDB.list[ns.ConsumeKey(class, spec, version)] == "recommended" or ns.OpenedList(class, spec, version).id
+  local favourite, provided = ns.Favourite(class, spec.name)
+  if chosen and (keep or not (favourite or provided)) then return end
+  local first = not provided and ns.FirstList(class, spec.name)
+  if first or provided then ns.ChooseList(class, spec.name, version.name, first and first.id or "recommended") end
 end
 
 ---------------------------------------------------------------- sharing

@@ -91,8 +91,14 @@ Three addons in one repo and one download. The modules need the core and never e
   they made to keep them under). A list has an `id`, which the provided ones don't, and its `ns.SetKey` is `class/spec/#id`, so it can be renamed.
   It's a full copy, and later changes are saved apart under that key, so "Restore original item" goes back to what was copied or imported.
   Use `ns.ListName` for its name: one called "BiS" stays so.
-- Picking a spec opens the first of the player's own lists for it, in the browser's order (`book.FirstList`), and a recommended one only without any. Gear does so each time the
-  spec changes (`TomzopoToolsGearCharDB.listSpec` has the spec its open list was picked on), and Consumables until a list has been picked for that spec and version. Changing only the version doesn't.
+- Picking a spec opens the player's favourite build for it, or else the first of their own, in the browser's order (`book.FirstList`), and a recommended one only without any. Gear does so each time the
+  spec changes (`TomzopoToolsGearCharDB.listSpec` has the spec its open list was picked on), and Consumables until a list has been picked for that spec and version, or each time with a favourite, unless a gear list's link has just picked one. Changing only the version doesn't.
+- The favourite (`favourites` in each module's saved data, by `class/spec`) is one build among all the spec's lists, recommended ones too: the id of one of the player's, or the names of a
+  provided list and its version. It stays with its build when those are reordered. A provided one brings its version, the open tab's before another's (`FavouriteVersion` in Window.lua). The star for it is left of
+  each build in the browser, where builds are indented: on the list's row was disliked. The build dropdown has it too, at the right of each build (`ns.StarRadios`), but the sheet's doesn't. It isn't copied or shared.
+- Builds are dragged into order within their list (`book.PlaceBuild`). Put first, another build becomes the list (`HandOver`): the name, heading, tags, icon, being folded and the links to
+  the list go over to it, and every `of`. The ids stay with what's in the builds, so what's saved by `ns.SetKey`, tracked, or open doesn't change. Anything new that's about
+  the list and not a build has to go over there too. Code that keeps a list while the player can do other things should ask `book.MainList` again.
 - The player's own lists can have builds, in place of the spec's versions. A build is a list of its own, with its own id, and `of`, the id of the list it
   belongs to, which is itself the first build (`list.build` names it, Standard without, and `list.buildIcon` is its icon). With one of the player's lists open the version dropdown has its builds
   (`ns.BuildsMenu`), and `core.selected.version` stays as it was underneath, and is what the provided lists in the list dropdown open. `book.MyLists` has the builds
@@ -103,7 +109,7 @@ Three addons in one repo and one download. The modules need the core and never e
   from before skip those and make a list of each, so `FORMAT` stayed. Up to 30 builds (`BUILDS_MAX`, in Browser.lua and the site). With its consumables, every list its builds are linked to goes along once, with
   its own builds, and `l:` says which build is linked to which.
 - A gear list can be linked to a consumable list (`list.link`, its id or `recommended`), and several can share one. Opening it opens that one in
-  Consumables, but showing it again doesn't, since the player may have picked another after. The modules don't know each other: it goes through the
+  Consumables, but picking its spec or version again doesn't, since the player may have picked another after. Opening the window does. The modules don't know each other: it goes through the
   core (`ns.FollowLink`). Shared with its consumables, the two texts have a + between them.
 - A list can carry a `tier` list, the best one using the tier set. The No tier / Tier set dropdown
   (`TomzopoToolsGearCharDB.tier`) swaps it in; it shows only on lists that have one. In Gear's UI.lua
@@ -180,7 +186,8 @@ Three addons in one repo and one download. The modules need the core and never e
 - "Collected" covers equipped, bags and bank, and stays on after an item leaves.
 - `mode` is `"float"` (full window) or `"beside"` (next to the character sheet, own class
   only). Each remembers its own selection: `last` and `sheet`, and the same keys in Gear's `list`.
-  On login, not on `/reload`, both start on the character's own class and spec (`StartingPlace` in Window.lua).
+  Each time either is opened it starts on the character's own class and spec (`StartingPlace` in Window.lua), and on the favourite there or the first of the player's own lists
+  (the modules' `Select(opening)`), not where it was left. With neither, it keeps the version and recommended list. It used to do so only on login. Going from the sheet to the full window (`Expand`) keeps the list.
 - The window title starts with [Dev] when `ns.dev` is set, or like [v0.8.0 Beta] in a beta or alpha
   (`ns.BuildTag`). The `@do-not-package@` block in Core.lua that
   sets it, like the one in Gear.lua with an example preset, is cut from releases by `addon.rs` and the packager; the tests run with and without it. The same goes
