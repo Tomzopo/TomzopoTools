@@ -1181,15 +1181,11 @@ local function CreateEditButton()
   end)
   b:SetScript("OnEnter", EditTooltip)
   b:SetScript("OnLeave", function() GameTooltip:Hide() end)
-  b.icon = b:CreateTexture(nil, "OVERLAY")
-  b.icon:SetSize(14, 14)
+  -- The icon is part of the text, so the game centres them together. It moves a button's text itself when pressed, so anchoring
+  -- the text here made it jump.
   function b:Draw()
-    self:SetText(f.flyout.editing and "Done" or "Edit")
-    self.icon:SetTexture(f.flyout.editing and core.CHECK or PENCIL)
-    local text = self:GetFontString() -- moved over by half the icon and its gap, so the two are centred together
-    text:ClearAllPoints()
-    text:SetPoint("CENTER", 8, 0)
-    self.icon:SetPoint("RIGHT", text, "LEFT", -2, 0)
+    local editing = f.flyout.editing
+    self:SetText(("|T%s:14:14|t %s"):format(editing and core.CHECK or PENCIL, editing and "Done" or "Edit"))
   end
   f.editButton = b
 end

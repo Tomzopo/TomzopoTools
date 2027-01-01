@@ -83,8 +83,8 @@ local function sl(i) for _,x in ipairs(frames) do if x.empty and x.entry and x.e
 local trinket; for _,i in ipairs({13,14}) do if sl(i).entry.id==19120 then trinket=i end; assert(sl(i).entry.id~=270275) end; assert(trinket,"no Horde trinket")
 faction="Alliance"; ns.Refresh(); assert(sl(trinket).entry.id==270275); faction="Horde"; ns.Refresh()
 -- while editing, a band over the item list says so, and its button stops it
-assert(not f.editBar:IsShown()); edit(true); assert(f.editBar:IsShown() and f.editBar.title.__text=="Edit Mode" and f.editButton.__text=="Done" and f.editButton.icon.__tex==core.CHECK,"the button doesn't say Done")
-f.editBar.done.__s.OnClick(f.editBar.done); assert(not f.flyout.editing and not f.editBar:IsShown() and f.editButton.__text=="Edit" and f.editButton.icon.__tex:find("PublicNote"),"Done didn't end edit mode"); edit(true)
+assert(not f.editBar:IsShown()); edit(true); assert(f.editBar:IsShown() and f.editBar.title.__text=="Edit Mode" and f.editButton.__text:find("ReadyCheck%-Ready:.*Done$"),"the button doesn't say Done")
+f.editBar.done.__s.OnClick(f.editBar.done); assert(not f.flyout.editing and not f.editBar:IsShown() and f.editButton.__text:find("PublicNote.*Edit$"),"Done didn't end edit mode"); edit(true)
 -- each side sees its own source, and its own version of an item the player added on the other
 do local function from(id) return (select(3,ns.ItemText(id))) end
  local function sides(fn) local horde=fn(); faction="Alliance"; ns.Refresh(); local alliance=fn(); faction="Horde"; ns.Refresh(); return horde,alliance end
@@ -277,7 +277,7 @@ do mouse={100,100}; local p=f.flyout; local db=TomzopoToolsGearDB; local functio
 do local p=f.flyout; local db=TomzopoToolsGearDB; if p.slot~=1 or not p:IsShown() then h.__s.OnClick(h,"LeftButton") end; cursor=777; add("Add situational item").__s.OnReceiveDrag(add("Add situational item")); p.reset.__s.OnClick()
  local function row(id) for _,r in ipairs(opts()) do if (r.alt or r.entry.id)==id then return r end end end
  local function names() local t={} for _,r in ipairs(p.list.rows) do if r:IsShown() and r.divider:IsShown() then t[#t+1]=r.divider.__text end end; return table.concat(t,",") end
- assert(p.editBar:IsShown() and p.editBar.title.__text=="Edit Mode" and p.head.__pt[3]==-34 and f.editButton.__text=="Done" and f.editButton:IsShown() and f.editButton.__pt[1]=="TOPRIGHT" and names()=="BiS,Situational,Alternatives" and row(777).movable); edit(false); assert(not p.editBar:IsShown() and p.head.__pt[3]==0 and f.editButton.__text=="Edit" and row(777) and not row(777).movable and not row(777).grip.dots[1]:IsShown())
+ assert(p.editBar:IsShown() and p.editBar.title.__text=="Edit Mode" and p.head.__pt[3]==-34 and f.editButton.__text:find("ReadyCheck%-Ready:.*Done$") and f.editButton:IsShown() and f.editButton.__pt[1]=="TOPRIGHT" and names()=="BiS,Situational,Alternatives" and row(777).movable); edit(false); assert(not p.editBar:IsShown() and p.head.__pt[3]==0 and f.editButton.__text:find("PublicNote.*Edit$") and row(777) and not row(777).movable and not row(777).grip.dots[1]:IsShown())
  for _,r in ipairs(p.list.rows) do assert(not (r:IsShown() and r.add:IsShown()),"a button to add") end
  menu={}; row(777).__s.OnClick(row(777),"RightButton"); assert(next(menu)==nil,"removed out of edit mode"); h.__s.OnClick(h,"RightButton"); assert(menu["Show on model"] and not menu["Clear slot"] and not menu["Choose another item..."])
  for _,x in ipairs({h,row(first)}) do cursor=778; x.__s.OnReceiveDrag(x); assert(cursor==778 and h.entry.id==first and ns.AddedTo(next(db.owned),1,778)==nil,"dropped out of edit mode") end; cursor=nil
@@ -717,7 +717,7 @@ do local bar=f.progress; assert(bar.__w==398 and bar.__h==21,"not a strip on the
  for _,x in ipairs(f.parts) do assert(not x:IsShown()) end; ns.Refresh() end; assert(f.__w==410 and f.consumes:IsShown() and not f.viewButton:IsShown() and row("mh_imbue"))
 assert(f.consumeEdges.bottom:IsShown() and not f.consumeEdges.divider:IsShown() and not f.shopping:IsShown() and headed("Weapons")); do local r=row("flask"); assert(not r.columns and not r.effect:IsShown() and not r.under:IsShown() and not r.sourceIcon:IsShown() and r.source.__text==r.entry.label); setOption("compactConsumes",false); assert(r.source.__text:find(": ") and r.name.__w==0); setOption("compactConsumes",true) end; click(row("mh_imbue")); assert(paged() and f.consumes.page.back.title.__text=="Main hand stone or oil"); f.consumes.page.back.__s.OnClick(); assert(not paged() and row("flask"))
 gearTab.__up(gearTab,"LeftButton",true); assert(f.left:IsShown() and not f.consumes:IsShown() and f.viewButton:IsShown() and f.progress.text.__text:find("collected"))
-assert(f.editButton:IsShown() and f.editButton.__pt[2]==f.settings and f.editButton.__text=="Edit","beside the sheet Edit is by the settings icon")
+assert(f.editButton:IsShown() and f.editButton.__pt[2]==f.settings and f.editButton.__text:find("PublicNote.*Edit$"),"beside the sheet Edit is by the settings icon")
 sheet(false); TomzopoTools_Toggle(); assert(f.left:IsShown() and f.list:IsShown() and credit():find("Some Guide"))
 -- our text is in the game's font objects, copied in ns.FONT
 local font=TomzopoToolsGameFontNormal; assert(font and font.__base=="GameFontNormal" and font.__font==TomzopoTools.FONT and TomzopoTools.FONT=="Fonts\\2002.TTF")
