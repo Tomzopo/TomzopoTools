@@ -32,8 +32,9 @@ Three addons in one repo and one download. The modules need the core and never e
   - `Dev.lua`: the dev window under the main one. Not in releases. Its switches come from `ns.ListSettings`, and its resets go by
     each module's `saved`: anything not named there counts as a setting, so add new saved lists to it. `DevInfo.lua`, git-ignored, is
     what it shows about the checkout; `cargo addon dev` writes it, so it's as of the last switch.
-- `TomzopoTools_Gear/` ("TZT: Gear"): `Gear.lua` (slots, collected status, alternatives; no UI)
-  and `UI.lua` (model, picker, item list, the lists' dropdowns).
+- `TomzopoTools_Gear/` ("TZT: Gear"): `Gear.lua` (slots, collected status, alternatives; no UI), `Lists.lua` (the player's own lists,
+  their headings, and sharing them as text; no UI), `UI.lua` (model, picker, item list, the lists' dropdowns), `Browser.lua` (the list
+  browser, a window of its own) and `ListEditor.lua` (a list's name, icon and tags).
 - `TomzopoTools_Consumables/` ("TZT: Consumables"): `Consumables.lua` (picks, their options and what overlaps; no UI)
   and `UI.lua`.
 - `TomzopoTools/Specs.lua`, and each module's `Data.lua`: **generated**. Change `tools/src/build_data.rs` and run `cargo addon data` instead.
@@ -69,23 +70,32 @@ Three addons in one repo and one download. The modules need the core and never e
   slot ID, and optionally `alts`, `situational`, `suffix` and `enchant`
   (IDs; `ns.Enchants` has their text and source by slot). A list's `url` is its source page; without one it is the
   spec's WowSims page (`sim` on the core's spec).
+- The provided lists are read-only (`ns.CanChange`): only the player's own can be edited. Edit on a provided one asks for a name and
+  makes a copy, opened in edit mode. Changes players had made to provided lists become lists of their own on login (`ns.MoveChanges`).
+  Most of `checks.lua` edits provided lists, so it turns `CanChange` off; `browser.lua` checks the real rule.
+- The player's own lists belong to a class and spec, whichever version is open (`TomzopoToolsGearDB.lists`, and `.headings` for the headings
+  they made to keep them under). A list has an `id`, which the provided ones don't, and its `ns.SetKey` is `class/spec/#id`, so it can be renamed.
+  It's a full copy, and later changes are saved apart under that key, so "Restore original item" goes back to what was copied or imported.
+  Use `ns.ListName` for its name: one called "BiS" stays so.
+- A shared list is a line of text (`TZT1!...`, in Lists.lua) with a checksum. It comes from other players, so `ns.ReadList` trusts nothing in it.
+  Change `FORMAT` if older versions couldn't read a new one.
 - A list can carry a `tier` list, the best one using the tier set. The No tier / Tier set dropdown
   (`TomzopoToolsGearCharDB.tier`) swaps it in; it shows only on lists that have one. In Gear's UI.lua
   `listed` is the list picked and `set` is that or its `tier`. Each saves its own changes.
 - Lists named `PreBiS (Cheap)`, `(Budget)` or `(Darkspear)` are variants of `PreBiS`, kept apart in the data but
   left out of the list dropdown (`ns.BaseLists`). A budget dropdown (`TomzopoToolsGearCharDB.cheap`) and a reputation one
   (`.darkspear`, called Theramore for Alliance) pick them, shown only on lists that have them. On the sheet, budget sits beside the spec.
-- Customised slots are saved under `class/spec/version/list` names (`ns.SetKey`), so
-  renaming any of those orphans what players have saved. The `BiS` and `PreBiS` lists are shown as
+- Changes to the provided lists were saved under `class/spec/version/list` names (`ns.SetKey`). Players who haven't logged in since those became
+  read-only still have them, so renaming any of those orphans what they saved. The `BiS` and `PreBiS` lists are shown as
   Tier 1 and Pre-Raid by `ns.ListName`; the data keeps the old names.
 - Addons can't open a browser or use the clipboard (`LaunchURL` is restricted), so links are
-  shown in a box to copy (`core.ShowLink`). Nothing shows one now: it's kept for the list browser.
+  shown in a box to copy (`core.ShowLink`): the list browser's, for where a list is from and for sharing one.
 - Items the player adds to a slot are kept in `TomzopoToolsGearDB.added` for the alternatives and `.situational`, by the same names and in the player's order (shirts and
   tabards only in `TomzopoToolsGearCharDB.added`), apart from the one in use in `custom`. They stay in their section until removed by right-click. Added with
   a section, an item goes there; without one (dropped on the slot, or chosen from its menu) it goes in the slot as its BiS. `.bis` held more
   than one BiS before, and `InitDB` moves those to the front of the alternatives. The first change to a slot's sections copies the list's own items there, in
   their places (`ns.TakeOver`), and marks the slot in `.owned`: from then on it shows only what's saved, so the list's own can be moved and removed too.
-  Rings and trinkets are taken over together. This is a step towards the provided lists being read-only templates the player copies.
+  Rings and trinkets are taken over together.
 - The two ring slots share their alternatives, and so do the two trinket slots (`ns.PAIRED`): the lists' own and those added, which
   are saved under the slot they were added to, or last moved in, and removed from both. What's in use in the other slot isn't offered.
 - Enchants have no alternatives: picking one replaces it (`TomzopoToolsGearDB.enchants`, 0 for none). A pick that
@@ -156,7 +166,7 @@ Three addons in one repo and one download. The modules need the core and never e
 
 - Everything comes from github.com/wowsims/forever (MIT). See THIRD_PARTY.md.
 - Healer lists (Resto Druid, Holy Paladin, Disc and Holy Priest, Resto Shaman) are blank on
-  purpose, for the player to fill.
+  purpose, for the player to copy and fill.
 - WowSims gives one item per slot, so its lists have no alternatives but what the player adds. Offering the spec's other lists' items
   was removed: a Tier 1 item isn't an alternative on the Pre-Raid list, nor the other way round.
 - `ns.FactionTwins` pairs Horde items with the Alliance's version of them. WowSims doesn't pair them, so `factions.rs` does: only for
@@ -192,6 +202,19 @@ made-up lists. Leave that code in.
 - Tier or no tier is a second dropdown. A checkbox and a hand-drawn left/right toggle were tried
   and disliked; the toggle looked out of place, so use the game's own controls.
 - Budget and reputation are dropdowns of their own too, not entries among the lists.
+- The list browser is a window of its own, popped out by default, with a button to attach it to the main window's side
+  (`TomzopoToolsGearDB.browserAttached`). "Browse lists" at the end of the list dropdown opens it. It's a child of the main window, so it closes with it.
+  Attached, the tabs move to its outer edge (`core.SetSide`): with the tabs between the two it looked bad. It's only for the gear tab.
+  Every list is under a heading. "My Lists" is only the default one, which can be renamed or deleted too: a fixed section was disliked, and so were
+  slim labels for headings. They're large text over a gold line: on the band of a slot page's headings, the grip ran into its ornaments. Deleting a heading deletes its lists, after asking.
+- A list's icon is picked in the game's own selector (`IconSelectorPopupFrameTemplate`, as for macros and equipment sets), with our tags at its foot; a
+  picker of our own was replaced, as the built-in ones are preferred. Keep its OnShow and OnHide replaced (`Create` in ListEditor.lua): the template's change a
+  count that the action buttons' code reads, which would taint them. Tags (`ns.TAGS`) use the group finder's role icons and
+  the quest log's raid and PvP icons.
+- The provided lists are called Recommended on screen ("Provided" was disliked), and come last, under that heading, in the browser and the dropdowns alike.
+- Headings are called sections on screen. Each has a plus by its gear for a new list under it, and New Section, with a plus too, is at the foot of the window:
+  large green buttons among the rows for both (`AddButton`) were disliked.
+- Lists and headings in the browser are dragged into order, like a slot's items (`RowDrag` in Widgets.lua); Move up and Move down in their menus were replaced.
 - Class and spec are dropdowns with icons, not icon rows or side tabs. The lists (Tier 1, Pre-Raid) are
   a dropdown left of the version (`ListLabel` in Gear's UI.lua picks the icons); bottom tabs and icon side tabs were replaced.
 - Don't open the wardrobe inside the character sheet: tried in 0.5.0, disliked, removed.
@@ -201,7 +224,7 @@ made-up lists. Leave that code in.
 - Settings is a small grey icon at the top right of the header. A gear in the title bar,
   brown and then red like the close cross, was tried and disliked.
 - There's no export to WowSims: a module for it, TZT: Export, made links to the site, and was dropped since WowSimsExporter does it better.
-- The full window has no footer, and the window doesn't say where its lists are from: a list browser to come will, with each list's
+- The full window has no footer, and the window doesn't say where its lists are from: the list browser does, with each list's
   `credit` and link (Gear's `Credit()` and `Source()`). A credit link in the header, and a footer for it, were tried and dropped. On the sheet the footer is the progress bar, a strip from edge to edge with the panel's border as its frame. With its
   own frame it looked out of place there, and wasted space. `core.Foot()` is the footer's height for the modules' layouts.
 - In its frame the bar's fill and flare sit 1 inside its thin border all round (16 tall, from 6, -4), and are masked to its rounded inside
