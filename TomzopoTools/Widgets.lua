@@ -472,21 +472,24 @@ function ns.CrossDivider(frame, y)
   return { Fit = function(_, width) line:SetWidth(width) end }
 end
 
--- Six dots at the right end of a row that can be dragged. grip:Light(on) when the mouse is on the row.
+-- An up and down arrow at the right end of a row that can be dragged: two of the arrows of the game's sorted columns, end to end. grip:Light(on) when the mouse is on the row.
 function ns.Grip(row)
-  local grip = { dots = {}, width = 30 }
-  for i = 0, 5 do
-    local dot = row:CreateTexture(nil, "ARTWORK")
-    dot:SetSize(3, 3)
-    dot:SetPoint("CENTER", row, "RIGHT", -18 + (i % 2) * 6, 6 - math.floor(i / 2) * 6)
-    grip.dots[i + 1] = dot
+  local grip = { arrows = {}, width = 30 }
+  for i, edge in ipairs({ "BOTTOM", "TOP" }) do
+    local arrow = row:CreateTexture(nil, "ARTWORK")
+    arrow:SetTexture("Interface\\Buttons\\UI-SortArrow") -- points down, in the left 9 of its 16 by 8
+    arrow:SetTexCoord(0, 0.5625, i == 1 and 1 or 0, i == 1 and 0 or 1)
+    arrow:SetSize(9, 8)
+    arrow:SetPoint(edge, row, "RIGHT", -15, 0)
+    grip.arrows[i] = arrow
   end
-  function grip:Light(on)
-    for _, dot in ipairs(self.dots) do
-      if on then dot:SetColorTexture(1, 0.82, 0, 1) else dot:SetColorTexture(0.55, 0.52, 0.45, 0.9) end
+  function grip:Light(on) -- gold, or grey like the icons beside it
+    for _, arrow in ipairs(self.arrows) do
+      arrow:SetDesaturated(not on)
+      arrow:SetAlpha(on and 1 or 0.58) -- as dark as the gear
     end
   end
-  function grip:SetShown(on) for _, dot in ipairs(self.dots) do dot:SetShown(on) end end
+  function grip:SetShown(on) for _, arrow in ipairs(self.arrows) do arrow:SetShown(on) end end
   grip:Light(false)
   return grip
 end
