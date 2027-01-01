@@ -85,7 +85,7 @@ local trinket; for _,i in ipairs({13,14}) do if sl(i).entry.id==19120 then trink
 faction="Alliance"; ns.Refresh(); assert(sl(trinket).entry.id==270275); faction="Horde"; ns.Refresh()
 -- while editing, a band over the item list says so, and its button stops it
 assert(not f.editBar:IsShown()); edit(true); assert(f.editBar:IsShown() and f.editBar.title.__text=="Edit Mode" and f.editButton.__text:find("ReadyCheck%-Ready:.*Done$"),"the button doesn't say Done")
-f.editBar.done.__s.OnClick(f.editBar.done); assert(not f.flyout.editing and not f.editBar:IsShown() and f.editButton.__text:find("PublicNote.*Edit$"),"Done didn't end edit mode"); edit(true)
+assert(not f.editBar.done); edit(false); assert(not f.flyout.editing and not f.editBar:IsShown() and f.editButton.__text:find("PublicNote.*Edit$"),"Done didn't end edit mode"); edit(true)
 -- each side sees its own source, and its own version of an item the player added on the other
 do local function from(id) return (select(3,ns.ItemText(id))) end
  local function sides(fn) local horde=fn(); faction="Alliance"; ns.Refresh(); local alliance=fn(); faction="Horde"; ns.Refresh(); return horde,alliance end
@@ -294,6 +294,22 @@ do local p=f.flyout; local db=TomzopoToolsGearDB; if p.slot~=1 or not p:IsShown(
  -- the enchants in the dressing room can be turned off
  assert(h.enchant:IsShown() and h.enchant.__pt[1]=="BOTTOMLEFT" and h.enchant.__pt[3]=="BOTTOMRIGHT"); setOption("showEnchants",false); assert(not h.enchant:IsShown() and h.entry.enchant); setOption("showEnchants",true); assert(h.enchant:IsShown())
  edit(true); end
+-- a slot's menu in edit mode: choosing from the slot's list, where a click swaps, and adding a new item by its ID
+do local p=f.flyout; local db=TomzopoToolsGearDB; if p:IsShown() then p.close.__s.OnClick() end; equip[777]="INVTYPE_HEAD"
+ local function row(id) for _,r in ipairs(opts()) do if (r.alt or r.entry.id)==id then return r end end end
+ local function adds() for _,r in ipairs(p.list.rows) do if r:IsShown() and r.add:IsShown() then return true end end end
+ local function right() menu={}; h.__s.OnClick(h,"RightButton") end
+ popup=nil; right(); menu["Add new item..."](); assert(popup==1 and p:IsShown() and p.slot==1 and not p.swapping); popup=nil
+ StaticPopupDialogs.TOMZOPOTOOLS_SET_ITEM.OnAccept({editBox={GetText=function() return "777" end},GetEditBox=function(s) return s.editBox end},1); assert(h.entry.id==first and row(777).section=="alternatives","a new item replaced the one in use")
+ p.close.__s.OnClick(); right(); menu["Choose another item..."](); assert(popup==nil and p:IsShown() and p.title.__text:find("choose an item") and not adds() and not p.panel:IsShown())
+ assert(row(777).arrowButton.text:IsShown() and not row(first).arrowButton.text:IsShown() and not row(777).movable); row(777).__s.OnEnter(row(777))
+ p.back.__s.OnClick(p.back); assert(p:IsShown() and not p.swapping and adds() and h.entry.id==first); row(777).__s.OnClick(row(777),"LeftButton"); assert(h.entry.id==first,"a click picked it when not choosing")
+ right(); menu["Choose another item..."](); row(777).__s.OnClick(row(777),"LeftButton"); assert(h.entry.id==777 and p:IsShown() and not p.swapping and adds() and row(first).section=="alternatives")
+ right(); menu["Choose another item..."](); edit(false); assert(not p.swapping); edit(true); assert(not p.swapping and adds())
+ -- with nothing else for the slot there's nothing to choose from, and an empty one takes a new item right away
+ db.custom,db.added,db.situational,db.owned={},{},{},{}; local alts,own=mut[1].alts,mut[1].items[1]; mut[1].alts,mut[1].items[1]=nil,nil; ns.Refresh(); right(); assert(not menu["Choose an item..."] and not menu["Clear slot"]); menu["Add new item..."](); popup=nil
+ StaticPopupDialogs.TOMZOPOTOOLS_SET_ITEM.OnAccept({editBox={GetText=function() return "777" end},GetEditBox=function(s) return s.editBox end},1); assert(h.entry.id==777)
+ right(); menu["Clear slot"](); right(); assert(menu["Choose an item..."]); mut[1].alts,mut[1].items[1]=alts,own; db.custom,db.added,db.situational,db.owned={},{},{},{}; ns.Refresh(); assert(h.entry.id==first) end
 -- the two ring slots share their alternatives, and the two trinket slots: the lists' and the player's
 for _,p in ipairs({{11,12},{13,14}}) do local x,y=p[1],p[2]; local set={name="x",items={[x]=1,[y]=2},alts={[x]={3},[y]={4,3}}}
  local function has(slot,want) local ids,mine=ns.GetAlternatives(set,slot,(ns.GetSlotItem("k",set,slot)),"k"); local got=table.concat(ids,","); assert(got==want,slot..": "..got.." instead of "..want); return mine end
