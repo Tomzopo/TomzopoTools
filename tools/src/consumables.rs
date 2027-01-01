@@ -26,6 +26,10 @@ const CHILI: i64 = 12217;
 const SAPPER: i64 = 10646;
 const ELEMENTAL_STONE: i64 = 18262;
 
+/// Not in the game yet, though WowSims has them: it gives gear and enchants a phase, but not consumables.
+/// Deadly Poison V is taught by a book from the Ruins of Ahn'Qiraj, a raid that isn't open.
+const UNAVAILABLE: [i64; 1] = [20844];
+
 /// The slots in the order shown: (section, [(slot, label)]). The elixir and scroll slots are WowSims' group names.
 #[rustfmt::skip]
 const SECTIONS: &[(&str, &[(&str, &str)])] = &[
@@ -423,7 +427,7 @@ impl Consumables {
         let mut by_name: HashMap<&str, i64> = HashMap::new();
         for (&i, c) in &self.db {
             let slots = slots(c)?;
-            if slots.is_empty() {
+            if slots.is_empty() || UNAVAILABLE.contains(&i) {
                 continue;
             }
             let name = text(c, "name")?;
@@ -463,6 +467,7 @@ impl Consumables {
             by_name.insert(name, i);
         }
         for i in &self.picked {
+            ensure!(!UNAVAILABLE.contains(i), "WowSims recommends {i} now, so take it out of UNAVAILABLE");
             // a recommended one takes over from its twins
             let name = kept[i].name;
             let twins: Vec<i64> = kept.iter().filter(|(k, c)| !self.picked.contains(k) && c.name == name).map(|(k, _)| *k).collect();
