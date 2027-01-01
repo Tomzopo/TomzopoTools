@@ -713,6 +713,47 @@ local function FoldClick(r) -- without a list it's the Recommended heading, and 
   ns.DrawBrowser()
 end
 
+-- The pin of a list tracked in item tooltips, if the module has that (lists.Tracks): the game's map pin, grey until it's tracked. Like the star it's on
+-- every build, beside it. A folded list has one by its gear if any of its builds is tracked, and a click shows those.
+local STAR_W, TRACK_W = 24, 20 -- the room builds are indented by, for each
+
+local function DrawTrack(t, tracked)
+  local atlas = tracked and "Waypoint-MapPin-Tracked" or "Waypoint-MapPin-Untracked"
+  if ns.HasAtlas(atlas) then t:SetAtlas(atlas) else t:SetTexture("Interface\\Minimap\\Tracking\\None") end
+  t:SetDesaturated(not tracked)
+  local shade = tracked and 1 or 0.68 -- as dark as the gear
+  t:SetVertexColor(shade, shade, shade)
+end
+
+local function TrackTip(r)
+  if r.part == "list" then return "Tracked in item tooltips: " .. r.tracked .. ". Click to show its builds." end
+  return r.tracked and "Tracked in item tooltips. Click to stop." or "Track in item tooltips"
+end
+
+local function TrackClick(r)
+  if r.part == "list" then return FoldClick(r) end
+  PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
+  local lists = Lists()
+  local class, spec, version = lists.Shown()
+  lists.Track(Current(lists, r.list), class, spec, r.version or version)
+  ns.DrawBrowser()
+  GameTooltip:SetText(TrackTip(r)) -- the mouse is still on it
+  GameTooltip:Show()
+end
+
+-- The names of a list's tracked builds, or nil without any. builds: { { list, version }, ... }, the version for provided ones.
+local function TrackedBuilds(lists, builds)
+  if not lists.Tracks then return end
+  local class, spec, version = lists.Shown()
+  local names = {}
+  for _, build in ipairs(builds) do
+    if lists.Tracks(Current(lists, build.list), class, spec, build.version or version) then
+      names[#names + 1] = build.list.id and lists.BuildName(build.list) or build.version.name
+    end
+  end
+  return names[1] and table.concat(names, ", ")
+end
+
 local function CreateRow(parent)
   local r = ns.CreateRow(parent)
   -- A heading is large text over a gold line. The band of the slot pages' headings has ornaments at its ends, which the grip ran into.
@@ -753,10 +794,11 @@ local function CreateRow(parent)
   r.import = ns.IconButton(r, "Import list", DrawImport, function() AskForImport(r.heading) end) -- and one that goes under it
   r.import:SetPoint("RIGHT", r.options, "LEFT", -4, 0)
   r.add:SetPoint("RIGHT", r.import, "LEFT", -4, 0) -- first, so the grey ones are together
+  r.track = ns.IconButton(r, function() return TrackTip(r) end, function(t) DrawTrack(t, r.tracked) end, function() TrackClick(r) end)
   return r
 end
 
--- line: { list, version = the one it's provided for, part, count = as for ListMenu, folded = its builds are hidden } or { heading, mine = it's the player's own, folds = it has a minus or plus, folded }. group: on the player's
+-- line: { list, version = the one it's provided for, part, count = as for ListMenu, folded = its builds are hidden, tracked = TrackedBuilds of a folded one } or { heading, mine = it's the player's own, folds = it has a minus or plus, folded }. group: on the player's
 -- lists and headings, the heading they're under.
 local function FillRow(r, line)
   local lists, list = Lists(), line.list
@@ -765,7 +807,7 @@ local function FillRow(r, line)
   local part = line.part
   r.part, r.count = part, line.count
   r.movable = r.heading ~= nil or list ~= nil and list.id ~= nil and (part ~= "build" or line.count > 1) -- a list's only build has nowhere to go
-  r:Indent(part == "build" and 24 or 0)
+  r:Indent(part == "build" and STAR_W + (lists.Tracks and TRACK_W or 0) or 0)
   r.folded = line.folded or false
   local folds = part == "list" or line.folds or false
   r.fold:SetShown(folds)
@@ -792,6 +834,12 @@ local function FillRow(r, line)
   r.add:SetShown(r.heading ~= nil)
   r.import:SetShown(r.heading ~= nil)
   r.tags:SetText(list and TagText(list, part) or "")
+  r.tracked = line.tracked
+  if part == "build" and lists.Tracks then r.tracked = lists.Tracks(Current(lists, list), class, spec, line.version or version) end
+  r.track:SetShown(lists.Tracks ~= nil and (part == "build" or r.tracked ~= nil))
+  r.track:ClearAllPoints()
+  if part == "build" then r.track:SetPoint("LEFT", STAR_W - 3, 0) else r.track:SetPoint("RIGHT", r.options, "LEFT", -2, 0) end
+  r.track:Draw()
   if list then
     local build = part == "build" and (list.id and lists.BuildName(list) or line.version.name)
     local from = not list.id and "from " .. lists.Source(list)
@@ -800,7 +848,7 @@ local function FillRow(r, line)
     r.border:SetVertexColor(0.5, 0.5, 0.5)
     r.name:SetText(build or lists.Name(list))
     r.source:SetText(status .. (from and not build and ", " .. from or ""))
-    local right = r.movable and 58 or 32
+    local right = (r.movable and 58 or 32) + (part == "list" and r.track:IsShown() and 24 or 0)
     r.tags:SetPoint("RIGHT", -right, 0)
     local tags = r.tags:GetStringWidth() or 0
     r:EndText(right + (tags > 0 and tags + 6 or 0))
@@ -818,8 +866,14 @@ local function Lines()
     lines[#lines + 1] = { heading = heading, mine = true, group = heading }
     for _, list in ipairs(lists.ListsUnder(class, spec.name, heading)) do
       local builds, folded = lists.Builds(class, spec.name, list), ns.IsFolded(lists, class, spec.name, list)
-      lines[#lines + 1] = { list = list, group = heading, part = "list", count = #builds + 1, folded = folded }
+      local row = { list = list, group = heading, part = "list", count = #builds + 1, folded = folded }
+      lines[#lines + 1] = row
       table.insert(builds, 1, list)
+      if folded then
+        local all = {}
+        for i, build in ipairs(builds) do all[i] = { list = build } end
+        row.tracked = TrackedBuilds(lists, all)
+      end
       for _, build in ipairs(folded and {} or builds) do lines[#lines + 1] = { list = build, group = heading, part = "build", count = #builds, short = true } end
     end
   end
@@ -828,7 +882,8 @@ local function Lines()
   local provided = { { heading = "Recommended", folds = true, folded = hidden } }
   for _, one in ipairs(hidden and {} or ProvidedLists(lists, spec, version)) do
     local folded = ns.IsFolded(lists, class, spec.name, one.list)
-    provided[#provided + 1] = { list = one.list, version = one.version, part = "list", count = #one.builds, folded = folded }
+    provided[#provided + 1] = { list = one.list, version = one.version, part = "list", count = #one.builds, folded = folded,
+      tracked = folded and TrackedBuilds(lists, one.builds) or nil }
     for _, build in ipairs(folded and {} or one.builds) do
       provided[#provided + 1] = { list = build.list, version = build.version, part = "build", short = true }
     end

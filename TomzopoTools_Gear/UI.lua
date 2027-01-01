@@ -1228,6 +1228,8 @@ function lists.Shown() return class, spec, version, listed, set end
 lists.Provided, lists.Name, lists.Icon, lists.Source = ns.BaseLists, ns.ListName, ns.ListIcon, Source
 function lists.CopyName(list) return "My " .. ns.ListName(list) end
 function lists.Options(root, list, class, spec, version) ns.TrackOption(root, class, spec, version, list) end -- in Tooltip.lua
+function lists.Tracks(list, class, spec, version) return ns.IsTracked(class, spec, version, list) end
+function lists.Track(list, class, spec, version) ns.ToggleTracked(class, spec, version, list) end
 function lists.Status(list, v)
   local _, have, total = ns.BuildEntries(ns.SetKey(class, spec, v, list), list)
   return total > 0 and have .. " / " .. total .. " collected" or "Blank"

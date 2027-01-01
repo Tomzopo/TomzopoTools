@@ -28,7 +28,7 @@ Your lists can have builds too, each with its own items: pick **New build** in a
 It folds out of the main window's side if there's room. **Pop out** makes it a window you can drag anywhere, and **Attach** puts it back.
 The minus on a list hides its builds, and the one on **Recommended** that whole section. They stay folded until you click the plus. **Hide all recommended lists** takes those out of Manage lists and the list dropdown, or untick it to pick just one of them. Gear and Consumables have their own, on their pages of the settings. The dropdown keeps them for a spec you have no lists of your own for.
 
-To see in item tooltips which lists an item is on, tick **Show in item tooltips** in a gear list's menu. It works for any number of lists, other classes' too. The tooltip then has a line for
+To see in item tooltips which lists an item is on, click the pin beside the star of a gear list's build under **Manage lists** (it lights up while the build is tracked), or tick **Track in item tooltips** in its menu. It works for any number of lists, and each character tracks its own. The tooltip then has a line for
 each list the item is on, and whether it's BiS, Situational or an Alternative there. The icons for those can be changed in the settings.
 
 Consumables have lists of their own on their tab, made and shared the same way, with how many you want of each in them. A gear list can be linked to one under

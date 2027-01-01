@@ -42,6 +42,9 @@ do local was,cwas=db.favourites["DRUID/Feral"],cdb.favourites["DRUID/Feral"]; db
 -- sections alone, without lists, and the old specs' order is the cat's first
 db.lists,db.headings={},{["DRUID/Feral Bear"]={"Empty"}}; login(); assert(table.concat(gear.Headings("DRUID","Feral"),",")=="Empty" and #gear.MyLists("DRUID","Feral")==0)
 
+-- what each character tracks moves too
+do local g=TomzopoToolsGearCharDB; local was=g.tooltipLists; g.tooltipLists={["DRUID/Feral Cat/#1"]=true,["DRUID/Feral Bear/Bear/Default"]=true}; login()
+ assert(g.tooltipLists["DRUID/Feral/#1"] and g.tooltipLists["DRUID/Feral/Bear/PreBiS"]); local n=0; for _ in pairs(g.tooltipLists) do n=n+1 end; assert(n==2); g.tooltipLists=was end
 -- text shared before is for Feral, in both modules, and new text says so
 for _,was in ipairs({"Feral Cat","Feral Bear"}) do
   local text=gear.ExportList("DRUID",was,gearList(nil,"Old","x",901)); assert(text:find("!"..core.Encode(was).."!",1,true)); local read=assert(gear.ReadList(text)); assert(read.spec=="Feral" and read.list.items[1]==901)

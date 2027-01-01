@@ -54,12 +54,18 @@ do local open=rows(); fold("Raid"); is("= My Lists,My Tier 1,+Raid,= Recommended
 for name,gold in pairs({["Pre-Raid"]=true,Raid=false}) do local r=one(name); r.__s.OnEnter(r); assert(r.glow:IsShown()==gold,"only the open list glows"); r.__s.OnLeave(r); assert(not r.glow:IsShown()) end
 options("Tier 1"); assert(menu.Duplicate and not menu.Share and not menu.build.Share and not menu.Rename and not menu.Delete and row("Tier 1").source.__text:find("from WowSims$")); menu.Source(); assert(dialog.title=="Tier 1, from WowSims" and dialog.data:find("^https://www.wowsims.com/"),dialog.title)
 -- each list's menu has whether it's shown in item tooltips, provided or the player's own, whichever is open
-for _,name in ipairs({"Tier 1","My Tier 1"}) do local what="Show in item tooltips"; local function lines(id) return #itemTooltip(id) end; local id=name=="Tier 1" and 278457 or 901
+for _,name in ipairs({"Tier 1","My Tier 1"}) do local what="Track in item tooltips"; local function lines(id) return #itemTooltip(id) end; local id=name=="Tier 1" and 278457 or 901
  options(name); assert(menu.build.checked[what]==false and lines(id)==0,name); menu[what](); assert(lines(id)==1,name);  options(name); assert(menu.build.checked[what]==true); options("Pre-Raid"); assert(menu.build.checked[what]==false)
- options(name); menu[what](); assert(lines(id)==0 and next(db.tooltipLists)==nil) end
+ options(name); menu[what](); assert(lines(id)==0 and next(TomzopoToolsGearCharDB.tooltipLists)==nil) end
+-- and a pin on each build's row, like the star: grey, or lit while it's tracked, and a click turns it on or off. A folded list has it for its builds
+for name,id in pairs({["Tier 1"]=278457,["My Tier 1"]=901}) do local t=one(name).track
+ local function looks(tracked) assert(t:IsShown() and t.icon.__desat==not tracked and t.__pt[1]=="LEFT" and #itemTooltip(id)==(tracked and 1 or 0),name) end
+ looks(false); assert(not row(name).track:IsShown()); local open=char.list.last; t.__s.OnEnter(t); t.__s.OnClick(t); looks(true); assert(char.list.last==open and one("Pre-Raid").track.icon.__desat); options(name); assert(menu.build.checked["Track in item tooltips"]==true)
+ fold(name); local m=row(name).track; assert(m:IsShown() and not m.icon.__desat and m.__pt[1]=="RIGHT" and row(name).tracked=="Standard",tostring(row(name).tracked)); m.__s.OnEnter(m); m.__s.OnClick(m); assert(not row(name).folded and not row(name).track:IsShown())
+ options(name); menu["Track in item tooltips"](); looks(false); fold(name); assert(not row(name).track:IsShown()); fold(name); assert(next(TomzopoToolsGearCharDB.tooltipLists)==nil) end
 -- in groups, with lines between them
-options("My Tier 1"); assert(table.concat(menu.order,",")=="= My Tier 1,Name, icon and tags...,Move to,New build,-,Duplicate,Share,-,Delete",table.concat(menu.order,",")); assert(table.concat(menu.build.order,",")=="= My Tier 1: Standard,Show in item tooltips,-,Name and icon...,-,Duplicate,Share",table.concat(menu.build.order,","))
-options("Tier 1"); assert(table.concat(menu.order,",")=="= Tier 1,Duplicate,-,Source",table.concat(menu.order,",")); assert(table.concat(menu.build.order,",")=="= Tier 1: Standard,Show in item tooltips,-,Duplicate,-,Source",table.concat(menu.build.order,","))
+options("My Tier 1"); assert(table.concat(menu.order,",")=="= My Tier 1,Name, icon and tags...,Move to,New build,-,Duplicate,Share,-,Delete",table.concat(menu.order,",")); assert(table.concat(menu.build.order,",")=="= My Tier 1: Standard,Track in item tooltips,-,Name and icon...,-,Duplicate,Share",table.concat(menu.build.order,","))
+options("Tier 1"); assert(table.concat(menu.order,",")=="= Tier 1,Duplicate,-,Source",table.concat(menu.order,",")); assert(table.concat(menu.build.order,",")=="= Tier 1: Standard,Track in item tooltips,-,Duplicate,-,Source",table.concat(menu.build.order,","))
 -- headings of the player's own, and lists moved under them
 assert(row("My Lists").movable and row("My Lists").line:IsShown()); b.section.__s.OnClick(b.section); accept("  PvP "); b.section.__s.OnClick(b.section); accept("Raids"); is("= My Lists,My Tier 1,Raid,= PvP,= Raids,= Recommended,Tier 1,*Pre-Raid")
 options("Raid"); menu["Move to"].Raids(); options("My Tier 1"); menu["Move to"]["New section..."](); accept("Old"); is("= My Lists,= PvP,= Raids,Raid,= Old,My Tier 1,= Recommended,Tier 1,*Pre-Raid")
@@ -177,7 +183,7 @@ do core.OpenBrowser(); core.Select("HUNTER","Survival","Melee weave"); local _,s
  local function click(r) r.__s.OnClick(r,"LeftButton") end; click(at("Melee","Pre-Raid")); assert(core.selected.version.name=="Melee" and words(f.dropdown.__text)=="Melee" and char.list.last=="PreBiS"); is("= My Lists,= Recommended,Tier 1,Melee weave,Melee,Ranged,Pre-Raid,Melee weave,*Melee,Ranged"); click(row("Tier 1")); assert(core.selected.version.name=="Melee" and char.list.last=="BiS","a list should open in the open build")
  -- a list's menu is about its own version, not the open one
  local function menuOf(r) r.options.__s.OnClick(r.options) end; local ranged=ns.BaseLists(spec.versions[3])[1]
- menuOf(at("Ranged","Tier 1")); menu["Show in item tooltips"](); assert(db.tooltipLists["HUNTER/Survival/Ranged/BiS"]); menu["Show in item tooltips"](); assert(next(db.tooltipLists)==nil and core.selected.version.name=="Melee")
+ menuOf(at("Ranged","Tier 1")); menu["Track in item tooltips"](); assert(TomzopoToolsGearCharDB.tooltipLists["HUNTER/Survival/Ranged/BiS"]); menu["Track in item tooltips"](); assert(next(TomzopoToolsGearCharDB.tooltipLists)==nil and core.selected.version.name=="Melee")
  menu.Duplicate(); accept("Shots"); assert(core.selected.version.name=="Ranged" and one("Shots").selected);
  -- a copy of a provided one has its icon, and its build's name and icon
  assert(row("Shots").icon.__tex==row("Tier 1").icon.__tex and words(f.dropdown.__text)=="Ranged" and one("Shots").icon.__tex:find("Marksmanship"),row("Shots").icon.__tex)
@@ -197,8 +203,8 @@ do core.OpenBrowser(); core.Select("HUNTER","Survival","Melee weave"); local _,s
  dd().Standard(); assert(first()==ranged.items[1] and row("Shots").source.__text=="3 builds"); is("= My Lists,Shots,*Standard,Melee,Standard 2,= Recommended,Tier 1,Melee weave,Melee,Ranged,Pre-Raid,Melee weave,Melee,Ranged")
  local function build2(name) for _,r in ipairs(b.rows.rows) do if r:IsShown() and r.part=="build" and r.list.id and r.name.__text==name then return r end end end
  -- a build's menu: no moving to a section, and it's shared, tracked and copied on its own
- assert(build2("Melee").movable and row("Shots").movable and build2("Melee").box.__pt[2]==24 and row("Shots").box.__pt[2]==0); menuOf(build2("Melee")); assert(menu.order[1]=="= Shots: Melee" and not menu["Move to"] and not menu["New build"])
- menu["Show in item tooltips"](); assert(itemTooltip(902)[1] and table.concat((function() local t={}; for _,l in ipairs(itemTooltip(902)) do t[#t+1]=tostring(type(l)=="table" and l[1] or l) end; return t end)()," "):find("Shots: Melee",1,true)); menu["Show in item tooltips"]()
+ assert(build2("Melee").movable and row("Shots").movable and build2("Melee").box.__pt[2]==44 and row("Shots").box.__pt[2]==0); menuOf(build2("Melee")); assert(menu.order[1]=="= Shots: Melee" and not menu["Move to"] and not menu["New build"])
+ menu["Track in item tooltips"](); assert(itemTooltip(902)[1] and table.concat((function() local t={}; for _,l in ipairs(itemTooltip(902)) do t[#t+1]=tostring(type(l)=="table" and l[1] or l) end; return t end)()," "):find("Shots: Melee",1,true)); menu["Track in item tooltips"]()
  menu.Share(); assert(ns.ReadList(dialog.data).name=="Shots: Melee" and ns.ReadList(dialog.data).list.items[1]==902)
  assert(build2("Melee").icon.__tex:find("MeleeDamage"),"a build by a version's name should have its icon"); menuOf(build2("Standard")); assert(not menu.Delete and menu.order[1]=="= Shots: Standard"); local function edit(name,to,i) menuOf(build2(name)); menu["Name and icon..."](); local e=TomzopoToolsListEditor; local box=e.BorderBox.IconSelectorEditBox; assert(e:IsShown() and box.__text==name and e.BorderBox.EditBoxHeaderText.__text=="Build name:" and not e.tags.T:IsShown()); if i then e.IconSelector.picked(i,e.IconSelector.get(i)) end; box:SetText(to); e:OkayButton_OnClick(); assert(not e:IsShown()) end
  edit("Standard","Melee"); assert(words(f.dropdown.__text)=="Melee 2"); edit("Melee 2","Ranged"); assert(words(f.dropdown.__text)=="Ranged" and build2("Ranged").icon.__tex:find("Marksmanship"),"renamed without a pick, its icon should go by its name")
@@ -271,7 +277,7 @@ do f:Hide(); TomzopoTools_Toggle(); local P,S="PRIEST","Shadow"; core.Select(P,S
  local function new(name,id) return ns.NewList(P,S,name,{items={[1]=id}}) end; local function key(l) return ns.SetKey(P,spec,nil,l) end
  local other,a,x,bb,c=new("Other",1),new("Raid",901),new("Last",2),new("B",902),new("C",903); ns.MakeBuild(P,S,a,bb,"Night"); ns.MakeBuild(P,S,a,c,"Third")
  a.icon,a.buildIcon,a.tags,bb.icon,a.link,bb.link=1012,1009,{T=true},1011,"recommended",nil; a.presets={{name="Boss",items={[1]=0}}}
- ns.AddItem(key(a),1,950); ns.PickPreset(key(a),a.presets[1]); db.tooltipLists[key(a)]=true; db.tooltipLists[key(bb)]=true; ns.ListsChanged(); lists().Raid()
+ ns.AddItem(key(a),1,950); ns.PickPreset(key(a),a.presets[1]); TomzopoToolsGearCharDB.tooltipLists[key(a)]=true; TomzopoToolsGearCharDB.tooltipLists[key(bb)]=true; ns.ListsChanged(); lists().Raid()
  local function r(list,part) for _,w in ipairs(b.rows.rows) do if w:IsShown() and w.list==list and w.part==part then return w end end; error("no row") end
  local function put(what,over,lower,part) local from,o=r(what,"build"),r(over,part or "build"); from.__s.OnDragStart(from); o.IsMouseOver=function() return true end; o.GetCenter=function() return 0,lower and 200 or 50 end
   from.__s.OnDragStop(from); o.IsMouseOver,o.GetCenter=nil,nil end
@@ -320,5 +326,5 @@ do f:Hide(); TomzopoTools_Toggle(); local P,S="PRIEST","Shadow"; core.Select(P,S
   local function click(w) w.star.__s.OnEnter(w.star); w.star.__s.OnClick(w.star) end; local function opens() core.Select("ROGUE","Combat"); core.Select(H,U); return core.selected.version.name.." "..char.list.last end
   click(at("Ranged")); assert(ns.IsFavourite(H,U,at("Ranged").list,at("Ranged").version) and not ns.IsFavourite(H,U,at("Melee").list,at("Melee").version) and char.list.last=="#"..mine.id,"a star shouldn't open it")
   assert(opens()=="Ranged PreBiS" and at("Ranged").selected,opens()); core.Select(H,U,"Melee"); assert(core.selected.version.name=="Melee" and char.list.last=="PreBiS"); lists().Mine(); assert(char.list.last=="#"..mine.id)
-  click(at("Melee")); assert(opens()=="Melee PreBiS"); click(at("Melee")); assert(opens()=="Melee weave #"..mine.id,opens()); ns.DeleteList(H,U,mine); core.Select(P,S) end while ns.MyLists(P,S)[1] do ns.DeleteList(P,S,ns.MyLists(P,S)[1]) end; db.tooltipLists={}; ns.ListsChanged(); b:Hide() end
+  click(at("Melee")); assert(opens()=="Melee PreBiS"); click(at("Melee")); assert(opens()=="Melee weave #"..mine.id,opens()); ns.DeleteList(H,U,mine); core.Select(P,S) end while ns.MyLists(P,S)[1] do ns.DeleteList(P,S,ns.MyLists(P,S)[1]) end; TomzopoToolsGearCharDB.tooltipLists={}; ns.ListsChanged(); b:Hide() end
 print=oldPrint; print("list browser checked")

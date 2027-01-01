@@ -1,5 +1,5 @@
 -- Tracked lists: the tooltip of an item on one says which list, and which part of it. A module of its own, without a tab.
--- Tracked lists are saved by their ns.SetKey in TomzopoToolsGearDB.tooltipLists, for the whole account, as changes to lists are. Not to be
+-- Tracked lists are saved by their ns.SetKey in TomzopoToolsGearCharDB.tooltipLists: each character tracks its own. Not to be
 -- confused with trackSituational and trackAlternatives, which are about the progress.
 local _, ns = ...
 local core = TomzopoTools
@@ -60,7 +60,7 @@ end
 -- The tracked lists that exist, the player's own class first.
 local function TrackedLists()
   local lists = {}
-  for key in pairs(TomzopoToolsGearDB.tooltipLists) do lists[#lists + 1] = ListByKey(key) end
+  for key in pairs(TomzopoToolsGearCharDB.tooltipLists) do lists[#lists + 1] = ListByKey(key) end
   table.sort(lists, function(a, b) return a.order < b.order end)
   return lists
 end
@@ -149,13 +149,19 @@ local function OnItemTooltip(tooltip, data)
 end
 
 ---------------------------------------------------------------- picking lists
--- In the menu of each list in the list browser.
+-- In the list browser: a mark on each list's row, and an entry in its menu.
+function ns.IsTracked(class, spec, version, list) return TomzopoToolsGearCharDB.tooltipLists[ns.SetKey(class, spec, version, list)] == true end
+
+function ns.ToggleTracked(class, spec, version, list)
+  local key, tracked = ns.SetKey(class, spec, version, list), TomzopoToolsGearCharDB.tooltipLists
+  tracked[key] = not tracked[key] or nil
+  ns.ListsChanged()
+end
+
 function ns.TrackOption(root, class, spec, version, list)
-  local key = ns.SetKey(class, spec, version, list)
-  local tracked = TomzopoToolsGearDB.tooltipLists
-  root:CreateCheckbox(core.MenuText("tooltip", "Show in item tooltips"), function() return tracked[key] == true end, function()
-    tracked[key] = not tracked[key] or nil
-    ns.ListsChanged()
+  root:CreateCheckbox(core.MenuText("track", "Track in item tooltips"), function() return ns.IsTracked(class, spec, version, list) end, function()
+    ns.ToggleTracked(class, spec, version, list)
+    core.DrawBrowser()
   end)
 end
 
@@ -168,13 +174,26 @@ function ns.TooltipSettings(Header, Choose)
   Header("Item tooltips")
   Choose(TomzopoToolsGearDB, "tooltipMarks", "Icons for gear lists",
     "What marks an item as BiS, Situational or Alternative, in that order, in the tooltips of items on your lists. "
-    .. "Which lists are shown there is in each list's menu, in the list browser.", choices, function() end)
+    .. "Track a list with the pin beside its star in the list browser, or in its menu.", choices, function() end)
 end
 
-local module = { name = "Gear tooltips", order = 1.5, saved = { ["TomzopoToolsGearDB.tooltipLists"] = "lists" } }
+local module = { name = "Gear tooltips", order = 1.5, saved = {
+  ["TomzopoToolsGearCharDB.tooltipLists"] = "lists", ["TomzopoToolsGearDB.tooltipLists"] = "lists", -- the second is from before, see below
+} }
+
+-- They used to be for the whole account. Each character takes the ones for its class from there, once. They're left there, for the
+-- characters that haven't logged in since.
+function ns.InitTracked()
+  local char = TomzopoToolsGearCharDB
+  if char.tooltipLists then return end
+  char.tooltipLists = {}
+  for key in pairs(TomzopoToolsGearDB.tooltipLists or {}) do
+    if key:match("^(%u+)/") == core.PlayerClass() then char.tooltipLists[key] = true end
+  end
+end
 
 function module.Init()
-  TomzopoToolsGearDB.tooltipLists = TomzopoToolsGearDB.tooltipLists or {}
+  ns.InitTracked()
   if not STYLES[TomzopoToolsGearDB.tooltipMarks] then TomzopoToolsGearDB.tooltipMarks = "pictures" end
   if TooltipDataProcessor and Enum.TooltipDataType then TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, OnItemTooltip) end
 end
