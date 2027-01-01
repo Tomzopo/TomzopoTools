@@ -37,26 +37,34 @@ core.devInfo=nil; core.CreateDevWindow(f); assert(f.dev.checkout.__text:find("ca
 dev=f.dev; local adv=dev.advanced; local docked,isDocked=core.Docked,false; core.Docked=function() return isDocked end
 assert(not adv:IsShown() and dev.__h==90 and dev.toggle.__text=="Show Advanced")
 dev.toggle.__s.OnClick(dev.toggle); assert(adv:IsShown() and TomzopoToolsDB.devAdvanced and dev.toggle.__text=="Hide Advanced")
-local wide=dev.__h; assert(588+2+wide<=768,"too tall for the screen: "..wide)
+-- one page of switches at a time, picked in the dropdown and remembered
+local function pages() local all={}; adv.dropdown.__gen(nil,{CreateRadio=function(_,name,isSel,pick) all[#all+1]=name; all[name]={on=isSel,pick=pick} end}); return all end
+local function inView(name) assert(adv.dropdown.__text==name and pages()[name].on(),name); local n=0
+ for _,p in ipairs(adv.pages) do for _,c in ipairs(p.checks) do assert(c:IsShown()==(p.name==name) and c.label:IsShown()==c:IsShown(),c.key); if c:IsShown() then n=n+1 end end end; assert(n>0,name.." is empty") end
+assert(table.concat(pages(),",")=="Core,Gear,Consumables",table.concat(pages(),",")); inView("Core")
+for _,name in ipairs({"Consumables","Core","Gear"}) do pages()[name].pick(); inView(name); assert(TomzopoToolsDB.devSettings==name and 588+2+dev.__h<=768,"too tall for the screen: "..dev.__h) end
+TomzopoToolsDB.devSettings="Gone"; dev.Arrange(); inView("Core"); pages().Gear.pick()
+local wide=dev.__h
 isDocked=true; f.__s.OnSizeChanged(f); assert(dev.__h>wide); isDocked=false; f.__s.OnSizeChanged(f); assert(dev.__h==wide)
 dev.toggle.__s.OnClick(dev.toggle); assert(not adv:IsShown() and TomzopoToolsDB.devAdvanced==nil and dev.__h==90)
 dev.toggle.__s.OnClick(dev.toggle); core.Docked=docked
 -- its switches are the settings page's, without its dropdowns, and do the same
 local n,switch=0,{}; for k,s in pairs(options) do if k~="registered" and not s.choices then n=n+1 end end
-for _,c in ipairs(adv.checks) do switch[c.key]=c; assert(option(c.key).db==c.db) end; assert(#adv.checks==n and n>=5)
+local m=0; for _,p in ipairs(adv.pages) do for _,c in ipairs(p.checks) do m=m+1; switch[c.key]=c; assert(option(c.key).db==c.db) end end; assert(m==n and n>=5)
 adv:Update(); local mini=switch.minimap; assert(mini:GetChecked()==TomzopoToolsDB.minimap)
 for _,on in ipairs({false,true}) do mini:SetChecked(on); mini.__s.OnClick(mini); assert(TomzopoToolsDB.minimap==on and TomzopoToolsMinimapButton:IsShown()==on) end
 -- resets: each asks first, takes only its own part and can be undone
-local function press(i) popup=nil; local b=adv.resets[i]; b.__s.OnClick(b); assert(popup and popupTitle:find("reload"),"didn't ask") end
+local function open() popup=nil; adv.reset.__s.OnClick(adv.reset); assert(popup==nil and menu["Reset Settings"] and menu["Reset Lists"] and menu["Reset Everything"],"not a menu") end
+local function press(what) open(); menu[what](); assert(popup and popupTitle:find("reload"),"didn't ask") end
 local function accept() local was=reloads; StaticPopupDialogs.TOMZOPOTOOLS_DEV.OnAccept(nil,popup); assert(reloads==was+1) end
 local gear,char,cons,mine=TomzopoToolsGearDB,TomzopoToolsGearCharDB,TomzopoToolsConsumablesDB,TomzopoToolsCharDB
 gear.custom={k={[1]=5}}; char.seen={[5]=true}; char.tier=true; cons.picks={k={food=7}}; TomzopoToolsDB.minimapAngle=12; TomzopoToolsDB.devReopen=true
 local function whole() return gear.custom.k[1]==5 and char.seen[5] and char.tier and cons.picks.k.food==7 and TomzopoToolsDB.minimapAngle==12 end
-adv:Update(); assert(adv.undo.__en==false); press(1); assert(whole() and mine.devBackup==nil,"reset without asking")
-local function undo() adv:Update(); assert(adv.undo.__en); press(4); accept(); assert(whole() and mine.devBackup==nil and TomzopoToolsDB.devReopen) end
+open(); assert(menu["Undo Reset"]==nil,"nothing to undo"); press("Reset Settings"); assert(whole() and mine.devBackup==nil,"reset without asking")
+local function undo() press("Undo Reset"); accept(); assert(whole() and mine.devBackup==nil and TomzopoToolsDB.devReopen) end
 accept(); assert(gear.custom.k[1]==5 and char.seen[5] and cons.picks.k.food==7 and char.tier==nil and TomzopoToolsDB.minimapAngle==nil and mine.last==nil and TomzopoToolsDB.devReopen); undo()
-press(2); accept(); assert(gear.custom==nil and cons.picks==nil and char.seen[5] and char.tier and TomzopoToolsDB.minimapAngle==12); undo()
-press(3); accept(); assert(next(gear)==nil and next(char)==nil and next(cons)==nil and TomzopoToolsDB.minimap==nil and TomzopoToolsDB.devReopen)
+press("Reset Lists"); accept(); assert(gear.custom==nil and cons.picks==nil and char.seen[5] and char.tier and TomzopoToolsDB.minimapAngle==12); undo()
+press("Reset Everything"); accept(); assert(next(gear)==nil and next(char)==nil and next(cons)==nil and TomzopoToolsDB.minimap==nil and TomzopoToolsDB.devReopen)
 -- a module that's turned off keeps its part of the backup
-TomzopoToolsGearDB=nil; press(4); accept(); assert(mine.devBackup.TomzopoToolsGearDB.custom.k[1]==5 and cons.picks.k.food==7); TomzopoToolsGearDB=gear; undo()
+TomzopoToolsGearDB=nil; press("Undo Reset"); accept(); assert(mine.devBackup.TomzopoToolsGearDB.custom.k[1]==5 and cons.picks.k.food==7); TomzopoToolsGearDB=gear; undo()
 print("dev window checked")
