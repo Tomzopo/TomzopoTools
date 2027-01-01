@@ -353,49 +353,19 @@ made-up lists. Leave that code in.
   in the rows' box: New Set's own art has rounded ends, which were disliked.
   The small yellow menu arrow was disliked; the square arrow button (`ArrowButton`) is used instead.
 
-## Threads, branches and worktrees
+## Branches and worktrees
 
-Work is done in Delta. A thread is one feature, fix or experiment, with a worktree of its own that Delta makes.
-Don't make or remove worktrees yourself, there or in another editor.
-
-- When unrelated work comes up in a thread, say so before editing anything, and offer to start a new thread for it. Once the user says yes,
-  start it with Delta (`thread create --start`), with all it needs to know in the prompt, and link to it. What belongs to the thread's own work stays in it.
-- Delegate without asking when it helps: parts that can be done at the same time, a search through a lot of code, or a fresh look at a finished change.
-  Use Delta's subthreads (`spawn_subthread`) and not an agent tool of your own, so the user can see and open them. Give each a clear title, say
-  what was started and why with a link, and say what came of it. Small jobs, and steps that wait on each other, aren't worth one.
-- A subthread doesn't commit, push, open pull requests or run `cargo addon dev`: the thread that started it does, after merging its changes
-  (`merge_worktrees`), reading them and running the tests.
 - Before the first edit, run `git status` and `git worktree list` to see which checkout and branch this
-  is. Stay in that worktree and on its branch; if it's on `main` or has no branch, make one named for
-  the work, like `settings-page`. Don't edit other checkouts.
-- If work is asked for in the main checkout, say so and ask before editing.
-- Commits and tags here are made as Tomzopo with the masked GitHub email, and signed. Each clone has its own Git config, so before
-  the first commit or tag check `git config --local user.email`, and if it's empty run these in the checkout. Never use `--global`:
-  - `git config --local user.name Tomzopo`
-  - `git config --local user.email 19325582+Tomzopo@users.noreply.github.com`
-  - `git config --local commit.gpgsign true`
-  - `git config --local tag.gpgsign true`
+  is. If it's on `main` or has no branch, make one named for the work, like `settings-page`.
 - A new worktree builds the tools on its first `cargo addon test`, which takes a little longer.
-- A new worktree has only what's committed. If the work builds on uncommitted changes elsewhere, say so
-  and ask, rather than stashing, moving or committing them.
-- A Delta thread's checkout is a clone of its own, so the main checkout's `git worktree list` and `cargo addon dev list` don't have it. Run
-  `cargo addon dev` from the thread's own checkout, and from the main checkout to go back to that one: `dev main` doesn't find it from a thread.
+- A new worktree has only what's committed.
+- `cargo addon dev list` and `dev NAME` know this clone's worktrees, not other clones. To switch the game between clones, run
+  `cargo addon dev` from the one it should load.
 - The game loads one checkout at a time. `cargo addon dev` points it at the checkout it's run from, so
   ask before switching, and check `cargo addon status` before asking for a screenshot.
 - Run `cargo addon tag` only on `main`, after merging, so branches don't clash.
-- Merge or push only when asked.
 - Pull requests follow `.github/pull_request_template.md`: a short title and a few plain bullets on what
   changed. No co-author or "generated with" lines, in commits or pull requests.
-- Once a thread's work is on `origin/main`, by a merged PR or a local merge that's been pushed, clean
-  up without asking: its local branch, then its branch on GitHub. Say what was deleted. Leave the worktree to Delta: the user archives the thread.
-  - Run `git fetch --prune` first, then check each branch, local and remote, with
-    `git merge-base --is-ancestor <branch> origin/main`. A squashed or rebased PR fails that: go by
-    `gh pr view <branch>` saying merged, with its `headRefOid` the same as the branch's tip.
-  - To delete the branch that's checked out, first switch to the newest `origin/main`, if nothing is uncommitted. If the game is linked to this checkout it then
-    loads that, so say so.
-  - Keep a branch that's checked out with uncommitted changes, or that has no commits of its own yet
-    (a thread just started). Never delete `main`.
-  - If the game is linked to this checkout, offer to switch it to the main one before the thread is archived, since its worktree may go with it.
 
 ## Working here
 
