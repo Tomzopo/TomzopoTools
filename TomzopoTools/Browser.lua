@@ -189,7 +189,7 @@ end
 -- The provided lists of a spec, each once however many versions have it: { { list, version, builds = { { list, version }, ... } }, ... }, where
 -- list and version are the open version's, or the first that has it. They're in the versions' own order: one that only a later version has goes
 -- in front of what comes after it there, so Tier 1 is over Pre-Raid also if the first version has no Tier 1.
-local function ProvidedLists(lists, spec, open)
+function ns.ProvidedLists(lists, spec, open)
   local all, byName = {}, {}
   for _, version in ipairs(spec.versions) do
     local provided = lists.Provided(version)
@@ -237,7 +237,7 @@ function ns.ListsMenu(root, lists)
   -- Hidden, they're still here if there's nothing else to open
   local hidden = lists.HidesRecommended("Dropdown") and lists.MyLists(class, spec.name)[1]
   if not hidden then root:CreateTitle("Recommended") end
-  for _, one in ipairs(hidden and {} or ProvidedLists(lists, spec, version)) do
+  for _, one in ipairs(hidden and {} or ns.ProvidedLists(lists, spec, version)) do
     if ns.Docked() and #spec.versions > 1 then
       local menu = root:CreateRadio(ns.ListLabel(lists, one.list), function() return Listed() == one.list end)
       for _, build in ipairs(one.builds) do Add(menu, ns.BuildLabel(build.version.name), build.list, build.version) end
@@ -296,7 +296,7 @@ end
 local function AskForAllBuilds(lists, list)
   local class, spec, version = lists.Shown()
   local builds
-  for _, one in ipairs(ProvidedLists(lists, spec, version)) do if one.list.name == list.name then builds = one.builds end end
+  for _, one in ipairs(ns.ProvidedLists(lists, spec, version)) do if one.list.name == list.name then builds = one.builds end end
   AskForName("Name your copy of " .. lists.Name(list) .. ":", lists.CopyName(list), function(name)
     local main, open
     for _, build in ipairs(builds) do
@@ -948,7 +948,7 @@ local function Lines()
   if lists.HidesRecommended("Browser") then return lines, {} end
   local hidden = ns.IsFolded(lists, class, spec.name)
   local provided = { { heading = "Recommended", folds = true, folded = hidden } }
-  for _, one in ipairs(hidden and {} or ProvidedLists(lists, spec, version)) do
+  for _, one in ipairs(hidden and {} or ns.ProvidedLists(lists, spec, version)) do
     local folded = ns.IsFolded(lists, class, spec.name, one.list)
     provided[#provided + 1] = { list = one.list, version = one.version, part = "list", count = #one.builds, folded = folded,
       tracked = folded and TrackedBuilds(lists, one.builds) or nil }

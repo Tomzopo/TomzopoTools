@@ -5,12 +5,14 @@ local function find(class,i,list) local sp=ns.Classes[class][i]; for _,s in ipai
 -- the marks' pictures as words, so what a tooltip says is "label=part, ..."
 local MARK={["LeaderIcon"]="bis",["Icon_8:"]="situational",["RefreshButton"]="alternatives",["Icon_1:"]="bis",["Icon_3:"]="situational",["Icon_4:"]="alternatives"}
 local function says(id) local out={}; for _,l in ipairs(itemTooltip(id)) do local part; for k,v in pairs(MARK) do if l[2]:find(k,1,true) then part=v end end
-  assert(part and l[1]:find("^|T.-|t "),l[1]); out[#out+1]=l[1]:gsub("^|T.-|t ",""):gsub("  |cffc0c0c0.-|r$","").."="..part end; return table.concat(out,", ") end
+  assert(part and l[1]:find("^|T[^|]*ClassIcon_%u+:[^|]*|t |T[^|]*|t |T[^|]*|t [^|]*"),l[1]); out[#out+1]=l[1]:gsub("|T.-|t ",""):gsub("  |cffc0c0c0.-|r$","").."="..part end; return table.concat(out,", ") end
 local key,set=find("DRUID",1,"BiS"); local preKey,pre=find("DRUID",1,"PreBiS"); local mageKey,mage=find("MAGE",1,"BiS")
 local head=set.items[1]
 assert(says(head)=="","something on no tracked list"); char.tooltipLists[key]=true; ns.ListsChanged()
 assert(says(head)=="Tier 1=bis" and says(1)=="" and #itemTooltip(nil)==0,says(head))
 assert(itemTooltip(head)[1][1]:find("Spell_Nature_StarFall",1,true),"not the spec's icon")
+-- the class's icon, the spec's, then the list's
+assert(itemTooltip(head)[1][1]:find("ClassIcon_DRUID:.*Spell_Nature_StarFall:.*"..ns.ListIcon(set):match("[^\\]+$")..":"),itemTooltip(head)[1][1])
 -- after an empty line, each on a band, and nothing for what's on no list
 do local l,plain=itemTooltip(head); assert(#plain==1 and plain[1]==" " and l[1][3]==6 and l[1][4] and l[1][2]:find("^BiS |T")); l,plain=itemTooltip(1); assert(#l==0 and #plain==0) end
 -- each part, as the player changes the list, and an item in two of them once, in the best
@@ -25,8 +27,8 @@ ns.AddItem(key,11,900003); ns.SetSlotItem(key,set,12,900003); assert(says(900003
 char.tooltipLists[mageKey],char.tooltipLists[preKey]=true,true; char.tooltipLists["DRUID/Balance/#7"],char.tooltipLists["GONE/x/y/z"],char.tooltipLists["DRUID"]=true,true,true; ns.ListsChanged()
 for _,k in ipairs({key,preKey,mageKey}) do ns.AddItem(k,1,900004) end
 assert(says(900004)=="Tier 1=alternatives, Pre-Raid=alternatives, Tier 1=alternatives",says(900004))
--- with the spec, and the class too if it isn't the character's own
-do local l=itemTooltip(900004); local own,other=l[1][1],l[3][1]; assert(core.PlayerClass()=="DRUID" and own:find("  |cffc0c0c0"..ns.Classes.DRUID[1].name.."|r",1,true),own)
+-- with the spec and class, also the character's own
+do local l=itemTooltip(900004); local own,other=l[1][1],l[3][1]; assert(core.PlayerClass()=="DRUID" and own:find("  |cffc0c0c0"..ns.Classes.DRUID[1].name.." "..core.ClassName("DRUID").."|r",1,true),own)
  assert(other:find("  |cffc0c0c0"..ns.Classes.MAGE[1].name.." "..core.ClassName("MAGE").."|r",1,true),other) end
 -- with several versions the list has its version's name
 do local sp=ns.Classes.HUNTER[3]; local k=ns.SetKey("HUNTER",sp,sp.versions[1],sp.versions[1].sets[1]); char.tooltipLists[k]=true; ns.ListsChanged(); ns.AddItem(k,1,900005); assert(says(900005)==sp.versions[1].name..": Tier 1=alternatives",says(900005)) end
@@ -38,6 +40,20 @@ do local l=ns.NewList("HUNTER","Survival","Mine",{items={[1]=900010},alts={[1]={
  local read=ns.ReadList(ns.ExportList("HUNTER","Survival",l,k)); assert(says(900012)=="Renamed=bis"); local back=ns.book.Import(read); char.tooltipLists[ns.SetKey("HUNTER",ns.Classes.HUNTER[3],nil,back)]=true; ns.ListsChanged()
  assert(says(900012)=="Renamed=bis, Renamed 2=bis",says(900012)); ns.book.DeleteList("HUNTER","Survival",l); assert(says(900012)=="Renamed 2=bis" and char.tooltipLists[k],says(900012))
  ns.book.DeleteHeading("HUNTER","Survival",back.heading); assert(says(900012)=="" and says(900011)=="","still there without its heading"); db.headings=nil end
+-- in the list browser's order: the player's own by section, list and build, then the recommended ones by list and version, and again once moved
+do local C,S,book="DRUID","Feral",ns.book; local sp; for _,x in ipairs(ns.Classes[C]) do if x.name==S then sp=x end end; local was=char.tooltipLists; char.tooltipLists={}
+ local function new(name) local l=book.SaveList(C,S,name,{items={[1]=900030}}); char.tooltipLists[ns.SetKey(C,sp,nil,l)]=true; return l end
+ local a,b,a2=new("A"),new("B"),new("x"); a.icon=12346; book.MakeBuild(C,S,a,a2,"Two"); ns.ListsChanged()
+ assert(itemTooltip(900030)[2][1]:find("|T12346:",1,true),"a build without its list's icon"); a2.icon=12347; ns.ListsChanged(); assert(itemTooltip(900030)[2][1]:find("|T12347:",1,true))
+ local want={}; for _,name in ipairs({"BiS","PreBiS"}) do for _,v in ipairs(sp.versions) do for _,l in ipairs(v.sets) do if l.name==name then
+  local k=ns.SetKey(C,sp,v,l); char.tooltipLists[k]=true; ns.AddItem(k,1,900030); want[#want+1]=v.name..": "..ns.ListName(l).."=alternatives" end end end end
+ assert(#want==4,#want); local rest=", "..table.concat(want,", ")
+ local function order(own) assert(says(900030)==own..rest,says(900030)) end
+ order("A=bis, A: Two=bis, B=bis"); book.PlaceList(C,S,b,b.heading,a); order("B=bis, A=bis, A: Two=bis")
+ book.PlaceBuild(C,S,a2,a); order("B=bis, A=bis, A: Standard=bis")
+ local home=b.heading; book.AddHeading(C,S,"Other"); book.PlaceList(C,S,b,"Other"); order("A=bis, A: Standard=bis, B=bis")
+ book.PlaceHeading(C,S,"Other",home); order("B=bis, A=bis, A: Standard=bis")
+ book.DeleteHeading(C,S,"Other"); book.DeleteHeading(C,S,home); db.headings=nil; char.tooltipLists=was; ns.ListsChanged() end
 -- several items added at once, and a preset, which only shows items in other places: the tooltip says where the list has them
 ns.AddAnywhere(key,set,900020); assert(says(900020):find("^Tier 1=alternatives"),says(900020))
 set.presets={{name="Boss",items={[1]=900020}}}; ns.PickPreset(key,set.presets[1]); ns.ListsChanged(); assert(says(900020):find("^Tier 1=alternatives") and says(head):find("^Tier 1=bis"),says(head)); ns.PickPreset(key); set.presets=nil
