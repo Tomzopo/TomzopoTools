@@ -18,7 +18,7 @@ for class,specs in pairs(ns.Classes) do for _,sp in ipairs(specs) do for _,v in 
   local read,why=ns.ReadList(" "..text:sub(1,20).."\n"..text:sub(21).." "); assert(read,why); local back=ns.ImportList(read); assert(back~=copy and back.name~=copy.name and read.class==class and read.spec==sp.name)
   for _,slot in ipairs(ns.SLOT_ORDER) do if not ns.COSMETIC[slot] then for _,l in ipairs({copy,back}) do
     assert(ns.GetSlotItem("x",l,slot)==ns.GetSlotItem("x",s,slot) and l.enchant[slot]==(l.items[slot] and s.enchant and s.enchant[slot]),slot)
-    assert(l.suffix[slot]==(s.suffix and s.suffix[slot]) and l.suffixID[slot]==(s.suffixID and s.suffixID[slot]),"suffix") end end end
+    assert(l.suffix[slot]==(s.suffix and s.suffix[slot]),"suffix") end end end
   copy.items[1]=1; assert(s.items[1]~=1) end end end end
 db.lists={}
 -- sections go along, and rings share theirs under the first slot
@@ -31,9 +31,9 @@ do local l=ns.NewList("MAGE","Fire","Café! 100%",(set("MAGE",2,1,1))); local te
   for _,bad in ipairs({"","hello",text:sub(1,-12),(text:gsub("MAGE","MAGI")),(text:gsub("^TZT1","TZT2"))}) do local r,why=ns.ReadList(bad); assert(r==nil and type(why)=="string",bad) end
   assert(ns.ReadList(nil)==nil)
   local function sign(body) local a,b=1,0; for i=1,#body do a=(a+body:byte(i))%65521; b=(b+a)%65521 end; return body..("!%04X%04X"):format(b,a) end
-  local r=assert(ns.ReadList(sign("TZT1!MAGE!Fire!%7Cx%0A!1:5:999999:888888!4:6:0:0!99:7:0:0!2:0:0:0!3:99999999999:0:0!a1:8,8,x,0!s19:3!junk!1"))); l=r.list
-  assert(r.name=="x" and l.items[1]==5 and l.enchant[1]==nil and l.suffixID[1]==nil and l.items[4]==nil and l.items[99]==nil and l.items[2]==nil and l.items[3]==nil and #l.alts[1]==1 and l.situational[19]==nil)
-  assert(ns.ReadList(sign("TZT1!MAGE!Holy!x!1:5:0:0"))==nil and ns.ReadList(sign("TZT1!NOBODY!Fire!x!1:5:0:0"))==nil); db.lists={} end
+  local r=assert(ns.ReadList(sign("TZT1!MAGE!Fire!%7Cx%0A!1:5:999999:%7Cx!5:6:0:of%20%7Cx!6:7:0:of%20Magic!4:6:0:!99:7:0:!2:0:0:!3:99999999999:0:!a1:8,8,x,0!s19:3!junk!1"))); l=r.list
+  assert(r.name=="x" and l.items[1]==5 and l.enchant[1]==nil and l.suffix[1]==nil and l.items[5]==6 and l.suffix[5]==nil and l.suffix[6]=="of Magic" and l.items[4]==nil and l.items[99]==nil and l.items[2]==nil and l.items[3]==nil and #l.alts[1]==1 and l.situational[19]==nil)
+  assert(ns.ReadList(sign("TZT1!MAGE!Holy!x!1:5:0:"))==nil and ns.ReadList(sign("TZT1!NOBODY!Fire!x!1:5:0:"))==nil); db.lists={} end
 -- changes to the provided lists become a list, as the player saw them, and the provided one is as it came
 do local s,sp,_,key=set("DRUID",1,1,1); local first=s.items[1]
   ns.Promote(key,s,1,901); ns.AddItem(key,2,902,"situational"); ns.SetSlotItem(key,s,3,0); ns.SetSlotEnchant(key,s,5,0)

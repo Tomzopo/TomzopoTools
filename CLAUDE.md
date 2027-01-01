@@ -19,7 +19,7 @@ change doesn't show up in game.
 
 ## Layout
 
-Four addons in one repo and one download. The modules need the core and never each other; the core does nothing alone.
+Three addons in one repo and one download. The modules need the core and never each other; the core does nothing alone.
 
 - `TomzopoTools/`: the core.
   - `Core.lua`: the global `TomzopoTools` that modules use, module registration, saved data and events. No UI.
@@ -37,18 +37,14 @@ Four addons in one repo and one download. The modules need the core and never ea
   browser, a window of its own) and `ListEditor.lua` (a list's name, icon and tags).
 - `TomzopoTools_Consumables/` ("TZT: Consumables"): `Consumables.lua` (picks, their options and what overlaps; no UI)
   and `UI.lua`.
-- `TomzopoTools_Export/` ("TZT: Export"): `Export.lua` (wowsims.com links, the worn gear and the player's spec; no UI) and
-  `UI.lua` (its two buttons).
 - `TomzopoTools/Specs.lua`, and each module's `Data.lua`: **generated**. Change `tools/src/build_data.rs` and run `cargo addon data` instead.
 - `tools/`: a Rust crate, one program with all the commands (`src/main.rs`); `cargo addon` runs it. Its build goes in `tools/target`, git-ignored.
 - `tools/src/addon.rs`: `dev`, `release`, `status`, `tag`, and what `test` and `data` run. A dev install is symlinks, or junctions on
   Windows, where symlinks need admin rights. The game's folder is `WOW_ADDONS`, or the usual one on a Mac, or where Battle.net installed it on
-  Windows. Its tests switch made-up folders, never the game's.
+  Windows. Its tests switch made-up folders, never the game's. A module that's dropped goes in `GONE`, so old installs of it are taken out.
 - `tools/src/consumables.rs`: the consumables part of the data: slots, WowSims' picks and their options.
 - `tools/src/factions.rs`: which side can get an item, and the other side's version of it.
 - `tools/src/upgrades.rs`: the Tier 0.5 sets: their quests, and the dungeon set's pieces those take.
-- `tools/src/build_icon.rs`: draws `TomzopoTools_Export/Media/Export.tga`, since the game has no export icon:
-  `cargo run --manifest-path tools/Cargo.toml -- icon out.tga [preview.png]`.
 - `.github/logo.svg` is the logo, and `logo.png` the README's copy. `.github/minimap.svg` is its round cut for the minimap button,
   drawn at 64x64 as `TomzopoTools/Media/Minimap.tga` (uncompressed, 32 bit): redraw that by hand after changing it.
 - `tools/src/test_addon.rs`: loads the addons in Lua 5.1 against a fake WoW API (`tools/lua/api.lua`): all together
@@ -65,21 +61,16 @@ Four addons in one repo and one download. The modules need the core and never ea
 - `core.selected` is the class, spec and version, from the core's `ns.Classes`. A module's own `ns.Classes` has its part
   of the same specs and versions, found by name. The tests check that they match.
 - The lists (Tier 1, Pre-Raid) are Gear's. With it on, its dropdowns show on every tab, so the header doesn't jump.
-- With one tab there are no tabs on the window's edge. A module without an `id` has none: Export only adds buttons.
-- Export gets the open list through the core: `core.GearSet` asks the module that has `GearSet`, which is Gear. Without
-  one there's no button in the window. The one on the character sheet needs no other module.
+- With one tab there are no tabs on the window's edge. A module without an `id` has none.
 - `core.PlayerSpec` is the talent tree with the most points; `GetSpecialization` is 1 for everybody on this client.
-- The worn gear's link has the talents too (`?i=gt`), as a digit each in the order of `ns.Talents`, from WowSims' trees. Race
-  and professions are only named in the box: on the site they share a category (`m`) with reaction time, distance, weapon skills and
-  class options, and a link with that category resets all of them. Gear and talents have a category each.
 
 ## How it works
 
 - Gear's data is class > spec > version > list (`ns.Classes`). A list has `items` by inventory
-  slot ID, and optionally `alts`, `situational`, `suffix`, `enchant`
-  (IDs; `ns.Enchants` has their text and source by slot) and, for sim links, `suffixID`. A list's `url` is its source page; without one it is the
+  slot ID, and optionally `alts`, `situational`, `suffix` and `enchant`
+  (IDs; `ns.Enchants` has their text and source by slot). A list's `url` is its source page; without one it is the
   spec's WowSims page (`sim` on the core's spec).
-- The provided lists are read-only (`ns.CanChange`): only the player's own can be edited. The lock on a provided one asks for a name and
+- The provided lists are read-only (`ns.CanChange`): only the player's own can be edited. Edit on a provided one asks for a name and
   makes a copy, opened in edit mode. Changes players had made to provided lists become lists of their own on login (`ns.MoveChanges`).
   Most of `checks.lua` edits provided lists, so it turns `CanChange` off; `browser.lua` checks the real rule.
 - The player's own lists belong to a class and spec, whichever version is open (`TomzopoToolsGearDB.lists`, and `.headings` for the headings
@@ -97,13 +88,8 @@ Four addons in one repo and one download. The modules need the core and never ea
 - Changes to the provided lists were saved under `class/spec/version/list` names (`ns.SetKey`). Players who haven't logged in since those became
   read-only still have them, so renaming any of those orphans what they saved. The `BiS` and `PreBiS` lists are shown as
   Tier 1 and Pre-Raid by `ns.ListName`; the data keeps the old names.
-- A sim link is `<spec page>#<hash>`: an IndividualSimSettings protobuf in zlib and base64. Field
-  numbers come from `proto/` in wowsims/forever. The site asks what to import, then replaces it.
-  WowSims lists, and worn gear, are gear only (`?i=g`) and leave the other settings alone. Another site's list can carry
-  everything (talents, rotation, consumables, buffs, boss): the site's own link without its gear is stored as an unfinished zlib stream (Gear's `ns.SimSettings`), and Export.lua
-  adds the gear.
 - Addons can't open a browser or use the clipboard (`LaunchURL` is restricted), so links are
-  shown in a box to copy.
+  shown in a box to copy (`core.ShowLink`): the list browser's, for where a list is from and for sharing one.
 - Items the player adds to a slot are kept in `TomzopoToolsGearDB.added` for the alternatives and `.situational`, by the same names and in the player's order (shirts and
   tabards only in `TomzopoToolsGearCharDB.added`), apart from the one in use in `custom`. They stay in their section until removed by right-click. Added with
   a section, an item goes there; without one (dropped on the slot, or chosen from its menu) it goes in the slot as its BiS. `.bis` held more
@@ -129,6 +115,8 @@ Four addons in one repo and one download. The modules need the core and never ea
 - The main lists' rows are compact, each tab with a setting of its own (`TomzopoToolsGearDB.compactGear` and
   `TomzopoToolsConsumablesDB.compactConsumes`, on by default): one line, so a full gear list fits without scrolling. Off, they have
   two lines and scroll. `list:RowHeight()` gives the height. A slot's page always has two lines.
+- Gear's list can hide its sources (`TomzopoToolsGearDB.listSources`) and its enchants (`.listEnchants`), both shown by default. What's left gets the room.
+  Without the enchants a row is green with the item alone. A slot's page and the tooltips still have both.
 - In the full window, rows have a source column (`AddSourceColumn` and `SplitSource` in Widgets.lua): an icon for the kind, and who.
 - What a consumable does is the game's own description of its spell (`ns.ItemEffect`), so it's in the player's language and not in
   the data. Until it loads, and where another pick covers some of the stats, it's the stats, the covered ones in grey.
@@ -183,7 +171,7 @@ Four addons in one repo and one download. The modules need the core and never ea
   was removed: a Tier 1 item isn't an alternative on the Pre-Raid list, nor the other way round.
 - `ns.FactionTwins` pairs Horde items with the Alliance's version of them. WowSims doesn't pair them, so `factions.rs` does: only for
   one side each and the same but for the name, or for PvP and reputation gear nearly so. The names beside them are for checking.
-  Lists and saved changes keep either ID, and Gear.lua (`ForFaction`) shows the player's side's, also in export links.
+  Lists and saved changes keep either ID, and Gear.lua (`ForFaction`) shows the player's side's.
 - Sources differ by side too: an item has the Horde's, then the Alliance's if it's another, and `core.SideSource` picks when it's shown.
   Ask `core.Faction` for the side, not the game: the faction symbols in the dev window change it, until a reload.
 - Tier 0.5 is told by who sells it (`TIER_HALF` in build_data.rs), and its source says the set first, then the seller.
@@ -192,7 +180,7 @@ Four addons in one repo and one download. The modules need the core and never ea
 
 Only WowSims' data goes in this repo. Don't add another site's lists or data without its author's written permission,
 which has to allow open source; the tests refuse lists credited to another site. The addon can already show such lists:
-`credit` and `url` (kept for the list browser), `alts`, `tier`, `settings`, and Darkspear variants. No list uses them now, so the tests check them on
+`credit` and `url` (kept for the list browser), `alts`, `tier`, and Darkspear variants. No list uses them now, so the tests check them on
 made-up lists. Leave that code in.
 
 ## Client notes
@@ -233,9 +221,9 @@ made-up lists. Leave that code in.
 - Slot icons in the item list were tried and disliked; so was the enchant as text in
   a box of its own beside the row. Each row has its enchant's icon, ticked when the item has it, and in the full window a short text (`ShortEffect`). In the full window a row is one box with
   columns: item, source, enchant, arrow (`FillSource` in Gear's UI.lua). The source has an icon for its kind in place of "Vendor:" and such.
-- Export and Settings are two small grey icons at the top right of the header. Export goes straight to the list's link, without
-  a menu; worn gear has the same icon at the same place on the character sheet. A gear in the title bar,
+- Settings is a small grey icon at the top right of the header. A gear in the title bar,
   brown and then red like the close cross, was tried and disliked.
+- There's no export to WowSims: a module for it, TZT: Export, made links to the site, and was dropped since WowSimsExporter does it better.
 - The full window has no footer, and the window doesn't say where its lists are from: the list browser does, with each list's
   `credit` and link (Gear's `Credit()` and `Source()`). A credit link in the header, and a footer for it, were tried and dropped. On the sheet the footer is the progress bar, a strip from edge to edge with the panel's border as its frame. With its
   own frame it looked out of place there, and wasted space. `core.Foot()` is the footer's height for the modules' layouts.
@@ -262,17 +250,17 @@ made-up lists. Leave that code in.
   It counts again after each heading, divider or add button.
   An opened slot has its icon (the game's empty slot) and its name large on a dark band over the metal divider (`PageBand`), then two headings, Gear and Enchant. Gear has three
   sections: BiS, which is only ever the one item in use, then (`ns.SECTIONS`) Situational (best against some monsters or in some places) and
-  Alternatives (worth considering while gearing). Edit mode (`flyout.editing`) is a lock on the game's square grey button in the header (`f.lock`), for every slot's page: under the
-  settings icon in the full window, and beside the export icon on the sheet. Grey while locked, gold while editing, button and all, with a tooltip to say
-  so: Edit or Done beside it, then Locked or Editing, looked out of place. As that alone was hard to tell, while editing a gold band, Edit Mode, across the
+  Alternatives (worth considering while gearing). Edit mode (`flyout.editing`) is a button in the header (`f.editButton`), for every slot's page: under the
+  settings icon in the full window, and beside it on the sheet. It says Edit with a pencil, or Done with a tick while editing, in the same style as Item list / Dressing room. It was a lock
+  icon before, grey or gold: that wasn't intuitive, and a word beside the icon looked out of place. While editing, a gold band, Edit Mode, across the
   top of the item list and of a slot's page, above its name (`flyout.head` moves down under it), says so, with a hint and a Done button (`EditBar`: `f.editBar`, `flyout.editBar`), and the rows
-  move down under it. Not on the shirt's and tabard's pages, which need no edit mode. The lock is the first art the client has (`LOCK_ATLASES`): `LockButton-Locked-Up` drew nothing here. A pencil and tickbox, then an
-  Edit / Done button, in the page's band were replaced. It's off until opened, and again once the window closes: only then can items be picked, restored, added, moved, removed or
+  move down under it. Not on the shirt's and tabard's pages, which need no edit mode. A pencil and tickbox, then an
+  Edit / Done button, in the page's band were replaced. It's off until clicked, and again once the window closes: only then can items be picked, restored, added, moved, removed or
   cleared, the enchant swapped, added or removed, does each section end in a button to add an item, and do empty sections show. Out of it, hovering still previews an item on the model, and the enchant beside a slot on the model opens its page. The item in use is lit in its place: a tickbox for it was tried and disliked. A list can carry
   `situational` by slot, like `alts`; none does yet, so only the player fills it. In edit mode every item but the BiS has a grip of six dots (`Grip`) and can be dragged within a section or to
   another (`OptionDragStart` in Gear's UI.lua). Dropping one on BiS swaps it with the BiS, which takes its place (`ns.Promote`): a click doesn't pick gear,
   as that changed the BiS by accident. Shirts and tabards, which no list has, can always be changed (`CanEdit`): a click picks one
-  without opening the lock.
+  without edit mode.
   BiS ends in a button to add one only while the slot is empty. Each section's label has how many of its items are collected at its right (`row.count`).
   The progress counts the BiS in each slot. Gear's settings track the situational items (`trackSituational`) and the alternatives (`trackAlternatives`)
   too: then the progress is all of them, with a smaller bar each under it for the BiS and those tracked, left to right (`TRACKED` in Gear's UI.lua), each

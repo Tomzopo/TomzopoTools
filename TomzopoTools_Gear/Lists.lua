@@ -37,17 +37,14 @@ end
 -- What's in a list as the player sees it, with their changes saved under key, as a list of its own. Two rings or trinkets share
 -- their sections, so those are kept under the first of the two slots.
 local function Flatten(set, key)
-  local flat = { items = {}, enchant = {}, suffix = {}, suffixID = {}, situational = {}, alts = {} }
+  local flat = { items = {}, enchant = {}, suffix = {}, situational = {}, alts = {} }
   for _, slot in ipairs(ns.SLOT_ORDER) do
     if not ns.COSMETIC[slot] then
       local id, custom = ns.GetSlotItem(key, set, slot)
       if id then
         flat.items[slot] = id
         flat.enchant[slot] = ns.SlotEnchant(key, set, slot, id, custom)
-        if not custom then
-          flat.suffix[slot] = set.suffix and set.suffix[slot]
-          flat.suffixID[slot] = set.suffixID and set.suffixID[slot]
-        end
+        if not custom then flat.suffix[slot] = set.suffix and set.suffix[slot] end
       end
       local other = ns.PAIRED[slot]
       if not (other and other < slot) then
@@ -204,7 +201,7 @@ local function Body(list)
   local parts = {}
   for _, slot in ipairs(ns.SLOT_ORDER) do
     local id = list.items[slot]
-    if id then parts[#parts + 1] = table.concat({ slot, id, list.enchant[slot] or 0, list.suffixID[slot] or 0 }, ":") end
+    if id then parts[#parts + 1] = table.concat({ slot, id, list.enchant[slot] or 0, Encode(list.suffix[slot] or "") }, ":") end
     for _, letter in ipairs({ "s", "a" }) do
       local ids = list[SECTION_LETTERS[letter]][slot]
       if ids and ids[1] then parts[#parts + 1] = letter .. slot .. ":" .. table.concat(ids, ",") end
@@ -224,18 +221,10 @@ function ns.ExportList(class, specName, list, key)
   return text .. "!" .. Checksum(text)
 end
 
--- The name of each random suffix in the data's lists, such as "of Magic", by its ID.
-local suffixes
-local function SuffixName(id)
-  if not suffixes then
-    suffixes = {}
-    for _, specs in pairs(ns.Classes) do for _, spec in ipairs(specs) do for _, version in ipairs(spec.versions) do
-      for _, set in ipairs(version.sets) do
-        for slot, suffix in pairs(set.suffixID or {}) do suffixes[suffix] = set.suffix and set.suffix[slot] end
-      end
-    end end end
-  end
-  return suffixes[id]
+-- A random suffix, such as "of Magic", or nil if the text isn't like one.
+local function Suffix(text)
+  text = Decode(text)
+  return #text <= 40 and text:match("^of [%a ']+$") or nil
 end
 
 local function ID(text)
@@ -258,7 +247,7 @@ function ns.ReadList(text)
   for _, s in ipairs(class and ns.Classes[class] or {}) do if s.name == specName then spec = s end end
   if not spec then return nil, "That list is for a spec this version of Tomzopo Tools doesn't have." end
 
-  local list = { items = {}, enchant = {}, suffix = {}, suffixID = {}, situational = {}, alts = {} }
+  local list = { items = {}, enchant = {}, suffix = {}, situational = {}, alts = {} }
   list.icon = ID(rest:match("^i:(%d+)") or rest:match("!i:(%d+)"))
   local tags = rest:match("^t:(%u+)") or rest:match("!t:(%u+)") or ""
   for _, tag in ipairs(ns.TAGS) do
@@ -272,12 +261,12 @@ function ns.ReadList(text)
     slot = tonumber(slot)
     if slot and ns.SLOT_INFO[slot] and not ns.COSMETIC[slot] then
       if letter == "" then
-        local id, enchant, suffix = values:match("^(%d+):(%d+):(%d+)$")
+        local id, enchant, suffix = values:match("^(%d+):(%d+):([^:]*)$")
         list.items[slot] = ID(id)
         if list.items[slot] then
-          enchant, suffix = ID(enchant), ID(suffix)
+          enchant = ID(enchant)
           if enchant and ns.Enchants[slot] and ns.Enchants[slot][enchant] then list.enchant[slot] = enchant end
-          if suffix and SuffixName(suffix) then list.suffixID[slot], list.suffix[slot] = suffix, SuffixName(suffix) end
+          list.suffix[slot] = Suffix(suffix)
         end
       else
         local ids, seen = {}, {}

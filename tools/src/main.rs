@@ -1,8 +1,7 @@
-//! The addon's tools: its tests, data and icon, its releases, and which version the game loads.
+//! The addon's tools: its tests and data, its releases, and which version the game loads.
 //! Run through `cargo addon`, from the top folder (.cargo/config.toml).
 mod addon;
 mod build_data;
-mod build_icon;
 mod consumables;
 mod factions;
 mod test_addon;
@@ -15,9 +14,8 @@ use std::path::Path;
 const USAGE: &str = "
 
 These too, mostly for the ones above:
-  test <folder the addons are in> [--release] [--links]
-  data <wowsims checkout> <folder the addons are in>
-  icon <out.tga> [preview.png]";
+  test <folder the addons are in> [--release]
+  data <wowsims checkout> <folder the addons are in>";
 
 fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -35,13 +33,10 @@ fn main() -> Result<()> {
         (["tag"], []) => addon::tag(&repo, None)?,
         (["tag", which], []) => addon::tag(&repo, Some(which))?,
         (["test"], []) => addon::test(&repo)?,
-        (["test", dir], flags) if flags.iter().all(|f| ["--release", "--links"].contains(f)) => {
-            test_addon::run(Path::new(dir), flags.contains(&"--release"), flags.contains(&"--links"))?
-        }
+        (["test", dir], []) => test_addon::run(Path::new(dir), false)?,
+        (["test", dir], ["--release"]) => test_addon::run(Path::new(dir), true)?,
         (["data"], []) => addon::data(&repo)?,
         (["data", wowsims, out], []) => build_data::run(Path::new(wowsims), Path::new(out))?,
-        (["icon", out], []) => build_icon::run(Path::new(out), None)?,
-        (["icon", out, preview], []) => build_icon::run(Path::new(out), Some(Path::new(preview)))?,
         _ => bail!("no such command: {}\n\n{}{USAGE}", args.join(" "), addon::HELP),
     }
     Ok(())
