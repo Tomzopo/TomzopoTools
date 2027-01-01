@@ -36,7 +36,7 @@ Three addons in one repo and one download. The modules need the core and never e
     each module's `saved`: anything not named there counts as a setting, so add new saved lists to it. `DevInfo.lua`, git-ignored, is
     what it shows about the checkout; `cargo addon dev` writes it, so it's as of the last switch.
 - `TomzopoTools_Gear/` ("TZT: Gear"): `Gear.lua` (slots, collected status, alternatives; no UI), `Lists.lua` (what's in the
-  player's own lists, and sharing it; no UI) and `UI.lua` (model, picker, item list, the tier, budget and reputation dropdowns).
+  player's own lists, and sharing it; no UI) and `UI.lua` (model, picker, item list, the preset, tier and reputation dropdowns).
 - `TomzopoTools_Consumables/` ("TZT: Consumables"): `Consumables.lua` (picks, their options and what overlaps; no UI),
   `Lists.lua` (the player's own lists; no UI) and `UI.lua`.
 - `TomzopoTools/Specs.lua`, and each module's `Data.lua`: **generated**. Change `tools/src/build_data.rs` and run `cargo addon data` instead.
@@ -63,7 +63,7 @@ Three addons in one repo and one download. The modules need the core and never e
 - `core.selected` is the class, spec and version, from the core's `ns.Classes`. A module's own `ns.Classes` has its part
   of the same specs and versions, found by name. The tests check that they match.
 - A tab can have lists (`module.lists`, described at the top of `Core.lua`). The core shows the open tab's in the list dropdown, always in the same place so
-  the header doesn't jump, and in the list browser. Tier, budget and reputation are Gear's, and only on its tab.
+  the header doesn't jump, and in the list browser. Preset, tier and reputation are Gear's, and only on its tab.
 - With one tab there are no tabs on the window's edge. A module without an `id` has none.
 - `core.PlayerSpec` is the talent tree with the most points; `GetSpecialization` is 1 for everybody on this client.
 
@@ -88,9 +88,10 @@ Three addons in one repo and one download. The modules need the core and never e
 - A list can carry a `tier` list, the best one using the tier set. The No tier / Tier set dropdown
   (`TomzopoToolsGearCharDB.tier`) swaps it in; it shows only on lists that have one. In Gear's UI.lua
   `listed` is the list picked and `set` is that or its `tier`. Each saves its own changes.
-- Lists named `PreBiS (Cheap)`, `(Budget)` or `(Darkspear)` are variants of `PreBiS`, kept apart in the data but
-  left out of the list dropdown (`ns.BaseLists`). A budget dropdown (`TomzopoToolsGearCharDB.cheap`) and a reputation one
-  (`.darkspear`, called Theramore for Alliance) pick them, shown only on lists that have them. On the sheet, budget sits beside the spec.
+- A list named `PreBiS (Darkspear)` is a variant of `PreBiS`, kept apart in the data but left out of the list dropdown (`ns.BaseLists`).
+  A reputation dropdown (`TomzopoToolsGearCharDB.darkspear`, called Theramore for Alliance) picks it, shown only on lists that have one.
+- WowSims' cheap and budget Pre-Raid lists aren't lists here: `cheaper` in build_data.rs makes their items the Pre-Raid list's `alts`. They had a
+  dropdown (Max, Cheap), which was dropped; `MoveCheapLists` in Gear.lua moves what was saved on them, before `ns.MoveChanges` makes lists of it.
 - Changes to the provided lists were saved under `class/spec/version/list` names (`ns.SetKey`). Players who haven't logged in since those became
   read-only still have them, so renaming any of those orphans what they saved. The `BiS` and `PreBiS` lists are shown as
   Tier 1 and Pre-Raid by `ns.ListName`; the data keeps the old names.
@@ -149,7 +150,7 @@ Three addons in one repo and one download. The modules need the core and never e
   On login, not on `/reload`, both start on the character's own class and spec (`StartingPlace` in Window.lua).
 - The window title starts with [Dev] when `ns.dev` is set, or like [v0.8.0 Beta] in a beta or alpha
   (`ns.BuildTag`). The `@do-not-package@` block in Core.lua that
-  sets it is cut from releases by `addon.rs` and the packager; the tests run with and without it. The same goes
+  sets it, like the one in Gear.lua with an example preset, is cut from releases by `addon.rs` and the packager; the tests run with and without it. The same goes
   for the dev files' lines in the `.toc`; the files themselves are left out by `finish_release` and `.pkgmeta`.
 - Updates: on login and on joining a group the addon sends its version to the guild and group, and only those with a newer one answer.
   The message is just the version tag, so other kinds can be added later: this ignores what it can't read. Everyone is told of
@@ -174,7 +175,7 @@ Three addons in one repo and one download. The modules need the core and never e
 - Everything comes from github.com/wowsims/forever (MIT). See THIRD_PARTY.md.
 - Healer lists (Resto Druid, Holy Paladin, Disc and Holy Priest, Resto Shaman) are blank on
   purpose, for the player to copy and fill.
-- WowSims gives one item per slot, so its lists have no alternatives but what the player adds. Offering the spec's other lists' items
+- WowSims gives one item per slot, so its lists have no alternatives but its cheaper lists' items and what the player adds. Offering the spec's other lists' items
   was removed: a Tier 1 item isn't an alternative on the Pre-Raid list, nor the other way round.
 - `ns.FactionTwins` pairs Horde items with the Alliance's version of them. WowSims doesn't pair them, so `factions.rs` does: only for
   one side each and the same but for the name, or for PvP and reputation gear nearly so. The names beside them are for checking.
@@ -208,9 +209,10 @@ made-up lists. Leave that code in.
   `ns.FONT`, so use it in place of a `GameFont...` name. The game's own controls keep their font. Chinese clients have no 2002, so keep theirs.
 - Tier or no tier is a second dropdown. A checkbox and a hand-drawn left/right toggle were tried
   and disliked; the toggle looked out of place, so use the game's own controls.
-- Budget and reputation are dropdowns of their own too, not entries among the lists.
+- Reputation is a dropdown of its own too, not an entry among the lists.
 - The list browser is a window of its own, popped out by default, with a button to attach it to the main window's side
-  (`TomzopoToolsDB.browserAttached`). "Browse lists" at the end of the list dropdown opens it. It's a child of the main window, so it closes with it.
+  (`TomzopoToolsDB.browserAttached`). The small grey book left of the settings icon (`f.browse`) opens and closes it, and "Browse lists" at the end of the list dropdown opens it. Its class
+  and spec are the same dropdown as the main window's (`ns.CreateSpecDropdown`), and picking one there picks it in both. It's a child of the main window, so it closes with it.
   Attached, the tabs move to its outer edge (`core.SetSide`): with the tabs between the two it looked bad. It stays open from tab to tab, with the open one's lists.
   Every list is under a heading. "My Lists" is only the default one, which can be renamed or deleted too: a fixed section was disliked, and so were
   slim labels for headings. They're large text over a gold line: on the band of a slot page's headings, the grip ran into its ornaments. Deleting a heading deletes its lists, after asking.
@@ -222,8 +224,20 @@ made-up lists. Leave that code in.
 - Headings are called sections on screen. Each has a plus by its gear for a new list under it, and New Section, with a plus too, is at the foot of the window:
   large green buttons among the rows for both (`AddButton`) were disliked.
 - Lists and headings in the browser are dragged into order, like a slot's items (`RowDrag` in Widgets.lua); Move up and Move down in their menus were replaced.
-- Class and spec are dropdowns with icons, not icon rows or side tabs. The lists (Tier 1, Pre-Raid) are
-  a dropdown left of the version (`ListIcon` in Gear's UI.lua picks the icons); bottom tabs and icon side tabs were replaced.
+- Class and spec are one dropdown with icons (`f.specDropdown`), not icon rows or side tabs: each class opens a submenu of its specs, and picking
+  one picks both. Closed it says both, in the class's colour. On the sheet it's just your own specs. They were two dropdowns before.
+  The full window's header has two columns of dropdowns (`COLUMN_X` and `ns.COLUMN2_X` in Window.lua): this over the version, and the lists over the preset.
+  The version is always shown, grey when the spec has only one. Those without a name of their own say Standard.
+- The preset dropdown (`f.preset` in Gear's UI.lua) picks a combination of the list's own items, such as for a boss: it changes what's in use, not the list, and has no items
+  of its own. `list.presets` is `{ { name, items = { [slot] = id, or 0 for empty } } }` (`ns.PresetItem` in Gear.lua); slots that aren't in one, or whose item isn't in the
+  list any more, keep their BiS. The one picked is `TomzopoToolsGearCharDB.presets`, by `ns.SetKey`. On a slot's page the preset's item is under Equipped, and the BiS in its old place (`ns.GetOptions`).
+  The progress is the list's, so it's the same with every preset. Editing is always on the BiS, and the sheet has no presets. Without any it's grey.
+  Ready-made ones go in `PRESETS` in build_data.rs, picked by hand since WowSims has no data by boss, which adds what the list lacks to its situational items.
+  There are none yet: Valdrus (Subtlety, Hemorrhage, Tier 1) is an example for testing, in a `@do-not-package@` block in Gear.lua, and isn't to be released. Players are to make
+  their own only in custom lists, which has no UI yet: a copied or shared list (`Flatten`, `Body` and `ReadPreset` in Gear's Lists.lua) keeps those it has.
+  Showing just the situational items or alternatives with this dropdown was a misunderstanding.
+  It's always under the lists: moving it left when there was no version was disliked. A longer progress bar in place of the second column was tried and dropped.
+- The lists (Tier 1, Pre-Raid) are a dropdown right of class and spec (`f.lists`, the core's; `ns.ListIcon` in Gear's UI.lua picks the icons); bottom tabs and icon side tabs were replaced.
 - Don't open the wardrobe inside the character sheet: tried in 0.5.0, disliked, removed.
 - Slot icons in the item list were tried and disliked; so was the enchant as text in
   a box of its own beside the row. Each row has its enchant's icon, ticked when the item has it, and in the full window a short text (`ShortEffect`). In the full window a row is one box with
@@ -256,20 +270,23 @@ made-up lists. Leave that code in.
   sheet (`row.stripe`, the atlas `UI-Character-Info-Line-Bounce`), softer, and over the button art, which hides it if it's under.
   It counts again after each heading, divider or add button.
   An opened slot has its icon (the game's empty slot) and its name large on a dark band over the metal divider (`PageBand`), then two headings, Gear and Enchant. Gear has three
-  sections: BiS, which is only ever the one item in use, then (`ns.SECTIONS`) Situational (best against some monsters or in some places) and
+  sections: Equipped (`bis` in the code, and called BiS before presets), which is only ever the one item in use, then (`ns.SECTIONS`) Situational (best against some monsters or in some places) and
   Alternatives (worth considering while gearing). Edit mode (`flyout.editing`) is a button in the header (`f.editButton`), for every slot's page: under the
   settings icon in the full window, and beside it on the sheet. It says Edit with a pencil, or Done with a tick while editing, in the same style as Item list / Dressing room. It was a lock
   icon before, grey or gold: that wasn't intuitive, and a word beside the icon looked out of place. While editing, a gold band, Edit Mode, across the
-  top of the item list and of a slot's page, above its name (`flyout.head` moves down under it), says so, with a hint (`EditBar`: `f.editBar`, `flyout.editBar`). Its own Done button was dropped, as the header has one. The rows
+  top of the item list and of a slot's page, above its name (`flyout.head` moves down under it), says so, with a hint (`EditBar`: `f.editBar`, `flyout.editBar`). Its own Done button was dropped, as the header has one.
+  The item list's has Add items instead, a small one of the add buttons (`AddButton`), for any slots and any number at once (`ns.ItemIDs`, `ns.AddAnywhere`).
+  The two hands keep lists of their own (sharing them like rings was considered and dropped), so it adds a one-handed weapon to both (equipped in an empty one, it's an alternative in the other), or just the main hand if the class can't dual wield or a
+  two-handed weapon, shield or held item is in the way. The rows
   move down under it. Not on the shirt's and tabard's pages, which need no edit mode. A pencil and tickbox, then an
   Edit / Done button, in the page's band were replaced. It's off until clicked, and again once the window closes: only then can items be picked, restored, added, moved, removed or
   cleared, the enchant swapped, added or removed, does each section end in a button to add an item, and do empty sections show. Out of it, hovering still previews an item on the model, and the enchant beside a slot on the model opens its page. The item in use is lit in its place: a tickbox for it was tried and disliked. A list can carry
-  `situational` by slot, like `alts`; none does yet, so only the player fills it. In edit mode every item but the BiS has a grip of six dots (`Grip`) and can be dragged within a section or to
-  another (`OptionDragStart` in Gear's UI.lua). Dropping one on BiS swaps it with the BiS, which takes its place (`ns.Promote`): a click doesn't pick gear,
+  `situational` by slot, like `alts`; the generator fills it with what the ready-made presets use, and the player adds the rest. In edit mode every item but the BiS has a grip of six dots (`Grip`) and can be dragged within a section or to
+  another (`OptionDragStart` in Gear's UI.lua). Dropping one on Equipped swaps it with the BiS, which takes its place (`ns.Promote`): a click doesn't pick gear,
   as that changed the BiS by accident. The exception is "Choose another item" in a slot's menu, which opens its page to swap (`flyout.swapping`):
   a click there picks one. "Add new item" asks for a link or ID, and it goes with the alternatives, or in the slot if that's empty. The entries of the edit menus have icons (`core.MenuText`). Shirts and tabards, which no list has, can always be changed (`CanEdit`): a click picks one
   without edit mode.
-  BiS ends in a button to add one only while the slot is empty. Each section's label has how many of its items are collected at its right (`row.count`).
+  Equipped ends in a button to add one only while the slot is empty. Each section's label has how many of its items are collected at its right (`row.count`).
   The progress counts the BiS in each slot. Gear's settings track the situational items (`trackSituational`) and the alternatives (`trackAlternatives`)
   too: then the progress is all of them, with a smaller bar each under it for the BiS and those tracked, left to right (`TRACKED` in Gear's UI.lua), each
   item once and without what's in use (`ns.SectionTotals`). A second bar of its own, a thin line inside the bar, and saying it in the bar's text were tried and replaced.
@@ -277,7 +294,8 @@ made-up lists. Leave that code in.
   lists use first; keeping added enchants as alternatives was disliked. The main list has none. "Show on model" is an icon and a tickbox at the top,
   left out for items with no look: necks, rings, trinkets and relics (`ns.HasLook`).
 - The list's side looks like the right side of the character sheet (`SidePane`, `HeadingArt`), and meets the dressing
-  room under the sheet's brown metal divider, which also runs along the top (`PaneEdges`); a thin grey line there was disliked. Standing up it has its flared ends, lying over the lines it meets; lying down it has none (`LyingDivider`), as they never sat right against a border, and adding an item like its New Set button (`AddButton`).
+  room under the sheet's brown metal divider, which also runs along the top (`PaneEdges`); a thin grey line there was disliked. Standing up it has its flared ends, lying over the lines it meets; lying down it has none (`LyingDivider`), as they never sat right against a border, and adding an item has the plus and green text of its New Set button (`AddButton`),
+  in the rows' box: New Set's own art has rounded ends, which were disliked.
   The small yellow menu arrow was disliked; the square arrow button (`ArrowButton`) is used instead.
 
 ## Branches and worktrees

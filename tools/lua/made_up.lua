@@ -13,5 +13,5 @@ return function(ns, core)
   local s,from=version("ROGUE",1,"Mutilate"); s[1]=list(from[1],"BiS","bis"); s[2]=list(from[2],"PreBiS","pre"); s[1].items[13]=19120
   ns.FactionTwins[19120]=270275; for _,id in ipairs({19120,270275}) do ns.Items[id]=ns.Items[id] or {"Trinket "..id,3,"Quest"} end
   s,from=version("PALADIN",3,"Holy Shock"); for i=1,2 do s[i]=list(from[i],from[i].name,"tier"..i); s[i].tier=swap(list(from[i],from[i].name.." (tier)","tier"..i),5); s[i].enchant[16]=1900 end
-  s,from=version("HUNTER",3,"Ranged"); s[1]=list(from[1],"BiS","raid"); s[2]=list(from[2],"PreBiS","rep=av"); s[3]=swap(list(from[2],"PreBiS (Darkspear)","rep=darkspear"),3); s[4]=swap(list(from[2],"PreBiS (Cheap)","tier=cheap"),1)
+  s,from=version("HUNTER",3,"Ranged"); s[1]=list(from[1],"BiS","raid"); s[2]=list(from[2],"PreBiS","rep=av"); s[3]=swap(list(from[2],"PreBiS (Darkspear)","rep=darkspear"),3)
 end

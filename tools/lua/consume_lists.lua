@@ -33,7 +33,7 @@ TomzopoTools_Toggle(); local f=TomzopoToolsFrame; local gearTab,conTab=f.pages.g
 local function tab(t) t.__up(t,"LeftButton",true) end
 local function lists() return build(f.lists.__gen) end
 local function order() return table.concat(lists().order,",") end
-assert(order()=="= Recommended,*Tier 1,Pre-Raid,Browse lists..."); tab(conTab); assert(order()=="= Recommended,*Default,Browse lists..." and f.lists.__text:find("Default") and f.lists:IsShown() and not f.editButton:IsShown(),order())
+assert(order()=="= Recommended,*Tier 1,Pre-Raid,Browse lists..."); assert(f.preset:IsShown()); tab(conTab); assert(not f.preset:IsShown() and not f.rep:IsShown(),"Gear's dropdowns on another tab"); assert(order()=="= Recommended,*Default,Browse lists..." and f.lists.__text:find("Default") and f.lists:IsShown() and not f.editButton:IsShown(),order())
 local function row(slot,alt) for _,r in ipairs((f.consumes.page:IsShown() and f.consumes.page.list or f.consumes.rows).rows) do if r:IsShown() and r.entry and r.entry.slot==slot and r.alt==alt then return r end end error("no row "..slot) end
 local function click(r,b) r.__s.OnClick(r,b or "LeftButton") end
 -- the recommended list can't be changed: picking, clearing and amounts offer a copy, which has the change

@@ -1,7 +1,7 @@
 //! Switches the game between the working copy and a release, and builds releases.
 use crate::{
     build_data,
-    test_addon::{self, ALL, CORE},
+    test_addon::{self, ALL, CORE, GEAR},
     util::{re, read},
 };
 use anyhow::{Context, Result, bail, ensure};
@@ -300,7 +300,9 @@ fn finish_release(files: &mut Files, tag: &str) -> Result<()> {
         *file = change(std::str::from_utf8(file)?).with_context(|| path.clone())?.into_bytes();
         Ok(())
     };
-    change(format!("{CORE}/Core.lua"), &cut_dev_parts)?;
+    for file in [format!("{CORE}/Core.lua"), format!("{GEAR}/Gear.lua")] {
+        change(file, &cut_dev_parts)?;
+    }
     for name in ALL {
         change(format!("{name}/{name}.toc"), &|toc| Ok(cut_dev_parts(toc)?.replace("@project-version@", tag)))?;
     }
