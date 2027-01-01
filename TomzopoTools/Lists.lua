@@ -192,6 +192,35 @@ function ns.NewBook(db, forget)
     if builds[1] ~= main then HandOver(class, specName, main, builds[1]) end
   end
 
+  -- Moves a build to another list, in front of one of its builds or last. The list it was in goes to its next build, or is gone if this was
+  -- its only one: then the build has that list's name, unless it had its own.
+  function book.MoveBuild(class, specName, build, to, before)
+    if book.FindList(class, specName, build.id) ~= build or book.FindList(class, specName, to.id) ~= to then return end -- deleted meanwhile
+    to = book.MainList(class, specName, to)
+    if book.MainList(class, specName, build) ~= to then
+      local next = book.Builds(class, specName, build)[1]
+      if next then book.PlaceBuild(class, specName, next, build)
+      elseif not build.of then
+        ns.SetFolded(book, class, specName, build, false)
+        ns.MoveLinks(book, class, specName, build.id, to.id)
+        build.name, build.icon, build.tags, build.build, build.buildIcon = build.build or build.name, build.buildIcon, nil, nil, nil
+      end
+      local lists = book.MyLists(class, specName)
+      for i, other in ipairs(lists) do if other == build then table.remove(lists, i) break end end
+      lists[#lists + 1] = build -- so it's the last of its new list's
+      book.MakeBuild(class, specName, to, build, build.name)
+      if not before then return end
+    end
+    book.PlaceBuild(class, specName, build, before)
+  end
+
+  -- Just the one build. The list stays as long as it has another: deleting the first makes the next one the list.
+  function book.DeleteBuild(class, specName, build)
+    local next = book.Builds(class, specName, build)[1]
+    if next then book.PlaceBuild(class, specName, next, build) end
+    book.DeleteList(class, specName, build)
+  end
+
   ---- headings
   -- The player's own, for each spec: names in order. Every list is under one, by its name. Until the player changes them there's just
   -- the default, which is like any other: it can be renamed, or removed so there are none.
