@@ -343,6 +343,16 @@ do local e=r1.entry; local item=ns.Items[e.id]; local src=item[3]; assert(r1.col
  f.rows.__h=480; ns.Refresh(); assert(f.rows.__pt[2]==-22,"no room for the scroll bar"); f.rows.__h=nil
  setOption("compactGear",true); assert(r1.compact and r1.__h==28 and not r1.place:IsShown())
  for _,x in pairs(ns.Items) do if x[3]~="" then short(x[3],"Interface") end end; item[3]=src; ns.Refresh() end
+-- the sources and the enchants can each be hidden, in the full window and on the sheet, and what's left gets the room
+do local docked=core.Docked; local function nameEnd() return r1.name.__pt[1]=="RIGHT" and r1.name.__pt[2] end
+ local shown=r1.source.__text; assert(r1.enchant:IsShown() and r1.source.__pt[2]==-166 and r1.place.__pt[2]==-166)
+ setOption("listEnchants",false); assert(not r1.enchant:IsShown() and r1.entry.enchant and r1.source.__pt[2]==-38 and r1.place.__pt[2]==-38)
+ setOption("listSources",false); assert(r1.source.__alpha==0 and not r1.sourceIcon:IsShown() and not r1.place:IsShown() and nameEnd()==-38)
+ setOption("listEnchants",true); assert(r1.enchant:IsShown() and nameEnd()==-166); setOption("compactGear",false); assert(not r1.place:IsShown() and r1.source.__alpha==0 and nameEnd()==-166)
+ core.Docked=function() return true end; ns.Refresh(); assert(r1.source.__alpha==0 and nameEnd()==-68)
+ setOption("listSources",true); assert(not r1.columns and r1.source.__alpha==1 and r1.source.__pt[2]==-68); setOption("compactGear",true); setOption("listEnchants",false); assert(not r1.enchant:IsShown() and r1.textEnd==38)
+ core.Docked=docked; setOption("listEnchants",true); assert(r1.columns and r1.source.__text==shown and r1.source.__alpha==1 and r1.sourceIcon:IsShown() and r1.source.__pt[2]==-166)
+ end
 -- rows light up and give like buttons, also with the mouse on their enchant
 do local plain=r1.box.__col; local a=r1.arrowButton; r1.__s.OnEnter(r1); assert(r1.box.__col~=plain and a.glow:IsShown()); r1.__s.OnMouseDown(r1); assert(a.texture.__tex:find("Down")); r1.__s.OnMouseUp(r1); assert(a.texture.__tex:find("Up"))
  r1.__s.OnLeave(r1); assert(r1.box.__col==plain and not a.glow:IsShown()) end
@@ -369,6 +379,7 @@ local function link(id,e) return "|cffa335ee|Hitem:"..id..":"..e.."::::::60|h[x]
 check(false,"enchant ticked without the item")
 local r3=f.rows.rows[3]; assert(not r3.entry.enchant and not r3.status:IsShown()); owned[r3.entry.id]=1; scan(); assert(r3.status:IsShown() and r3.status.__color=="0.1,0.8,0.2,0.5","no enchant needed"); owned[r3.entry.id]=nil; TomzopoToolsGearCharDB.seen[r3.entry.id]=nil
  owned[hid]=1; wornLinks[1]=link(hid,""); check(false,"ticked without an enchant")
+ assert(r1.status.__color=="1,0.82,0,0.5"); setOption("listEnchants",false); assert(r1.status.__color=="0.1,0.8,0.2,0.5","green with the item alone"); setOption("listEnchants",true)
 wornLinks[1]=link(hid,want); check(true,"worn enchant missed"); wornLinks[1]=nil; check(true,"forgotten while out of sight")
 local bags={link(hid,1)}; C_Container={GetContainerNumSlots=function(b) return b==0 and 1 or 0 end,GetContainerItemLink=function(_,i) return bags[i] end,GetContainerItemID=noop2}
 check(false,"replaced enchant still ticked"); bags[1]=link(hid,want); check(true,"enchant in the bags missed")
