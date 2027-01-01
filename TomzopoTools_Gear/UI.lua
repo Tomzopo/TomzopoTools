@@ -240,6 +240,13 @@ local function CanEdit(slot)
   return f.flyout.editing or ns.COSMETIC[slot] ~= nil
 end
 
+-- What a hint says about Edit, where there is one: lists are only changed in the full window, and only the player's own.
+local function EditHint(text) return not core.Docked() and ns.CanChange(set) and text or "" end
+
+-- Without edit mode a slot's menu only has Show on model, so for a ring and such there's none.
+local function HasMenu(e) return CanEdit(e.slot) or e.id ~= nil and ns.HasLook(e.id) end
+local function MenuHint(e) return HasMenu(e) and " Right-click for options." or "" end
+
 -- Opens a slot's page. swapping: to choose the item to use, by clicking one.
 local function OpenPage(e, swapping)
   local p = f.flyout
@@ -257,6 +264,7 @@ local function AddNewItem(e)
 end
 
 local function OpenMenu(owner, e)
+  if not HasMenu(e) then return end
   MenuUtil.CreateContextMenu(owner, function(_, root)
     root:CreateTitle(ns.SLOT_INFO[e.slot][2])
     if e.id then
@@ -310,7 +318,7 @@ local function ReceiveCursor(self)
   local kind, id = GetCursorInfo()
   if kind ~= "item" or not self.entry then return false end
   if not CanEdit(self.entry.slot) then
-    core.Print(ns.CanChange(set) and "Click Edit at the top of the window to add items." or "This list can't be changed. Click Edit to make your own copy.")
+    core.Print(core.Docked() and "Lists are changed in the full window. The button beside this one's cross opens it." or ns.CanChange(set) and "Click Edit at the top of the window to add items." or "This list can't be changed. Click Edit to make your own copy.")
     return true
   end
   ClearCursor()
@@ -330,7 +338,7 @@ end
 
 local function RowEnter(self)
   local e = self.entry
-  if e and e.id then ItemTooltip(self, e.id, e.status, "Click for alternatives. Right-click for options.", e.suffix, e.enchant) end
+  if e and e.id then ItemTooltip(self, e.id, e.status, "Click for alternatives." .. MenuHint(e), e.suffix, e.enchant) end
 end
 
 -- The game's own words for what it does say more than the effect for ones like Crusader.
@@ -656,14 +664,14 @@ local function OptionEnter(self)
     local slot = self.enchanted.slot
     if HANDS[slot] and not self.selected and f.left:IsShown() then Dress(true, slot, self.enchanted.id, self.enchantID); self.previewing = true end
     return EnchantTooltip(self, self.enchanted.id, ns.Enchants[self.enchanted.slot][self.enchantID], self.has,
-      not f.flyout.editing and (ns.CanChange(set) and "Click Edit to swap it." or "") or not f.flyout.choosing and "Click to swap it. Right-click for options." or self.selected and "In use. Right-click for options." or "Click to use this instead.")
+      not f.flyout.editing and EditHint("Click Edit to swap it.") or not f.flyout.choosing and "Click to swap it. Right-click for options." or self.selected and "In use. Right-click for options." or "Click to use this instead.")
   end
   local e = self.entry
   if not e then return end
-  if not self.alt then return ItemTooltip(self, e.id, e.status, "In use. " .. (self.movable and "Drag to move it. " or "") .. "Right-click for options.", e.suffix, e.enchant) end
+  if not self.alt then return ItemTooltip(self, e.id, e.status, "In use." .. (self.movable and " Drag to move it." or "") .. MenuHint(e), e.suffix, e.enchant) end
   local hint
   if e.cosmetic or f.flyout.swapping then hint = "Click to use this instead."
-  else hint = f.flyout.editing and "Drag it to Equipped to use it instead, or to another section." or ns.CanChange(set) and "Click Edit to use it or move it." or "" end
+  else hint = f.flyout.editing and "Drag it to Equipped to use it instead, or to another section." or EditHint("Click Edit to use it or move it.") end
   ItemTooltip(self, self.alt, ns.GetStatus(self.alt), hint .. (self.removable and " Right-click to remove it." or ""))
   if f.left:IsShown() and ns.HasLook(self.alt) then Dress(true, e.slot, self.alt); self.previewing = true end
 end
@@ -905,7 +913,7 @@ local function SlotLines(e)
     if editing and (at ~= "bis" or not e.id) then lines[#lines + 1] = { add = "item", to = e, section = at } -- Equipped holds one
     elseif #lines == top then lines[top] = nil end -- an empty section only shows while editing
   end
-  if #lines == 1 then lines[2] = { divider = ns.CanChange(set) and "Nothing here yet. Click Edit to add items." or "Nothing here yet.", slim = true } end
+  if #lines == 1 then lines[2] = { divider = "Nothing here yet." .. EditHint(" Click Edit to add items."), slim = true } end
   return lines
 end
 
@@ -1033,7 +1041,7 @@ local function SlotEnter(self)
   local e = self.entry
   if not e then return end
   if e.id then
-    return ItemTooltip(self, e.id, e.status, "Click for " .. (e.cosmetic and "more choices" or "alternatives") .. ". Right-click for options.", e.suffix, e.enchant)
+    return ItemTooltip(self, e.id, e.status, "Click for " .. (e.cosmetic and "more choices" or "alternatives") .. "." .. MenuHint(e), e.suffix, e.enchant)
   end
   GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
   GameTooltip:SetText(ns.SLOT_INFO[e.slot][2])
@@ -1130,7 +1138,7 @@ function module.Header(docked, shown)
   f.headerEnd = after
   core.SetDropdownText(f.tier, TomzopoToolsGearCharDB.tier and "Tier set" or "No tier")
   if docked then
-    f.dropdown:SetWidth(core.BESIDE_W - 194 - (tier and TIER_W + 6 or 0) - (rep and repW + 6 or 0)) -- room for the Edit button and the icons
+    f.dropdown:SetWidth(f.dropdown:GetWidth() - (tier and TIER_W + 6 or 0) - (rep and repW + 6 or 0)) -- the core has just set it
   end
 end
 
@@ -1178,7 +1186,7 @@ function lists.Open(list, newClass, newSpec, newVersion, editing)
   SaveList(list)
   core.FollowLink(lists, newClass, newSpec, newVersion or version.name, list)
   core.Select(newClass, newSpec, newVersion or version.name)
-  if editing and not f.flyout.editing then ToggleEditing() end
+  if editing and not core.Docked() and not f.flyout.editing then ToggleEditing() end
 end
 function lists.Export(list, c, s, v) return ns.ExportList(c, s.name, list, ns.SetKey(c, s, v, list)) end
 lists.Read, lists.Import = ns.ReadList, ns.ImportList
@@ -1237,7 +1245,7 @@ local function CreateSelectors()
 end
 
 ---------------------------------------------------------------- the tab
--- Edit mode, for every slot's page: a button that says Edit with a pencil, and Done with a tick while editing. It ends when the window closes.
+-- Edit mode, for every slot's page, in the full window only: a button that says Edit with a pencil, and Done with a tick while editing. It ends when the window closes.
 local PENCIL = "Interface\\Buttons\\UI-GuildButton-PublicNote-Up"
 local function EditTooltip(self)
   GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
@@ -1323,7 +1331,7 @@ function module.Create(window)
   f.editBar.hint:SetPoint("RIGHT", f.editBar.add, "LEFT", -8, 0)
 end
 
--- Full window: dressing room and list side by side. On the sheet: one at a time.
+-- Full window: dressing room and list side by side. On the sheet: one at a time, and only to look at.
 function module.Layout(shown, docked, w, h)
   local listOnly = docked and TomzopoToolsGearDB.dockView == "list"
   local foot = core.Foot() -- the progress on the sheet; the full window has no footer
@@ -1335,10 +1343,9 @@ function module.Layout(shown, docked, w, h)
   f.edges.bottom:SetShown(docked) -- above the progress bar; the full window ends there
   f.edges:Fit(w - 2 * EDGE)
   f.viewButton:SetShown(docked and shown)
-  f.editButton:SetShown(shown)
-  f.editButton:ClearAllPoints()
-  if docked then f.editButton:SetPoint("RIGHT", f.browse, "LEFT", -4, 0) -- the icons are on the second row there
-  else f.editButton:SetPoint("TOPRIGHT", -10, -60) end -- under the settings icon, level with the second row
+  if docked then f.flyout.editing = false end -- straight from the full window, without closing it
+  f.editButton:SetShown(shown and not docked)
+  f.editButton:SetPoint("TOPRIGHT", -10, -60) -- under the settings icon, level with the second row
   f.editButton:Draw()
   f.viewButton:SetText(listOnly and "Dressing room" or "Item list")
   f.left:SetShown(shown and not listOnly)
@@ -1437,7 +1444,7 @@ function module.Refresh()
     table.insert(parts, 1, { have, total, "BiS " .. have .. " / " .. total, "BiS " .. have .. "/" .. total })
     for i = 2, #parts do have, total = have + parts[i][1], total + parts[i][2] end
   end
-  core.SetProgress(have, total, total > 0 and (have .. " / " .. total .. " collected") or ns.CanChange(set) and "Blank: click Edit to add items" or "Blank: click Edit to make your own", parts[1] and parts)
+  core.SetProgress(have, total, total > 0 and (have .. " / " .. total .. " collected") or core.Docked() and "Blank: add items in the full window" or ns.CanChange(set) and "Blank: click Edit to add items" or "Blank: click Edit to make your own", parts[1] and parts)
   f.editButton:Draw()
 end
 
