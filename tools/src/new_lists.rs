@@ -70,7 +70,7 @@ fn label(name: &str) -> String {
 fn files(source: &Source) -> Vec<&String> {
     match source {
         Source::File(path) => vec![path],
-        Source::Cheaper(path, cheap) => vec![path, cheap],
+        Source::Cheaper(path, other) | Source::Realistic(path, other) => vec![path, other],
         Source::Blank | Source::Guide(_) => vec![],
     }
 }
@@ -145,7 +145,7 @@ fn update(
     let by_hand = used(classes);
     let mut gone: Vec<String> = by_hand.iter().filter(|f| !exists(f)).map(|f| format!("{f}, in classes in build_data.rs")).collect();
     // The ones added before, by what's recorded and not by what WowSims calls them now. One that's been put in `classes` since is there already.
-    for (key, path) in &record.added {
+    for (key, path) in record.added.iter().filter(|(_, path)| !by_hand.contains(path)) {
         let version = find(classes, key);
         if version.as_ref().is_some_and(|(v, name)| v.lists.iter().any(|l| l.0 == *name)) {
             continue;
@@ -226,6 +226,10 @@ fn place(
             by_hand("a cheaper list goes in another's alternatives"); // Source::Cheaper
             continue;
         }
+        if re(r"(?i)\brealistic\b").is_match(name) {
+            by_hand("a realistic list goes in another's presets"); // Source::Realistic
+            continue;
+        }
         if let Err(e) = check(&new.path) {
             by_hand(&format!("{e:#}"));
             continue;
@@ -285,7 +289,7 @@ const FURY_OPTIONS = {
 const gear = (name: string, group: string, json: unknown) => PresetUtils.makePresetGear(name, json, { group });
 export const A = PresetUtils.makePresetGear('Phase 1 BiS', DefaultsJson.player.equipment);
 export const B = PresetUtils.makePresetGear('Pre-BiS', Old, { group: 'One' });
-export const C = PresetUtils.makePresetGear('P1 Realistic', Real, {
+export const C = PresetUtils.makePresetGear('P1 Solid', Real, {
 	group: 'One',
 	tooltip: 'Gear; nothing above 72.',
 });
@@ -306,7 +310,7 @@ export const I = build('One', Lost);
         let want = [
             found("defaults.siml", Some("Phase 1 BiS"), None),
             found("gear_sets/old.gear.siml", Some("Pre-BiS"), Some("One")),
-            found("gear_sets/real.gear.siml", Some("P1 Realistic"), Some("One")),
+            found("gear_sets/real.gear.siml", Some("P1 Solid"), Some("One")),
             found("gear_sets/lost.gear.siml", None, None),
             found("gear_sets/short.gear.json", Some("P1"), Some("Demo (Fire)")),
             found("gear_sets/named.gear.json", Some("BiS"), Some("Fury")),
@@ -317,7 +321,7 @@ export const I = build('One', Lost);
     #[test]
     fn names() {
         let names = [
-            ("P1 Realistic", "Tier 1 Realistic"),
+            ("P1 Solid", "Tier 1 Solid"),
             ("P1", "BiS"),
             ("Raid", "BiS"),
             ("Phase 1 BiS", "BiS"),
@@ -354,9 +358,10 @@ export const I = build('One', Lost);
         let page = [
             found("best", Some("BiS"), Some("Turret")),
             found("pre", Some("Pre-BiS"), Some("Turret")),
-            found("real", Some("P1 Realistic"), Some("Turret")),
+            found("real", Some("P1 Solid"), Some("Turret")),
             found("best2", Some("P1"), Some("Turret")),
             found("cheap", Some("Pre-BiS (Cheap)"), Some("Turret")),
+            found("realistic", Some("P1 Realistic"), Some("Turret")),
             found("short", Some("Short"), Some("Turret")),
             found("bear", Some("Bear"), None),
             found("cat", Some("Cat"), None),
@@ -368,11 +373,12 @@ export const I = build('One', Lost);
         let mut added = vec![];
         let said = place(&mut classes, &page, &mut added, check);
         let want = [
-            "New list added: HUNTER/First/Standard/Tier 1 Realistic (a/b/real)",
-            "New list added: HUNTER/Second/Ranged/Tier 1 Realistic (a/b/real)",
+            "New list added: HUNTER/First/Standard/Tier 1 Solid (a/b/real)",
+            "New list added: HUNTER/Second/Ranged/Tier 1 Solid (a/b/real)",
             "New list NOT added, there's one by that name: HUNTER/First/Standard/BiS (a/b/best2)",
             "New list added: HUNTER/Second/Ranged/BiS (a/b/best2)",
             "New list NOT added, a cheaper list goes in another's alternatives: Turret: Pre-BiS (Cheap) (a/b/cheap)",
+            "New list NOT added, a realistic list goes in another's presets: Turret: P1 Realistic (a/b/realistic)",
             "New list NOT added, only 3 items: Turret: Short (a/b/short)",
             "New list NOT added, it could be for several builds: Other (a/b/other)",
             "New list NOT added, we have no list of its group: New build: BiS (a/b/build)",
@@ -381,9 +387,9 @@ export const I = build('One', Lost);
         assert_eq!(said, want);
         for spec in &classes[0].1 {
             let labels: Vec<_> = spec.versions[0].lists.iter().map(|l| l.0.as_str()).collect();
-            assert_eq!(labels, ["BiS", "Tier 1 Realistic", "PreBiS"]);
+            assert_eq!(labels, ["BiS", "Tier 1 Solid", "PreBiS"]);
         }
-        assert_eq!(added[0], ("HUNTER/First/Standard/Tier 1 Realistic".into(), "a/b/real".into()));
+        assert_eq!(added[0], ("HUNTER/First/Standard/Tier 1 Solid".into(), "a/b/real".into()));
     }
 
     #[test]
@@ -394,21 +400,21 @@ export const I = build('One', Lost);
         let all = |_: &str| true;
         let full = |_: &str| Ok(());
         let mut record = Record::default();
-        let page = [found("best", Some("BiS"), Some("Fire")), found("real", Some("P1 Realistic"), Some("Fire"))];
+        let page = [found("best", Some("BiS"), Some("Fire")), found("real", Some("P1 Solid"), Some("Fire"))];
         let said = update(&mut classes(), &page, &mut record, all, full)?;
-        assert_eq!(said, ["New list added: MAGE/Fire/Standard/Tier 1 Realistic (a/b/real)"]);
+        assert_eq!(said, ["New list added: MAGE/Fire/Standard/Tier 1 Solid (a/b/real)"]);
 
         // the same again has nothing to say, and the same lists
         let (mut again, before) = (classes(), record.clone());
         assert!(update(&mut again, &page, &mut record, all, full)?.is_empty());
-        assert_eq!((labels(&again), &record), (vec!["BiS".to_string(), "Tier 1 Realistic".into()], &before));
+        assert_eq!((labels(&again), &record), (vec!["BiS".to_string(), "Tier 1 Solid".into()], &before));
 
         // other names and groups at WowSims are said, once, and change nothing here
         let renamed = [found("best", Some("Top"), Some("Fire")), found("real", Some("Sensible"), Some("Flames"))];
         let mut after = classes();
         let want = [
             "Renamed on WowSims, but not here: Fire: BiS is now Fire: Top (a/b/best)",
-            "Renamed on WowSims, but not here: Fire: P1 Realistic is now Flames: Sensible (a/b/real)",
+            "Renamed on WowSims, but not here: Fire: P1 Solid is now Flames: Sensible (a/b/real)",
         ];
         assert_eq!(update(&mut after, &renamed, &mut record, all, full)?, want);
         assert_eq!(labels(&after), labels(&again));
@@ -424,7 +430,7 @@ export const I = build('One', Lost);
         let moved = [found("best", Some("Top"), Some("Fire")), found("real2", Some("Sensible"), Some("Fire"))];
         let before = record.clone();
         let error = update(&mut classes(), &moved, &mut record, |path| path != "a/b/real", full).unwrap_err().to_string();
-        assert!(error.contains("a/b/real, MAGE/Fire/Standard/Tier 1 Realistic in") && error.contains("a/b/real2 (Fire: Sensible)"), "{error}");
+        assert!(error.contains("a/b/real, MAGE/Fire/Standard/Tier 1 Solid in") && error.contains("a/b/real2 (Fire: Sensible)"), "{error}");
         assert_eq!(record, before);
         let error = update(&mut classes(), &moved, &mut record, |path| path != "a/b/best", full).unwrap_err().to_string();
         assert!(error.contains("a/b/best, in classes"), "{error}");
@@ -435,9 +441,15 @@ export const I = build('One', Lost);
         update(&mut fixed, &moved, &mut record, |path| path != "a/b/real", full)?;
         assert_eq!(labels(&fixed), labels(&again));
 
+        // made another list's preset by hand, it's no longer a list
+        let (mut preset, mut kept) = (classes(), record.clone());
+        preset[0].1[0].versions[0].lists[0].1 = Source::Realistic("a/b/best".into(), "a/b/real2".into());
+        update(&mut preset, &moved, &mut kept, all, full)?;
+        assert!(labels(&preset) == ["BiS"] && kept.added.is_empty());
+
         // moved to `classes` by hand, it's there once and no longer in the record
         let mut by_hand = classes();
-        by_hand[0].1[0].versions[0].lists.push(("Tier 1 Realistic".into(), file("a/b", "real2")));
+        by_hand[0].1[0].versions[0].lists.push(("Tier 1 Solid".into(), file("a/b", "real2")));
         update(&mut by_hand, &moved, &mut record, all, full)?;
         assert!(labels(&by_hand).len() == 2 && record.added.is_empty());
         Ok(())

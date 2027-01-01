@@ -73,7 +73,7 @@ assert(specs==28,"specs "..specs)
 -- list dropdown: an icon each, and the raid icon only for lists with raid gear (or blank ones)
 local function icon(i) local hit; radios(f.lists,function(_,_,_,name) i=i-1; if i==0 then hit=name:match("|T([^:]+)") end end); return hit end
 pickClass("HUNTER"); assert(icon(listAt("Tier 1")):find("Magtheridon") and icon(listAt("Pre-Raid")):find("Drakkisath"))
-pickClass("PALADIN"); pickSpec(2); assert(icon(listAt("Tier 1")):find("Magtheridon") and icon(listAt("Pre-Raid")):find("Drakkisath")); pickSpec(3); assert(icon(listAt("Tier 1 Realistic")):find("Magtheridon")); pickSpec(1); assert(icon(1):find("Magtheridon"),"blank BiS list")
+pickClass("PALADIN"); pickSpec(2); assert(icon(listAt("Tier 1")):find("Magtheridon") and icon(listAt("Pre-Raid")):find("Drakkisath")); pickSpec(3); assert(icon(listAt("Tier 1")):find("Magtheridon")); for _,v in ipairs(ns.Classes.PALADIN[3].versions) do assert(#v.sets==2 and (v.name=="Made up" or v.sets[1].presets[1].name=="Realistic" and not v.sets[1].situational),"Realistic is a preset of Tier 1, with its items in the alternatives") end; pickSpec(1); assert(icon(1):find("Magtheridon"),"blank BiS list")
 pickClass("DRUID"); pickSpec(3); assert(numLists()==1 and icon(1):find("Drakkisath")); do local l=ns.Classes.DRUID[3].versions[1].sets[1]; local was=l.name; l.name="BiS"; assert(icon(1):find("Drakkisath"),"a BiS list without raid gear"); l.name=was end
 -- BiS and PreBiS are shown as Tier 1 and Pre-Raid, while the data and saved choices keep the old names
 local function shown(i) local hit; radios(f.lists,function(_,_,_,name) i=i-1; if i==0 then hit=name:match("|t (.+)$") end end); return hit end
@@ -132,7 +132,11 @@ pickClass("SHAMAN"); pickSpec(1); pickList(listAt("Pre-Raid")); local ele=ns.Cla
 -- the ready-made presets: every item is one the list has, for either side
 do local n,side=0,faction; for _,fac in ipairs({"Horde","Alliance"}) do faction=fac; for class,specs in pairs(ns.Classes) do for _,sp in ipairs(specs) do for _,v in ipairs(sp.versions) do for _,s in ipairs(v.sets) do for _,p in ipairs(s.presets or {}) do
   n=n+1; local key=ns.SetKey(class,sp,v,s); for slot,id in pairs(p.items) do local got=ns.PresetItem(key,s,slot,p); local twin=ns.FactionTwins[id]; for h,a in pairs(ns.FactionTwins) do if a==id then twin=h end end
-   assert(id==0 and got==nil or got==id or got==twin,p.name.." slot "..slot); assert(got~=ns.GetSlotItem(key,s,slot),p.name.." slot "..slot.." is the BiS already") end end end end end end end; faction=side; assert(n==(core.dev and 2 or 0),"the example preset is only for the working copy") end
+   assert(id==0 and got==nil or got==id or got==twin,p.name.." slot "..slot); assert(got~=ns.GetSlotItem(key,s,slot),p.name.." slot "..slot.." is the BiS already") end end end end end end end; faction=side; assert(n==4+(core.dev and 2 or 0),"Realistic for two builds, and the example only in the working copy") end
+-- WowSims' realistic Tier 1 lists are picked there too, and what they change goes back with the BiS
+do local editing=f.flyout.editing; local class,spec,version=core.selected.class,core.selected.spec.name,core.selected.version.name; core.Select("PALADIN","Retribution","Unsealed Wrath"); pickList(listAt("Tier 1")); assert(listAt("Tier 1 Realistic")==nil and f.preset.__en~=false)
+ local tier1=core.Named(ns.Classes.PALADIN[3].versions,"Unsealed Wrath").sets[1]; local other=tier1.presets[1].items; assert(other[3] and other[3]~=tier1.items[3] and not other[9]); assert(sl(3).entry.id==tier1.items[3])
+ choose(f.preset,"Realistic"); for slot,id in pairs(tier1.items) do assert(sl(slot).entry.id==(other[slot] or id),slot) end; choose(f.preset,"BiS"); assert(sl(3).entry.id==tier1.items[3]); core.Select(class,spec,version); pickList(listAt("Pre-Raid")); edit(editing) end
 -- presets: combinations of the list's own items, picked in the last dropdown, that change what's in use but not the list
 do local db,docked,editing=TomzopoToolsGearDB,core.Docked,f.flyout.editing; edit(false); local function on(id) for _,l in ipairs(tried) do if l:match("^item:(%d+)")==tostring(id) then return true end end end
  local k="SHAMAN/Elemental/Standard/PreBiS"; local head,ring1,ring2,demon=ele.alts[1][1],ele.items[11],ele.items[12],12640; local bis=ele.items[1]

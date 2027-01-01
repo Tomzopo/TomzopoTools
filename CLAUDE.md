@@ -106,6 +106,8 @@ Three addons in one repo and one download. The modules need the core and never e
   A reputation dropdown (`TomzopoToolsGearCharDB.darkspear`, called Theramore for Alliance) picks it, shown only on lists that have one.
 - WowSims' cheap and budget Pre-Raid lists aren't lists here: `cheaper` in build_data.rs makes their items the Pre-Raid list's `alts`. They had a
   dropdown (Max, Cheap), which was dropped; `MoveCheapLists` in Gear.lua moves what was saved on them, before `ns.MoveChanges` makes lists of it.
+- WowSims' "P1 Realistic" lists (Retribution's) aren't lists either: a Tier 1 list of their own was disliked. `Source::Realistic` in build_data.rs makes each a preset of
+  Tier 1 called Realistic, with its items in the `alts`. A preset has no enchants, so the list's stay on.
 - Changes to the provided lists were saved under `class/spec/version/list` names (`ns.SetKey`). Players who haven't logged in since those became
   read-only still have them, so renaming any of those orphans what they saved. The `BiS` and `PreBiS` lists are shown as
   Tier 1 and Pre-Raid by `ns.ListName`; the data keeps the old names.
@@ -210,14 +212,14 @@ Three addons in one repo and one download. The modules need the core and never e
 ## Data sources
 
 - Everything comes from github.com/wowsims/forever (MIT). See THIRD_PARTY.md.
-- A new list goes wherever we have another of its group on WowSims' page (`new_lists.rs`), and "P1 Realistic" is called Tier 1 Realistic. New builds, cheaper lists and
+- A new list goes wherever we have another of its group on WowSims' page (`new_lists.rs`). New builds, cheaper and realistic lists and
   anything unclear are only reported, to add to `classes` by hand. Lists WowSims has commented out or marked `devOnly` are ignored. In the checks, find a list by name (`listAt`), not by its place.
 - Saved data uses our names for lists, so they mustn't change. A list is known by its WowSims file, whatever they call it: `added` in `tools/wowsims_lists.json` has our name and place
   for each one that was added by itself, and `names` is only for saying when WowSims renames one. If a file goes missing, give the list its new one, there or in `classes`, and keep
   the name. Only take a list out if WowSims really dropped it.
 - Healer lists (Resto Druid, Holy Paladin, Disc and Holy Priest, Resto Shaman) are blank on
   purpose, for the player to copy and fill.
-- WowSims gives one item per slot, so its lists have no alternatives but its cheaper lists' items and what the player adds. Offering the spec's other lists' items
+- WowSims gives one item per slot, so its lists have no alternatives but its cheaper and realistic lists' items and what the player adds. Offering the spec's other lists' items
   was removed: a Tier 1 item isn't an alternative on the Pre-Raid list, nor the other way round.
 - `ns.FactionTwins` pairs Horde items with the Alliance's version of them. WowSims doesn't pair them, so `factions.rs` does: only for
   one side each and the same but for the name, or for PvP and reputation gear nearly so. The names beside them are for checking.
@@ -280,7 +282,7 @@ made-up lists. Leave that code in.
   list any more, keep their BiS. The one picked is `TomzopoToolsGearCharDB.presets`, by `ns.SetKey`. On a slot's page the preset's item is under Equipped, and the BiS in its old place (`ns.GetOptions`).
   The progress is the list's, so it's the same with every preset. Editing is always on the BiS, and the sheet has no presets. Without any it's grey.
   Ready-made ones go in `PRESETS` in build_data.rs, picked by hand since WowSims has no data by boss, which adds what the list lacks to its situational items.
-  There are none yet: Valdrus (Subtlety, Hemorrhage, Tier 1) is an example for testing, in a `@do-not-package@` block in Gear.lua, and isn't to be released. Players are to make
+  There are none by boss yet, only Realistic, which comes from WowSims' own lists: Valdrus (Subtlety, Hemorrhage, Tier 1) is an example for testing, in a `@do-not-package@` block in Gear.lua, and isn't to be released. Players are to make
   their own only in custom lists, which has no UI yet: a copied or shared list (`Flatten`, `Body` and `ReadPreset` in Gear's Lists.lua) keeps those it has.
   Showing just the situational items or alternatives with this dropdown was a misunderstanding.
   It's always under the lists: moving it left when there was no version was disliked. A longer progress bar in place of the second column was tried and dropped.
