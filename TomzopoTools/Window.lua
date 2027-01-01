@@ -16,28 +16,64 @@ local Docked = ns.Docked
 -- The sheet and the full window each remember their own place, under this.
 function ns.PlaceKey() return Docked() and "sheet" or "last" end
 
----------------------------------------------------------------- the foot of the window
--- Everything is from WowSims unless its module says otherwise.
-local function DrawCredit()
-  f.credit:SetText(page.Credit and page.Credit() or page.credit .. " from WowSims, " .. ns.DataVersion:match("%S+$"))
-end
-local function Source()
-  if page.Source then return page.Source() end
-  return "WowSims", ns.SimPage(selected.spec)
-end
-
--- Bright, since they tint art that's darker than they are. Red, orange, yellow, and green only once everything is there, like the rows of the lists.
+-- Bright, since they tint art that's darker than they are. Six steps from red through orange and yellow to yellow-green, a
+-- sixth of the way each, and green only once everything is there, like the rows of the lists.
+local PROGRESS_COLORS = {
+  { 1, 0.25, 0.18 }, { 1, 0.42, 0.14 }, { 1, 0.58, 0.12 }, { 1, 0.74, 0.13 }, { 1, 0.9, 0.18 }, { 0.72, 1, 0.24 },
+}
 local function ProgressColor(part)
   if part >= 1 then return 0.25, 1, 0.35 end
-  if part >= 2 / 3 then return 1, 0.85, 0.15 end
-  if part >= 1 / 3 then return 1, 0.55, 0.12 end
-  return 1, 0.25, 0.18
+  local c = PROGRESS_COLORS[math.floor(math.max(part, 0) * #PROGRESS_COLORS) + 1]
+  return c[1], c[2], c[3]
 end
 
-function ns.SetProgress(value, total, text)
+local PlaceParts
+-- parts: smaller bars under it, side by side, each { value, total, text, short text }, or nil for none. Only in the full window:
+-- beside the sheet there's just the total.
+function ns.SetProgress(value, total, text, parts)
+  parts = not Docked() and parts or {}
   local part = total > 0 and value / total or 0
   f.progress.text:SetText(text)
   f.progress:SetPart(part, ProgressColor(part))
+  for i, x in ipairs(parts) do
+    f.parts[i] = f.parts[i] or f.NewPart()
+    part = x[2] > 0 and x[1] / x[2] or 0
+    f.parts[i].texts = { x[3], x[4] or x[3] }
+    f.parts[i]:SetPart(part, ProgressColor(part))
+  end
+  if #parts ~= f.partsShown then
+    f.partsShown = #parts
+    ns.ApplyLayout() -- on the sheet the footer grows
+  else
+    PlaceParts()
+  end
+end
+
+-- The height of what's under the tabs' own parts: beside the sheet, the progress. The full window has no footer.
+function ns.Foot()
+  if not Docked() then return ns.EDGE end
+  return FOOT
+end
+
+-- They go under the progress, right of the second row's dropdowns (from x), so shorter when there are more of them. Each says its
+-- long text if there's room.
+function PlaceParts()
+  local n = Docked() and 0 or f.partsShown
+  local x = f.partsX or 450
+  local width, gap = FULL_W - 72 - x, 4
+  local each = n > 0 and math.floor((width - gap * (n - 1)) / n) or 0
+  for i, bar in ipairs(f.parts) do
+    bar:SetShown(i <= n)
+    bar:ClearAllPoints()
+    if i <= n then
+      local w = i == n and width - (i - 1) * (each + gap) or each -- what rounding left over
+      bar:SetPoint("TOPLEFT", x + (i - 1) * (each + gap), -58)
+      bar:Shape(w, false)
+      bar.text:SetWidth(w - 6)
+      bar.text:SetWordWrap(false)
+      bar.text:SetText(w >= 120 and bar.texts[1] or bar.texts[2])
+    end
+  end
 end
 
 ---------------------------------------------------------------- selecting: class > spec > version
@@ -71,11 +107,15 @@ function ns.PlaceHeader()
   ns.SetDropdownText(f.dropdown, selected.version.name)
   f.heading:SetShown(not dropdown)
   f.heading:ClearAllPoints()
-  f.heading:SetPoint("LEFT", f.dropdown, 4, 0) -- in its place, and level with it even when empty, since the credit lines up with either
+  f.heading:SetPoint("LEFT", f.dropdown, 4, 0) -- in its place, and level with it even when empty, since the smaller bars line up with either
   f.heading:SetText(selected.version.name == "Standard" and "" or selected.version.name)
   f.headerEnd = dropdown and f.dropdown or f.heading -- modules that add to the row set the last thing in it
   ns.CallModules("Header", docked)
-  if f.credit then f.credit:SetPoint("LEFT", f.headerEnd, "RIGHT", 10, 0) end -- cut off if there's little room
+  if f.parts then -- the smaller bars start right of the dropdowns
+    local right, left = f.headerEnd:GetRight(), f:GetLeft()
+    f.partsX = right and left and math.max(450, math.floor(right - left + 14)) or 450
+    if not docked then PlaceParts() end
+  end
 end
 
 -- With a newer version, if Updates.lua has heard of one. Beside the sheet there's no room for that.
@@ -97,7 +137,6 @@ function ns.Select(class, specName, versionName)
   ns.SetDropdownText(f.classDropdown, ClassLabel(class))
   ns.SetDropdownText(f.specDropdown, SpecLabel(spec))
   ns.CallModules("Select")
-  DrawCredit()
   ns.PlaceHeader()
   ns.Refresh()
 end
@@ -173,10 +212,18 @@ local function ProgressBar()
   bar.flare:SetBlendMode("ADD")
   bar.flare:SetDesaturated(true)
   bar.text = bar:CreateFontString(nil, "OVERLAY", ns.Font("GameFontHighlightSmallOutline"))
+  -- In the frame, the fill and flare are cut to the shape of its inside, as on the game's own bar, so their square ends don't show
+  -- past its rounded ones. As long as the fill, from just inside its left end.
+  local mask = ns.HasAtlas("Professions-skillbar-mask") and bar:CreateMaskTexture() or nil
+  if mask then
+    mask:SetAtlas("Professions-skillbar-mask", true)
+    mask:SetPoint("LEFT", bar.fill, "LEFT", 1, 0)
+    bar.masked = false
+  end
 
   local part, inside, tall = 0, 0, 0
   local left, right, top, bottom -- the part of the fill's art that's used
-  -- Cut to length rather than masked, so it can't stick out of the bar.
+  -- Cut to length, so its art isn't squeezed; in the frame the mask rounds its ends.
   local function Fill()
     local w = inside * part
     bar.fill:SetShown(w > 0) -- a width of 0 would show all of it
@@ -185,6 +232,7 @@ local function ProgressBar()
     bar.fill:SetSize(w, tall)
     bar.fill:SetTexCoord(left, left + (right - left) * part, top, bottom)
     bar.flare:SetSize(math.min(53, w), tall)
+    if mask then mask:SetWidth(w) end
   end
   function bar:SetPart(new, r, g, b)
     part = math.min(new, 1)
@@ -194,20 +242,28 @@ local function ProgressBar()
   end
   -- strip: from edge to edge at the foot of the panel, whose own border frames it. Otherwise it has the art's frame.
   function bar:Shape(w, strip)
+    local strip_h = FOOT - ns.EDGE
     for _, t in ipairs(case) do t:SetShown(not strip) end
     back:SetShown(strip)
-    bar:SetSize(w, strip and FOOT - ns.EDGE or PROGRESS_H)
+    bar:SetSize(w, strip and strip_h or PROGRESS_H)
     bar.fill:ClearAllPoints()
     bar.text:ClearAllPoints()
+    if mask and bar.masked ~= not strip then -- a strip has square ends
+      bar.masked = not strip
+      for _, t in ipairs({ bar.fill, bar.flare }) do
+        if strip then t:RemoveMaskTexture(mask) else t:AddMaskTexture(mask) end
+      end
+    end
     if strip then
-      inside, tall = w, FOOT - ns.EDGE
+      inside, tall = w, strip_h
       left, right, top, bottom = 20 / 1712, 836 / 1712, 2 / 1020, 30 / 1020 -- without the art's cut corners
       bar.fill:SetPoint("TOPLEFT")
       bar.text:SetPoint("CENTER", bar, "BOTTOM", 0, 11) -- the middle of what the borders leave in view
     else
-      inside, tall = w - 10, 18
+      -- 1 inside the frame's thin border all round: touching it, the fill and its glow show through it
+      inside, tall = w - 12, 16
       left, right, top, bottom = 0, 0.5, 0, 1 / FILL_FRAMES
-      bar.fill:SetPoint("TOPLEFT", 5, -3)
+      bar.fill:SetPoint("TOPLEFT", 6, -4)
       bar.text:SetPoint("CENTER", bar, "TOP", 0, -12) -- the middle of the fill
     end
     Fill()
@@ -225,7 +281,6 @@ local function SelectPage(module)
   page = module
   TomzopoToolsCharDB.page = page.id
   ns.ApplyLayout()
-  DrawCredit()
   if page.Show then page.Show() end
   ns.Refresh()
 end
@@ -313,29 +368,23 @@ local function CreateWindow()
   CreatePages()
 
   f.progress = ProgressBar()
+  f.parts, f.partsShown = {}, 0 -- Gear's: the BiS, situational items and alternatives
+  function f.NewPart()
+    local bar = ProgressBar()
+    bar:EnableMouse(true)
+    bar:SetScript("OnEnter", function(self)
+      GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+      GameTooltip:SetText(self.texts[1] .. " collected")
+      GameTooltip:Show()
+    end)
+    bar:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    return bar
+  end
   f.settings = ns.IconButton(f, "Settings", function(t)
     t:SetAtlas("QuestLog-icon-setting")
     t:SetDesaturated(true)
   end, function() ns.OpenSettings() end)
   ns.CallModules("Create", f)
-
-  f.credit = f:CreateFontString(nil, "OVERLAY", ns.Font("GameFontDisableSmall"))
-  f.credit:SetPoint("RIGHT", f, "TOPRIGHT", -14, -71) -- level with the second row of dropdowns
-  f.credit:SetJustifyH("RIGHT")
-  f.credit:SetWordWrap(false)
-  f.source = CreateFrame("Button", nil, f)
-  f.source:SetPoint("TOPLEFT", f.credit, -4, 4)
-  f.source:SetPoint("BOTTOMRIGHT", f.credit, 4, -4)
-  f.source:SetScript("OnClick", function() ns.ShowLink(Source()) end)
-  f.source:SetScript("OnEnter", function(self)
-    f.credit:SetTextColor(1, 1, 1)
-    GameTooltip:SetOwner(self, "ANCHOR_TOP")
-    GameTooltip:SetText("Click for a link to " .. (Source()))
-    GameTooltip:Show()
-  end)
-  local function Rest() f.credit:SetTextColor(0.44, 0.84, 1); GameTooltip:Hide() end -- the game's link colour
-  f.source:SetScript("OnLeave", Rest)
-  Rest()
 
   f:SetScript("OnShow", function()
     if page.Show then page.Show() end
@@ -361,8 +410,6 @@ function ns.ApplyLayout()
   f:SetSize(w, h)
   ns.PlaceHeader()
   f.expand:SetShown(docked)
-  f.credit:SetShown(not docked)
-  f.source:SetShown(not docked)
   f.settings:ClearAllPoints()
   f.settings:SetPoint("TOPRIGHT", -10, docked and -60 or -31)
 
@@ -374,6 +421,7 @@ function ns.ApplyLayout()
     f.progress:SetPoint("TOPLEFT", 450, -29) -- between the spec dropdown and the icons
     f.progress:Shape(FULL_W - 522, false)
   end
+  PlaceParts()
   for _, module in ipairs(ns.modules) do
     if module.id then f.pages[module.id]:SetChecked(module == page) end
     if module.Layout then module.Layout(module == page, docked, w, h) end

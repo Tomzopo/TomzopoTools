@@ -4,7 +4,7 @@ function new(kind,name) local o = setmetatable({__s={},__kind=kind,__shown=true}
 local M = {
  SetScript=function(s,k,v) s.__s[k]=v end, Show=function(s) local w=s.__shown; s.__shown=true; if not w and s.__s.OnShow then s.__s.OnShow(s) end end,
  Hide=function(s) local w=s.__shown; s.__shown=false; if w and s.__s.OnHide then s.__s.OnHide(s) end end, IsShown=function(s) return s.__shown end, SetShown=function(s,v) assert(type(v)=="boolean","SetShown needs boolean"); s.__shown=v end,
- SetText=function(s,t) s.__text=t end, GetText=function(s) return s.__text end, CreateTexture=function() return new("t") end, CreateFontString=function() return new("fs") end,
+ SetText=function(s,t) s.__text=t end, GetText=function(s) return s.__text end, CreateTexture=function() return new("t") end, CreateFontString=function() return new("fs") end, CreateMaskTexture=function() return new("t") end, AddMaskTexture=function(s,m) s.__masks=(s.__masks or 0)+1 end, RemoveMaskTexture=function(s,m) s.__masks=s.__masks-1 end,
  SetColorTexture=function(s,...) s.__col=table.concat({...},",") end,
  SetTitle=function(s,t) s.__title=t end,
  SetID=function(s,i) s.__id=i end, GetID=function(s) return s.__id end, GetChecked=function(s) return s.__checked end, SetTexture=function(s,t) s.__tex=t end,
@@ -22,6 +22,7 @@ M.SetPoint=function(s,...) s.__pt={...} end; M.GetPoint=function() return "CENTE
 M.GetStringWidth=function(s) return #(s.__text or "")*6 end; M.GetFrameLevel=function() return 1 end; M.GetWidth=function(s) return s.__w or 40 end
 M.SetChecked=function(s,v) s.__checked=v end
 M.SetCustomOnMouseUpHandler=function(s,fn) s.__up=fn end
+M.SetDesaturated=function(s,v) s.__desat=v end
 mt.__index=function(s,k) if M[k] then return M[k] end; if type(k)=="string" and k:match("^%u%l+%u") then return noop end end
 function CreateFrame(k,n,p,t) local o=new(k,n); o.__parent=p; if t=='LargeSideTabButtonTemplate' then o.Icon=new('t'); o.__l,o.__r=500,540 end; if t=='ModelWithControlsTemplate' then local c=new('f'); o.controlFrame=c; c.__children={}; for i=1,6 do c.__children[i]=new('b') end; local b=c.__children; b[1].zoomIn=true; b[2].zoomIn=false; c.panButton=b[3]; b[4].rotateDirection='left'; b[5].rotateDirection='right' end; if t=='PortraitFrameTemplate' then o.CloseButton=new('b') end; return o end
 UIParent=new("f"); Minimap=new("f"); Minimap.__w,Minimap.__h=190,190; Minimap.GetCenter=function() return 1000,800 end; GetCursorPosition=function() return unpack(mouse) end
@@ -74,3 +75,6 @@ C_AddOns.IsAddOnLoaded=function(n) for _,a in ipairs(installed) do if a[1]==n th
 counted=0; UpdateAddOnMemoryUsage=function() counted=counted+1 end; GetAddOnMemoryUsage=function() return 1024 end
 Enum=Enum or {}; Enum.AddOnProfilerMetric={RecentAverageTime=1}; measuring=true
 C_AddOnProfiler={IsEnabled=function() return measuring end,GetAddOnMetric=function(n,m) assert(m==1 and C_AddOns.IsAddOnLoaded(n)); return 0.25 end}
+-- who the open list is from, now only in the data: the module's Credit() text, and Source()'s name and link
+function credit() for _,m in ipairs(TomzopoTools.modules) do if m.Credit then return m.Credit() or "WowSims" end end end
+function source() for _,m in ipairs(TomzopoTools.modules) do if m.Source then return m.Source() end end end

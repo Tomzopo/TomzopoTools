@@ -13,7 +13,6 @@ ns.selected = {} -- class, spec and version, the last two from ns.Classes. Only 
 -- A module is a table with
 --   id, name, icon   its tab on the window's right edge, and the name its tab is saved under. None for no tab.
 --   order            the lowest is the top tab, and is called first
---   credit           what its data is, for "<credit> from WowSims" in the header
 --   saved            which of its saved data isn't settings, for the dev window's resets: { ["SomeDB.key"] = "lists" }
 --                    for the player's changes to lists, or "collected"
 -- and any of these functions, called when there's something to do:
@@ -28,7 +27,8 @@ ns.selected = {} -- class, spec and version, the last two from ns.Classes. Only 
 --   Refresh()                       draws its tab
 --   Expand()                        the panel beside the sheet is about to become the full window: anything saved under
 --                                   "sheet" (ns.PlaceKey) should go under "last" too, so it shows the same
---   Credit(), Source()              for data that isn't from WowSims: the text, and a name and link
+--   Credit(), Source()              who its data is from: the text, and a name and link. Nothing shows them now: they're kept
+--                                   for a list browser to come
 --   GearSet()                       the gear set it shows, to export: its name, { [slotID] = { id, suffix, enchant } }
 --                                   and the sim settings that go with it, if any
 --   VersionMenu(root, version)      splits versions further, in the one dropdown there is on the sheet
