@@ -15,17 +15,17 @@ use std::{
 };
 use zip::{ZipArchive, ZipWriter, write::SimpleFileOptions};
 
-pub const HELP: &str = "./addon.sh dev             the game uses this working copy (a link to it)
-./addon.sh dev NAME        the same for another worktree, by its name or branch; \"main\" is the main checkout
-./addon.sh dev list        the worktrees, and which one the game uses
-./addon.sh release [vX]    the game uses a copy of a release: the latest full one by default, or \"beta\" for the newest
-./addon.sh status          which one is in use
-./addon.sh test            run the tests
-./addon.sh data            refresh the gear lists and consumables from WowSims
-./addon.sh tag feature     test, tag this commit as the next beta and build a zip: v1.2.3 to v1.3.0-beta
-./addon.sh tag fix         the same for bug fixes and very minor features: v1.2.3 to v1.2.4-beta
-./addon.sh tag vX          the same with a version of your own, like v2.0.0 or v2.0.0-beta
-./addon.sh setup           build the tools; needs Rust. The others do it too if needed
+pub const HELP: &str = "cargo addon dev            the game uses this working copy (a link to it)
+cargo addon dev NAME       the same for another worktree, by its name or branch; \"main\" is the main checkout
+cargo addon dev list       the worktrees, and which one the game uses
+cargo addon release [vX]   the game uses a copy of a release: the latest full one by default, or \"beta\" for the newest
+cargo addon status         which one is in use
+cargo addon test           run the tests
+cargo addon data           refresh the gear lists and consumables from WowSims
+cargo addon tag feature    test, tag this commit as the next beta and build a zip: v1.2.3 to v1.3.0-beta
+cargo addon tag fix        the same for bug fixes and very minor features: v1.2.3 to v1.2.4-beta
+cargo addon tag vX         the same with a version of your own, like v2.0.0 or v2.0.0-beta
+cargo addon setup          build the tools; needs Rust. The others do it too if needed
 
 On Windows, or anywhere else: cargo addon dev, cargo addon test and so on, from the top folder.
 WOW_ADDONS is the game's AddOns folder, if it isn't found by itself.";
@@ -361,7 +361,7 @@ fn write_dev_info(from: &Path, all: &[Worktree]) -> Result<()> {
         .find(|w| same(&w.path, from))
         .map_or_else(|| from.file_name().unwrap_or_default().to_string_lossy().into_owned(), |w| w.name.clone());
     let info = format!(
-        "-- Written by ./addon.sh dev. Not in Git.\nlocal _, ns = ...\nns.devInfo = {{\n  version = {},\n  worktree = {},\n  branch = {},\n  date = {},\n}}\n",
+        "-- Written by cargo addon dev. Not in Git.\nlocal _, ns = ...\nns.devInfo = {{\n  version = {},\n  worktree = {},\n  branch = {},\n  date = {},\n}}\n",
         lua_string(&git_text(from, &["describe", "--tags", "--always", "--match", "v*"])?),
         lua_string(&name),
         lua_string(&git_text(from, &["branch", "--show-current"])?),
@@ -379,7 +379,7 @@ pub fn dev(repo: &Path, name: Option<&str>) -> Result<()> {
     let all = worktrees(repo)?;
     let from = match name {
         None => repo,
-        Some(name) => &find_worktree(&all, name).with_context(|| format!("No worktree or branch called {name}. See ./addon.sh dev list"))?.path,
+        Some(name) => &find_worktree(&all, name).with_context(|| format!("No worktree or branch called {name}. See cargo addon dev list"))?.path,
     };
     ensure!(from.join(CORE).join(format!("{CORE}.toc")).is_file(), "No addon in {}", from.display());
     write_dev_info(from, &all)?;
@@ -402,7 +402,7 @@ pub fn dev_list(repo: &Path) -> Result<()> {
 pub fn release(repo: &Path, which: Option<&str>) -> Result<()> {
     let addons = addons_folder()?;
     let tag = match which {
-        None => latest(repo, true).context("There's no full release yet. Try ./addon.sh release beta")?,
+        None => latest(repo, true).context("There's no full release yet. Try cargo addon release beta")?,
         Some("beta") => latest(repo, false).context("There are no releases yet")?,
         Some(tag) => tag.into(),
     };
@@ -442,7 +442,7 @@ fn installed(addons: &Path) -> Result<String> {
     };
     for name in ALL {
         if core.exists() && !addons.join(name).exists() {
-            lines += &format!("Not in the game yet: {name}. Run ./addon.sh dev, then restart the game\n");
+            lines += &format!("Not in the game yet: {name}. Run cargo addon dev, then restart the game\n");
         }
     }
     Ok(lines)
@@ -478,7 +478,7 @@ pub fn tag(repo: &Path, which: Option<&str>) -> Result<()> {
     let tag = match which {
         Some(kind @ ("feature" | "fix")) => next_version(&last, kind == "feature")?,
         Some(tag) if version(tag).is_some() => tag.into(),
-        _ => bail!("Usage: ./addon.sh tag feature, fix, or a version like v1.2.3 or v1.2.3-beta (latest is {last})"),
+        _ => bail!("Usage: cargo addon tag feature, fix, or a version like v1.2.3 or v1.2.3-beta (latest is {last})"),
     };
     ensure!(!has_tag(repo, &tag)?, "{tag} already exists.");
     ensure!(git_text(repo, &["status", "--porcelain"])?.is_empty(), "Commit your changes first.");

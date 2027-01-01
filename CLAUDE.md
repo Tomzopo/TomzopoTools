@@ -5,16 +5,16 @@ player's character, with collected tracking, and the consumables to go with them
 
 ## Commands
 
-On Windows without Bash, `cargo addon test` and so on do the same, from the top folder (`.cargo/config.toml`).
+All of them run from the top folder: `cargo addon` is an alias in `.cargo/config.toml`.
 
-- `./addon.sh setup`: builds the tools, which are in Rust. Optional: `test` and `data` build them too when needed
-- `./addon.sh test`: run after every change to the Lua or the tools
-- `./addon.sh dev [worktree or branch]` / `dev list` / `release [vX|beta]` / `status`: which version the game loads
-- `./addon.sh data`: refresh the gear lists; review the diff before committing
-- `./addon.sh tag feature|fix|vX`: test, tag this commit and build a zip. `feature` and `fix` work out the next beta
+- `cargo addon setup`: builds the tools, which are in Rust. Optional: `test` and `data` build them too when needed
+- `cargo addon test`: run after every change to the Lua or the tools
+- `cargo addon dev [worktree or branch]` / `dev list` / `release [vX|beta]` / `status`: which version the game loads
+- `cargo addon data`: refresh the gear lists; review the diff before committing
+- `cargo addon tag feature|fix|vX`: test, tag this commit and build a zip. `feature` and `fix` work out the next beta
 
 Never edit the copy in the game's AddOns folder: a release install is replaced on the next
-switch, and a dev install is a link to this repo. Check `./addon.sh status` first when a
+switch, and a dev install is a link to this repo. Check `cargo addon status` first when a
 change doesn't show up in game.
 
 ## Layout
@@ -31,15 +31,15 @@ Four addons in one repo and one download. The modules need the core and never ea
   - `Updates.lua`: says when there's a newer version, heard from guild and group members' addons.
   - `Dev.lua`: the dev window under the main one. Not in releases. Its switches come from `ns.ListSettings`, and its resets go by
     each module's `saved`: anything not named there counts as a setting, so add new saved lists to it. `DevInfo.lua`, git-ignored, is
-    what it shows about the checkout; `./addon.sh dev` writes it, so it's as of the last switch.
+    what it shows about the checkout; `cargo addon dev` writes it, so it's as of the last switch.
 - `TomzopoTools_Gear/` ("TZT: Gear"): `Gear.lua` (slots, collected status, alternatives; no UI)
   and `UI.lua` (model, picker, item list, the lists' dropdowns).
 - `TomzopoTools_Consumables/` ("TZT: Consumables"): `Consumables.lua` (picks, their options and what overlaps; no UI)
   and `UI.lua`.
 - `TomzopoTools_Export/` ("TZT: Export"): `Export.lua` (wowsims.com links, the worn gear and the player's spec; no UI) and
   `UI.lua` (its two buttons).
-- `TomzopoTools/Specs.lua`, and each module's `Data.lua`: **generated**. Change `tools/src/build_data.rs` and run `./addon.sh data` instead.
-- `tools/`: a Rust crate, one program with all the commands (`src/main.rs`); `addon.sh` only runs it. Its build goes in `tools/target`, git-ignored.
+- `TomzopoTools/Specs.lua`, and each module's `Data.lua`: **generated**. Change `tools/src/build_data.rs` and run `cargo addon data` instead.
+- `tools/`: a Rust crate, one program with all the commands (`src/main.rs`); `cargo addon` runs it. Its build goes in `tools/target`, git-ignored.
 - `tools/src/addon.rs`: `dev`, `release`, `status`, `tag`, and what `test` and `data` run. A dev install is symlinks, or junctions on
   Windows, where symlinks need admin rights. The game's folder is `WOW_ADDONS`, or the usual one on a Mac, or where Battle.net installed it on
   Windows. Its tests switch made-up folders, never the game's.
@@ -75,7 +75,7 @@ Four addons in one repo and one download. The modules need the core and never ea
 ## How it works
 
 - Gear's data is class > spec > version > list (`ns.Classes`). A list has `items` by inventory
-  slot ID, and optionally `alts`, `suffix`, `enchant`
+  slot ID, and optionally `alts`, `situational`, `suffix`, `enchant`
   (IDs; `ns.Enchants` has their text and source by slot) and, for sim links, `suffixID`. A list's `url` is its source page; without one it is the
   spec's WowSims page (`sim` on the core's spec).
 - A list can carry a `tier` list, the best one using the tier set. The No tier / Tier set dropdown
@@ -94,15 +94,21 @@ Four addons in one repo and one download. The modules need the core and never ea
   adds the gear.
 - Addons can't open a browser or use the clipboard (`LaunchURL` is restricted), so links are
   shown in a box to copy.
-- Items the player adds to a slot are kept in `TomzopoToolsGearDB.added`, by the same names (shirts and tabards in
-  `TomzopoToolsGearCharDB.added`), apart from the one in use in `custom`. They stay among the alternatives until removed by right-click.
+- Items the player adds to a slot are kept in `TomzopoToolsGearDB.added` for the alternatives and `.situational`, by the same names and in the player's order (shirts and
+  tabards only in `TomzopoToolsGearCharDB.added`), apart from the one in use in `custom`. They stay in their section until removed by right-click. Added with
+  a section, an item goes there; without one (dropped on the slot, or chosen from its menu) it goes in the slot as its BiS. `.bis` held more
+  than one BiS before, and `InitDB` moves those to the front of the alternatives. The first change to a slot's sections copies the list's own items there, in
+  their places (`ns.TakeOver`), and marks the slot in `.owned`: from then on it shows only what's saved, so the list's own can be moved and removed too.
+  Rings and trinkets are taken over together. This is a step towards the provided lists being read-only templates the player copies.
 - The two ring slots share their alternatives, and so do the two trinket slots (`ns.PAIRED`): the lists' own and those added, which
-  are saved under the slot they were added to and removed from both. What's in use in the other slot isn't offered.
+  are saved under the slot they were added to, or last moved in, and removed from both. What's in use in the other slot isn't offered.
 - Enchants have no alternatives: picking one replaces it (`TomzopoToolsGearDB.enchants`, 0 for none). A pick that
   doesn't go on the item in use (`EnchantFits`) is left out but not forgotten.
 - `ns.Enchants` has every enchant for a slot up to WowSims' `CURRENT_PHASE`, as its own picker shows. Above that is its "Unknown" phase:
   Classic's, not confirmed for Forever. `on` is what one needs (2H, Shield, Off-hand), by the rules of its `enchantAppliesToItem`. Fishing lines are left out.
 - Weapons go on the model with their enchant (`TryOn`'s third argument, the same IDs as `ns.Enchants`), so the game shows its glow, if any.
+- In the dressing room a slot's enchant is a small icon beside it, on the side of the model and level with its bottom, or centred above a weapon (`CreateSlotEnchant`). It opens the slot's page, and in edit mode the list of enchants, and has a setting
+  (`TomzopoToolsGearDB.showEnchants`).
 - What's hidden on the model is saved per character for all lists (`TomzopoToolsGearCharDB.hidden`), weapons for each class (`hiddenWeapons`).
 - Shirt and tabard (slots 4 and 19) are per character, shared by all lists, shown only in
   the dressing room, and never counted in the progress. Gear's settings page turns them off as a whole;
@@ -116,7 +122,9 @@ Four addons in one repo and one download. The modules need the core and never ea
 - In the full window, rows have a source column (`AddSourceColumn` and `SplitSource` in Widgets.lua): an icon for the kind, and who.
 - What a consumable does is the game's own description of its spell (`ns.ItemEffect`), so it's in the player's language and not in
   the data. Until it loads, and where another pick covers some of the stats, it's the stats, the covered ones in grey.
-- A row in the item list turns green once the item and its enchant, if it has one, are both ticked.
+- A row in the item list turns green once the item and its enchant, if it has one, are both ticked, and yellow with the item but
+  not its enchant. Status colours, here and in Consumables, are `core.RowStatus`: the fill of the game's stat bars
+  (`common-stat-bar-white`), tinted. A gradient fading from the left, and the stripes' band in grey and tinted, were disliked.
 - `better` in build_data.rs swaps Boots - Minor Speed for Boots - Speed in every list.
 - Consumables: a slot is a set that replaces one another (WowSims' `groupName`, or its one flask, food and so on).
   Picks (`TomzopoToolsConsumablesDB.picks`) and wanted amounts (`TomzopoToolsConsumablesCharDB.wants`) are saved per class,
@@ -174,7 +182,7 @@ Four addons in one repo and one download. The modules need the core and never ea
 
 Only WowSims' data goes in this repo. Don't add another site's lists or data without its author's written permission,
 which has to allow open source; the tests refuse lists credited to another site. The addon can already show such lists:
-`credit`, `url`, `alts`, `tier`, `settings`, and Darkspear variants. No list uses them now, so the tests check them on
+`credit` and `url` (kept for the list browser), `alts`, `tier`, `settings`, and Darkspear variants. No list uses them now, so the tests check them on
 made-up lists. Leave that code in.
 
 ## Client notes
@@ -205,12 +213,19 @@ made-up lists. Leave that code in.
 - Export and Settings are two small grey icons at the top right of the header. Export goes straight to the list's link, without
   a menu; worn gear has the same icon at the same place on the character sheet. A gear in the title bar,
   brown and then red like the close cross, was tried and disliked.
-- The full window has no footer: the credit is a link at the right of the header's second row. On the sheet the footer is the progress bar,
-  a strip from edge to edge with the panel's border as its frame. With its own frame it looked out of place there, and wasted space.
-- The progress bar is the textured one of the game's profession pages (`ProgressBar` in Window.lua), tinted: red, orange from a third,
-  yellow from two thirds, green only when complete (`ProgressColor`).
+- The full window has no footer, and the window doesn't say where its lists are from: a list browser to come will, with each list's
+  `credit` and link (Gear's `Credit()` and `Source()`). A credit link in the header, and a footer for it, were tried and dropped. On the sheet the footer is the progress bar, a strip from edge to edge with the panel's border as its frame. With its
+  own frame it looked out of place there, and wasted space. `core.Foot()` is the footer's height for the modules' layouts.
+- In its frame the bar's fill and flare sit 1 inside its thin border all round (16 tall, from 6, -4), and are masked to its rounded inside
+  (`Professions-skillbar-mask`) as on the game's own bar. Touching the border, as the game's 18 tall fill does unmasked, they showed through it.
+- Smaller bars can go under the progress, side by side (`f.parts`, `SetProgress`'s fourth argument), right of the second row's
+  dropdowns, so shorter when there are more of them (`PlaceHeader`). Only in the full window: beside the sheet there's just the total, as a strip
+  under them was too much there.
+  Each has a short text for when it's narrow, and its long one as a tooltip.
+- The progress bar is the textured one of the game's profession pages (`ProgressBar` in Window.lua), tinted in six steps, a sixth each, from red
+  through orange and yellow to yellow-green, and green only when complete (`ProgressColor`). Four steps were too few.
 - Clicking a slot, on the model or in the item list, turns the list's whole side into its alternatives, with an arrow back
-  (`DrawFlyout` in Gear's UI.lua); hovering over one previews it on the model, and picking one goes back. On the sheet with the
+  (`DrawFlyout` in Gear's UI.lua); hovering over one previews it on the model. Only the arrow goes back: clicking an item, the BiS too, doesn't. On the sheet with the
   dressing room in view there's no list, so they open beside it, like one of the game's dropdown menus.
   A hand-drawn box with red buttons, and options nested in the list, were disliked. Keep the crosses, grey icons and row colours:
   a list without crosses was tried and disliked.
@@ -219,13 +234,31 @@ made-up lists. Leave that code in.
   shopping list is on the right (`ns.ShoppingList`): what's missing and where to get it, then what to take from the bank. One full-width
   list was too long and messy, and the picks without section headings were missed. Main lists' headings are slim (`line.slim`) to save room. It used to open in the list, with a plus and minus.
 - Rows of the list and the alternatives are buttons (`MakeRowButton` in Widgets.lua) with the art of the lists in the game's options:
-  they light up under the mouse and give when pressed.
-  An opened slot has its icon (the game's empty slot) and its name large on a dark band over the metal divider (`PageBand`), then two sections, Gear and Enchant. Gear ends in a
-  button to add an item. The enchant's row says Swap at its right end (`SwapMark`), and in the list of them the one in use says In use: lighting it up like the item in use was disliked. Without an enchant there's a button to add one in its place. The alternatives are under a small label with a gold line (`AddDivider`), as in the professions' recipe list; a heading of their own was disliked. Both of the enchant's open a list of every one for the slot (`flyout.choosing`), the ones the spec's
+  they light up under the mouse and give when pressed. Every other row has the band behind every other stat on the character
+  sheet (`row.stripe`, the atlas `UI-Character-Info-Line-Bounce`), softer, and over the button art, which hides it if it's under.
+  It counts again after each heading, divider or add button.
+  An opened slot has its icon (the game's empty slot) and its name large on a dark band over the metal divider (`PageBand`), then two headings, Gear and Enchant. Gear has three
+  sections: BiS, which is only ever the one item in use, then (`ns.SECTIONS`) Situational (best against some monsters or in some places) and
+  Alternatives (worth considering while gearing). Edit mode (`flyout.editing`) is a lock on the game's square grey button in the header (`f.lock`), for every slot's page: under the
+  settings icon in the full window, and beside the export icon on the sheet. Grey while locked, gold while editing, button and all, with a tooltip to say
+  so: Edit or Done beside it, then Locked or Editing, looked out of place. As that alone was hard to tell, while editing a gold band, Edit Mode, across the
+  top of the item list and of a slot's page, above its name (`flyout.head` moves down under it), says so, with a hint and a Done button (`EditBar`: `f.editBar`, `flyout.editBar`), and the rows
+  move down under it. Not on the shirt's and tabard's pages, which need no edit mode. The lock is the first art the client has (`LOCK_ATLASES`): `LockButton-Locked-Up` drew nothing here. A pencil and tickbox, then an
+  Edit / Done button, in the page's band were replaced. It's off until opened, and again once the window closes: only then can items be picked, restored, added, moved, removed or
+  cleared, the enchant swapped, added or removed, does each section end in a button to add an item, and do empty sections show. Out of it, hovering still previews an item on the model, and the enchant beside a slot on the model opens its page. The item in use is lit in its place: a tickbox for it was tried and disliked. A list can carry
+  `situational` by slot, like `alts`; none does yet, so only the player fills it. In edit mode every item but the BiS has a grip of six dots (`Grip`) and can be dragged within a section or to
+  another (`OptionDragStart` in Gear's UI.lua). Dropping one on BiS swaps it with the BiS, which takes its place (`ns.Promote`): a click doesn't pick gear,
+  as that changed the BiS by accident. Shirts and tabards, which no list has, can always be changed (`CanEdit`): a click picks one
+  without opening the lock.
+  BiS ends in a button to add one only while the slot is empty. Each section's label has how many of its items are collected at its right (`row.count`).
+  The progress counts the BiS in each slot. Gear's settings track the situational items (`trackSituational`) and the alternatives (`trackAlternatives`)
+  too: then the progress is all of them, with a smaller bar each under it for the BiS and those tracked, left to right (`TRACKED` in Gear's UI.lua), each
+  item once and without what's in use (`ns.SectionTotals`). A second bar of its own, a thin line inside the bar, and saying it in the bar's text were tried and replaced.
+  Enchant has a panel of its own under the gear (`flyout.panel`), so it's in view however far the gear scrolls. Its heading is full height: slim looked squashed. The enchant's row says Swap at its right end (`SwapMark`). In the list of them the one in use isn't marked: lighting it up like the item in use, and saying In use, were disliked. Without an enchant there's a button to add one in its place. Each section is under a small label with a gold line (`AddDivider`), as in the professions' recipe list; a heading of their own was disliked. Both of the enchant's open a list of every one for the slot (`flyout.choosing`), the ones the spec's
   lists use first; keeping added enchants as alternatives was disliked. The main list has none. "Show on model" is an icon and a tickbox at the top,
   left out for items with no look: necks, rings, trinkets and relics (`ns.HasLook`).
 - The list's side looks like the right side of the character sheet (`SidePane`, `HeadingArt`), and meets the dressing
-  room under the sheet's brown metal divider, which also runs along the top (`PaneEdges`); a thin grey line there was disliked, and adding an item like its New Set button (`AddButton`).
+  room under the sheet's brown metal divider, which also runs along the top (`PaneEdges`); a thin grey line there was disliked. Standing up it has its flared ends, lying over the lines it meets; lying down it has none (`LyingDivider`), as they never sat right against a border, and adding an item like its New Set button (`AddButton`).
   The small yellow menu arrow was disliked; the square arrow button (`ArrowButton`) is used instead.
 
 ## Branches and worktrees
@@ -238,12 +271,12 @@ the thread in it. Don't create worktrees yourself.
   the work, like `settings-page`. Don't edit other checkouts.
 - If new work is asked for in the main checkout, or in a worktree that's for something else, say so and
   ask before editing.
-- A new worktree builds the tools on its first `./addon.sh test`, which takes a little longer.
+- A new worktree builds the tools on its first `cargo addon test`, which takes a little longer.
 - A new worktree has only what's committed. If the work builds on uncommitted changes elsewhere, say so
   and ask, rather than stashing, moving or committing them.
-- The game loads one checkout at a time. `./addon.sh dev` points it at the checkout it's run from, so
-  ask before switching, and check `./addon.sh status` before asking for a screenshot.
-- Run `./addon.sh tag` only on `main`, after merging, so branches don't clash.
+- The game loads one checkout at a time. `cargo addon dev` points it at the checkout it's run from, so
+  ask before switching, and check `cargo addon status` before asking for a screenshot.
+- Run `cargo addon tag` only on `main`, after merging, so branches don't clash.
 - Merge or push only when asked.
 - Pull requests follow `.github/pull_request_template.md`: a short title and a few plain bullets on what
   changed. No co-author or "generated with" lines, in commits or pull requests.
@@ -255,7 +288,7 @@ the thread in it. Don't create worktrees yourself.
   - Keep a branch that's checked out with uncommitted changes, or that has no commits of its own yet
     (a thread just started). Never delete `main`.
   - Before removing a worktree, check that it has nothing uncommitted, that no other session is working
-    in it, and that the game isn't linked to it. If it is linked, ask before running `./addon.sh dev` in
+    in it, and that the game isn't linked to it. If it is linked, ask before running `cargo addon dev` in
     the main checkout. Use `git worktree remove`, without `--force`, run from the main checkout.
 
 ## Working here

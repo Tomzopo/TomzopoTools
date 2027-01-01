@@ -86,6 +86,9 @@ function ns.CornerMark(parent, icon)
   return mark
 end
 
+local STRIPE_ART = "UI-Character-Info-Line-Bounce" -- the band behind every other stat on the character sheet
+local STRIPE_ALPHA = 0.6 -- softer than on the sheet: at full strength it stood out too much against the rows between
+local STATUS_ART, STATUS_ALPHA = "common-stat-bar-white", 0.5 -- the fill of the game's stat bars, for ns.RowStatus
 local TEXT_X, TEXT_GAP = 10, 10 -- from the icon to the text, and between the two on one line
 -- An icon with a tick or cross, and a name and a source: on two lines, or in a compact row on one, with the source at the right.
 -- row:EndText(x) says how far from the right the text ends. The list it's in calls row:Place and row:Fit.
@@ -94,6 +97,16 @@ function ns.CreateRow(parent)
   local r = CreateFrame("Button", nil, parent)
   r.tint = r:CreateTexture(nil, "BACKGROUND")
   r.tint:SetAllPoints()
+  -- Every other row has the band of the character sheet's stats over its button art (under it, the art hid it): the list it's in shows it
+  r.stripe = r:CreateTexture(nil, "BACKGROUND", nil, 1)
+  r.stripe:SetAllPoints(r.tint)
+  if ns.HasAtlas(STRIPE_ART) then r.stripe:SetAtlas(STRIPE_ART) else r.stripe:SetColorTexture(1, 0.82, 0.4, 0.06) end
+  r.stripe:SetAlpha(STRIPE_ALPHA)
+  r.stripe:Hide()
+  r.status = r:CreateTexture(nil, "BACKGROUND", nil, 2) -- the fill of the game's stat bars, coloured by ns.RowStatus
+  r.status:SetAllPoints(r.tint)
+  if ns.HasAtlas(STATUS_ART) then r.status:SetAtlas(STATUS_ART) else r.status:SetColorTexture(1, 1, 1, 0.25) end
+  r.status:Hide()
   r.icon = r:CreateTexture(nil, "ARTWORK")
   r.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
   r.icon:SetPoint("LEFT", 4 + INSET, 0)
@@ -154,6 +167,13 @@ function ns.CreateRow(parent)
   r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   r:SetScript("OnLeave", function() GameTooltip:Hide() end)
   return r
+end
+
+-- Colours a row for how it stands, { r, g, b } or nil for none: the stat bars' fill, in that colour.
+-- A gradient, and the stats' band in grey and tinted, were disliked.
+function ns.RowStatus(r, color)
+  r.status:SetShown(color ~= nil)
+  if color then r.status:SetVertexColor(color[1], color[2], color[3], STATUS_ALPHA) end
 end
 
 ---------------------------------------------------------------- where things come from
@@ -230,6 +250,7 @@ end
 -- A scrolling column of rows: list:SetLines({ line, ... }). create(parent) makes a row, fill(row, line) draws a line on it.
 -- compact: a function that says whether the rows have one line, for a list with a setting for it. Without it they have two.
 -- list:RowHeight() is how high they are now. A line with slim is a heading or divider, and lower.
+-- Every other row is striped (row.stripe), counting again after each heading, divider or add button.
 function ns.CreateRowList(parent, create, fill, compact)
   local s = CreateFrame("ScrollFrame", nil, parent)
   s.child = CreateFrame("Frame", nil, s)
@@ -249,9 +270,10 @@ function ns.CreateRowList(parent, create, fill, compact)
     bar:Hide()
   end
   s:EnableMouseWheel(true)
-  s:SetScript("OnMouseWheel", function(_, delta)
-    s:SetVerticalScroll(math.min(Limit(), math.max(0, (s:GetVerticalScroll() or 0) - delta * s:RowHeight() * 2)))
-  end)
+  function s:ScrollBy(distance) -- down, or up if it's negative
+    s:SetVerticalScroll(math.min(Limit(), math.max(0, (s:GetVerticalScroll() or 0) + distance)))
+  end
+  s:SetScript("OnMouseWheel", function(_, delta) s:ScrollBy(-delta * s:RowHeight() * 2) end)
   function s:LinesHeight(lines)
     local y = 0
     for _, line in ipairs(lines) do y = y + (line.slim and ns.HEADING_H or self:RowHeight()) end
@@ -260,6 +282,7 @@ function ns.CreateRowList(parent, create, fill, compact)
   function s:SetLines(lines)
     local rowHeight, y = self:RowHeight(), 0
     local short = rowHeight == ns.ROW_H
+    local count = 0 -- rows since the last break
     for i, line in ipairs(lines) do
       local r = self.rows[i]
       if not r then
@@ -274,6 +297,8 @@ function ns.CreateRowList(parent, create, fill, compact)
       y = y + tall
       fill(r, line)
       r:Fit()
+      if line.slim or line.heading or line.divider or line.add then count = 0 else count = count + 1 end
+      if r.stripe then r.stripe:SetShown(count > 0 and count % 2 == 0) end
     end
     for i = #lines + 1, #self.rows do
       self.rows[i].entry = nil
@@ -307,6 +332,7 @@ function ns.MakeRowButton(r)
     on = on and not self.still
     ListButtonArt(self.box, on and "-hover" or self.selected and not self.unlit and "-selected" or "")
     if self.arrowButton then self.arrowButton:Light(on) end
+    if self.grip then self.grip:Light(on) end
   end
   function r:Press(down)
     down = down and not self.still
@@ -392,6 +418,53 @@ function ns.BackButton(parent, onClick)
   return b
 end
 
+-- The sheet's metal divider lying down, without the flared ends it has standing up: across, they never sat right
+-- against a border. Set its width; its height is the divider's thickness.
+local CUT = 0.25 -- of the art's length, from each end: the flares are in it, and the rest is the same all along
+function ns.LyingDivider(frame, layer, sublayer)
+  local line = frame:CreateTexture(nil, layer, nil, sublayer)
+  local art = C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo("common-framedivider")
+  local file = art and (art.file or art.filename)
+  if file and art.leftTexCoord then
+    line:SetTexture(file)
+    local l, r, t, b = art.leftTexCoord, art.rightTexCoord, art.topTexCoord, art.bottomTexCoord
+    t, b = t + (b - t) * CUT, b - (b - t) * CUT
+    line:SetTexCoord(r, t, l, t, r, b, l, b) -- the art stands up: turned a quarter to the left, so its top is at the left
+    line:SetHeight(11)
+  else
+    line:SetColorTexture(0.45, 0.35, 0.2, 1)
+    line:SetHeight(3)
+  end
+  return line
+end
+
+-- That lying across a frame, y above its top. Call line:Fit(width) when that changes: the frame's whole width, up to the
+-- border or the upright divider.
+function ns.CrossDivider(frame, y)
+  local line = ns.LyingDivider(frame, "ARTWORK")
+  line:SetPoint("CENTER", frame, "TOP", 0, y)
+  return { Fit = function(_, width) line:SetWidth(width) end }
+end
+
+-- Six dots at the right end of a row that can be dragged. grip:Light(on) when the mouse is on the row.
+function ns.Grip(row)
+  local grip = { dots = {}, width = 30 }
+  for i = 0, 5 do
+    local dot = row:CreateTexture(nil, "ARTWORK")
+    dot:SetSize(3, 3)
+    dot:SetPoint("CENTER", row, "RIGHT", -18 + (i % 2) * 6, 6 - math.floor(i / 2) * 6)
+    grip.dots[i + 1] = dot
+  end
+  function grip:Light(on)
+    for _, dot in ipairs(self.dots) do
+      if on then dot:SetColorTexture(1, 0.82, 0, 1) else dot:SetColorTexture(0.55, 0.52, 0.45, 0.9) end
+    end
+  end
+  function grip:SetShown(on) for _, dot in ipairs(self.dots) do dot:SetShown(on) end end
+  grip:Light(false)
+  return grip
+end
+
 -- A darker band across the top of a page for its name, ending in the sheet's metal divider. Call band:Fit(width) when that changes.
 function ns.PageBand(page, height)
   local ground = page:CreateTexture(nil, "BACKGROUND", nil, 1)
@@ -399,13 +472,7 @@ function ns.PageBand(page, height)
   ground:SetPoint("TOPRIGHT", -3, -3)
   ground:SetHeight(height - 3)
   ground:SetColorTexture(0, 0, 0, 0.45)
-  local line = page:CreateTexture(nil, "ARTWORK")
-  local art = ns.HasAtlas("common-framedivider")
-  if art then line:SetAtlas("common-framedivider") else line:SetColorTexture(0.45, 0.35, 0.2, 1) end
-  line:SetWidth(art and 11 or 3)
-  line:SetPoint("CENTER", page, "TOP", 0, -height)
-  line:SetRotation(math.pi / 2) -- the art stands up
-  return { Fit = function(_, width) line:SetHeight(width - 6) end }
+  return ns.CrossDivider(page, -height)
 end
 
 -- Gives a slim row a label with a gold line under it, lighter than a heading, as the professions have over the recipes
@@ -450,25 +517,28 @@ end
 function ns.PaneEdges(parent, left)
   local edges = CreateFrame("Frame", nil, parent)
   edges:SetFrameLevel(left:GetFrameLevel() + 20) -- over the panes and what's in them
-  local thick = ns.HasAtlas("common-framedivider") and 11 or 3
-  local function Divider(layer)
-    local line = edges:CreateTexture(nil, "OVERLAY", nil, layer)
-    if thick == 11 then line:SetAtlas("common-framedivider") else line:SetColorTexture(0.45, 0.35, 0.2, 1) end
-    line:SetWidth(thick)
-    return line
+  -- The upright one lies over the line above and the window's border below, its flared ends on them, as on the sheet.
+  -- The lines lying down have no flares, and stay under the border, which covers their ends.
+  local over = CreateFrame("Frame", nil, edges)
+  over:SetAllPoints(parent)
+  local border = type(parent.NineSlice) == "table" and parent.NineSlice:GetFrameLevel() or 0
+  over:SetFrameLevel(math.max(edges:GetFrameLevel(), border) + 1)
+  edges.divider = over:CreateTexture(nil, "OVERLAY")
+  if ns.HasAtlas("common-framedivider") then
+    edges.divider:SetAtlas("common-framedivider")
+    edges.divider:SetWidth(11)
+  else
+    edges.divider:SetColorTexture(0.45, 0.35, 0.2, 1)
+    edges.divider:SetWidth(3)
   end
-  edges.divider = Divider(0)
   edges.divider:SetPoint("TOP", left, "TOPRIGHT")
   edges.divider:SetPoint("BOTTOM", left, "BOTTOMRIGHT")
-  -- the same art lying down, as in the game's group finder
-  edges.top, edges.bottom = Divider(1), Divider(1)
+  edges.top, edges.bottom = ns.LyingDivider(edges, "OVERLAY", 1), ns.LyingDivider(edges, "OVERLAY", 1)
   edges.top:SetPoint("CENTER", edges, "TOP")
   edges.bottom:SetPoint("CENTER", edges, "BOTTOM")
-  edges.top:SetRotation(math.pi / 2)
-  edges.bottom:SetRotation(math.pi / 2)
   function edges:Fit(width)
-    self.top:SetHeight(width)
-    self.bottom:SetHeight(width)
+    self.top:SetWidth(width)
+    self.bottom:SetWidth(width)
   end
   return edges
 end

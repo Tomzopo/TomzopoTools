@@ -26,13 +26,13 @@ dev.inspect.__s.OnClick(dev.inspect); assert(inspected.TomzopoTools==core and in
 -- the other side's gear, on the model too, and back
 do local ally,horde=dev.sides.Alliance,dev.sides.Horde; local function lit(b) return b.icon.__alpha==1 end; f:Show(); local function helm() for _,x in ipairs(frames) do if x.empty and x.entry and x.entry.slot==1 then return x.entry.id end end end
  local function wears(id) for _,l in ipairs(tried) do if l=="item:"..id then return true end end end
- local db=TomzopoToolsGearDB; local custom,added=CopyTable(db.custom),CopyTable(db.added)
+ edit(true); local db=TomzopoToolsGearDB; local custom,added=CopyTable(db.custom),CopyTable(db.added)
  for _,x in ipairs(frames) do if x.empty and x.entry and x.entry.slot==1 then cursor=272515; x.__s.OnReceiveDrag(x); break end end
  assert(lit(horde) and not lit(ally) and ally.icon.__tex:find("Alliance") and helm()==272515,helm()); ally.__s.OnClick(ally); assert(lit(ally) and not lit(horde) and core.Faction()=="Alliance" and helm()==272760 and wears(272760),"not the other side's")
  assert(select(3,ns.ItemText(13965)):find("Drakkisath")); horde.__s.OnClick(horde); assert(lit(horde) and not lit(ally) and core.otherFaction==nil and helm()==272515 and wears(272515)); db.custom,db.added=custom,added; core.Refresh(); f:Hide() end
 -- without DevInfo.lua, or on no branch
 core.devInfo.branch=""; core.CreateDevWindow(f); assert(f.dev.checkout.__text=="topaz-lake, no branch")
-core.devInfo=nil; core.CreateDevWindow(f); assert(f.dev.checkout.__text:find("addon.sh dev",1,true))
+core.devInfo=nil; core.CreateDevWindow(f); assert(f.dev.checkout.__text:find("cargo addon dev",1,true))
 -- advanced: opens and closes, wide or beside the sheet, and is remembered
 dev=f.dev; local adv=dev.advanced; local docked,isDocked=core.Docked,false; core.Docked=function() return isDocked end
 assert(not adv:IsShown() and dev.__h==90 and dev.toggle.__text=="Show Advanced")

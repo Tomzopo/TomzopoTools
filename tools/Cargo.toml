@@ -4,7 +4,7 @@ version = "0.0.0" # the addon's version is the Git tag
 edition = "2024"
 rust-version = "1.88"
 publish = false
-description = "Builds and tests the Tomzopo Tools addons. Run through addon.sh."
+description = "Builds and tests the Tomzopo Tools addons. Run through `cargo addon`."
 license = "GPL-3.0-or-later"
 
 [dependencies]

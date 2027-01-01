@@ -106,7 +106,7 @@ impl Addons {
             }
             for file in self.files(addon) {
                 if file == "DevInfo.lua" {
-                    continue; // only there after ./addon.sh dev
+                    continue; // only there after cargo addon dev
                 }
                 let source = read(self.folder.join(addon).join(file)).map_err(mlua::Error::external)?;
                 game.load(source).set_name(format!("@{addon}/{file}")).call::<()>((addon, &ns))?;

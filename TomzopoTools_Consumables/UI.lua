@@ -2,7 +2,7 @@ local _, ns = ...
 local core = TomzopoTools
 
 local CHECK, CROSS, EDGE = core.CHECK, core.CROSS, core.EDGE
-local module = { id = "consumes", name = "Consumables", icon = "Interface\\Icons\\INV_Potion_41", order = 2, credit = "Consumables", Init = ns.InitDB }
+local module = { id = "consumes", name = "Consumables", icon = "Interface\\Icons\\INV_Potion_41", order = 2, Init = ns.InitDB }
 module.saved = { ["TomzopoToolsConsumablesDB.picks"] = "lists", ["TomzopoToolsConsumablesCharDB.wants"] = "lists" }
 local f                    -- main window, the core's
 local class, spec, version -- current selection; spec and version are the ones in ns.Classes here
@@ -238,7 +238,7 @@ local function FillConsume(r, line)
   r.bank:SetText(banked and not r.compact and "+" .. e.bank .. " bank" or "")
   if mine then FillWant(r.want, e) elseif r.want:HasFocus() then r.want:ClearFocus() end
   r.want:SetShown(mine)
-  r.tint:SetColorTexture(1, 1, 1, 0)
+  core.RowStatus(r, nil)
   r.name:SetTextColor(0.5, 0.5, 0.5)
   if not id then
     local text = e and "Empty" or line.toggle and not r.compact and "Slots with nothing recommended" or ""
@@ -262,9 +262,8 @@ local function FillConsume(r, line)
   r.name:SetText(name)
   r.name:SetTextColor(core.QualityColor(quality))
   if not alt then
-    local c = STATUS_COLOR[e.status]
     r.mark:SetTexture(e.status == "short" and CROSS or CHECK)
-    r.tint:SetColorTexture(c[1], c[2], c[3], 0.18)
+    core.RowStatus(r, STATUS_COLOR[e.status])
   end
   local recommended = line.recommended and "|cffffd100Recommended|r" or ""
   local text = nothing and NothingText(r.covered) or ConsumeText(id, r.covered)
@@ -364,13 +363,13 @@ function module.Create(window)
   shop.rows = core.CreateRowList(shop, CreateShopRow, FillShopRow, Compact)
   shop.rows:SetPoint("TOPLEFT", 10, -9)
   shop:SetPoint("TOPLEFT", pane, "TOPRIGHT")
-  shop:SetPoint("BOTTOMRIGHT", -EDGE, EDGE) -- only in the full window, which has no footer
   f.shopping = shop
 end
 
 function module.Layout(shown, docked, w)
-  local foot, edges = docked and core.FOOT or EDGE, f.consumeEdges -- the full window has no footer
+  local foot, edges = core.Foot(), f.consumeEdges -- the progress on the sheet; the full window has no footer
   f.consumes:SetShown(shown)
+  f.shopping:SetPoint("BOTTOMRIGHT", -EDGE, foot) -- only in the full window
   f.consumes:SetPoint("BOTTOMLEFT", EDGE, foot)
   f.consumes:SetWidth(docked and w - 2 * EDGE or PICKS_W)
   f.shopping:SetShown(shown and not docked)

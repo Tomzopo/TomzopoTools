@@ -21,8 +21,11 @@ it anywhere; it then opens where you left it.
 
 Where a Pre-Raid list has a cheaper version, there's a dropdown for budget: **Max**, or **Cheap** or **Budget**.
 
-Click a slot to swap its item or enchant. **Add another item** takes any item you drop on it, and what you add
-stays there to switch between; right-click it to remove it. The two ring slots share their choices, and so do the two trinket slots.
+Click a slot to swap its item or enchant. A slot has three sections: **BiS** is the best in normal situations,
+**Situational** is for items that are best against some monsters or in some places, and **Alternatives** for ones worth considering while you gear up.
+To change them, tick **Edit list** (the pencil at the top of the slot's page); it turns off again when you close the window. Then
+drop an item on a section's button to add it there. What you add has a grip at its right end: drag it to change
+the order or move it to another section, and right-click it to remove it. The two ring slots share their choices, and so do the two trinket slots.
 **Swap** on the enchant lists every one that fits.
 
 The **Consumables** tab on the right lists what WowSims uses for the spec, one pick per slot. Type how many
@@ -45,25 +48,25 @@ It comes as four addons in one download. **Tomzopo Tools** is the window, minima
 - `TomzopoTools/`, `TomzopoTools_Gear/`, `TomzopoTools_Consumables/`, `TomzopoTools_Export/`: the addons, exactly as the game loads them.
   `Specs.lua` and `Data.lua` are generated.
 - `tools/`: a Rust program that builds the data and releases, runs the tests, and switches which version the game loads.
-- `addon.sh`: runs it. Without arguments it lists the commands.
+- `.cargo/config.toml`: makes `cargo addon` run it, from the top folder. Without arguments it lists the commands.
 
 ## Working on it
 
 ```
-./addon.sh setup     # once
-./addon.sh dev       # point the game at this checkout, then /reload after each change
-./addon.sh dev NAME  # or at another worktree, by its name or branch; "main" is the main checkout
-./addon.sh dev list  # the worktrees, and which one the game uses
-./addon.sh test
+cargo addon setup     # once
+cargo addon dev       # point the game at this checkout, then /reload after each change
+cargo addon dev NAME  # or at another worktree, by its name or branch; "main" is the main checkout
+cargo addon dev list  # the worktrees, and which one the game uses
+cargo addon test
 ```
 
-On Windows, `cargo addon` does the same without Bash, from this folder: `cargo addon dev`.
+All of these run from the top folder.
 
 New files, or changes to the `.toc`, may need a full restart of the game.
 
 The working copy has a small dev window under the main one, which releases leave out. It has a **Reload UI**
 button, an **Open after reload** checkbox, and the version, worktree and branch as they were when
-`./addon.sh dev` was last run. For debugging it also has:
+`cargo addon dev` was last run. For debugging it also has:
 
 - **Show Lua errors**: the game's own setting, so it covers every addon.
 - **Frame Stack** and **Event Trace**: the game's `/fstack` and `/etrace`.
@@ -79,16 +82,16 @@ The version is the Git tag. Each `.toc` says `@project-version@`, which is fille
 built; seeing that in the game's addon list means you're on the working copy. With everything committed on `main`:
 
 ```
-./addon.sh tag feature                    # the next beta; or "fix", or a version of your own
-git push origin main v0.8.0-beta          # the version it says
-./addon.sh release beta                   # put the newest one in the game; without "beta", the last full release
+cargo addon tag feature                   # the next beta; or "fix", or a version of your own
+git push origin main v0.8.0-beta         # the version it says
+cargo addon release beta                  # put the newest one in the game; without "beta", the last full release
 ```
 
 Every release gets a new version, betas too:
 
-- The first number is for major releases, and only goes up by hand: `./addon.sh tag v1.0.0`.
-- The second is for new features: `./addon.sh tag feature` goes from `v0.7.2-beta` to `v0.8.0-beta`.
-- The third is for bug fixes and very minor features: `./addon.sh tag fix` goes from `v0.8.0-beta` to `v0.8.1-beta`.
+- The first number is for major releases, and only goes up by hand: `cargo addon tag v1.0.0`.
+- The second is for new features: `cargo addon tag feature` goes from `v0.7.2-beta` to `v0.8.0-beta`.
+- The third is for bug fixes and very minor features: `cargo addon tag fix` goes from `v0.8.0-beta` to `v0.8.1-beta`.
 
 Pushing the tag (`git push origin main vX.Y.Z`) runs `.github/workflows/release.yml`, which tests
 and packages it. The zip is kept on the workflow run and nothing is published until CurseForge is set up:
