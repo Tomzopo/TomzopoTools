@@ -1092,7 +1092,7 @@ end
 function ns.ListIcon(list)
   if list.id then return list.icon or "Interface\\Icons\\INV_Misc_Book_09" end -- the player's own
   local icon = "Interface\\Icons\\Achievement_Boss_GeneralDrakkisath"
-  if list.name == "BiS" and HasRaidGear(list) then icon = "Interface\\Icons\\Achievement_Boss_Magtheridon" end
+  if (list.name == "BiS" or list.name:find("^Tier 1")) and HasRaidGear(list) then icon = "Interface\\Icons\\Achievement_Boss_Magtheridon" end
   return icon
 end
 

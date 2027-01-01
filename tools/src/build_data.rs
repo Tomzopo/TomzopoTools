@@ -2,6 +2,7 @@
 use crate::{
     consumables::{self, Consumables},
     factions::{self, ALLIANCE, HORDE},
+    new_lists::{self, Record},
     upgrades,
     util::{id, int, join, list, q, re, read, read_json, text},
 };
@@ -21,6 +22,8 @@ const SLOTS: [(&str, i64); 17] = [
     ("finger1", 11), ("finger2", 12), ("trinket1", 13), ("trinket2", 14), ("main_hand", 16), ("off_hand", 17), ("ranged", 18),
 ];
 const OFF_HAND: i64 = 17;
+/// A list with fewer items than this must be a mistake.
+const FULL: usize = 15;
 
 /// Who sells the Tier 0.5 sets, one on each side. They sell nothing else.
 const TIER_HALF: [&str; 2] = ["Mokvar", "Deliana"];
@@ -84,7 +87,7 @@ struct Item {
 type Gear = BTreeMap<i64, Item>; // by slot
 
 /// Where a list's gear comes from.
-enum Source {
+pub enum Source {
     /// for the player to fill
     Blank,
     /// one of WowSims' files, in ui/specs
@@ -95,7 +98,7 @@ enum Source {
     #[cfg_attr(not(test), allow(dead_code))]
     Guide(Box<Guide>),
 }
-struct Guide {
+pub struct Guide {
     gear: Gear,
     alts: BTreeMap<i64, Vec<i64>>,
     url: Option<String>,
@@ -124,48 +127,51 @@ fn pair(slot: i64) -> i64 {
     }
 }
 
-struct Version {
-    name: &'static str,
+/// Each with its name.
+type Lists = Vec<(String, Source)>;
+
+pub struct Version {
+    pub name: &'static str,
     icon: Option<&'static str>, // where a spec has several, to tell them apart
-    lists: Vec<(&'static str, Source)>,
+    pub lists: Lists,
     credit: Option<String>, // if not WowSims
 }
-struct Spec {
-    name: &'static str,
+pub struct Spec {
+    pub name: &'static str,
     icon: &'static str,
-    versions: Vec<Version>,
+    pub versions: Vec<Version>,
 }
 
-fn spec(name: &'static str, icon: &'static str, versions: Vec<Version>) -> Spec {
+pub fn spec(name: &'static str, icon: &'static str, versions: Vec<Version>) -> Spec {
     Spec { name, icon, versions }
 }
-fn version(name: &'static str, lists: Vec<(&'static str, Source)>) -> Version {
+pub fn version(name: &'static str, lists: Lists) -> Version {
     Version { name, icon: None, lists, credit: None }
 }
 /// One of a spec's several versions.
-fn build(name: &'static str, icon: &'static str, lists: Vec<(&'static str, Source)>) -> Version {
+fn build(name: &'static str, icon: &'static str, lists: Lists) -> Version {
     Version { icon: Some(icon), ..version(name, lists) }
 }
-fn one(lists: Vec<(&'static str, Source)>) -> Vec<Version> {
+fn one(lists: Lists) -> Vec<Version> {
     vec![version("Standard", lists)]
 }
-fn file(folder: &str, name: &str) -> Source {
+pub fn file(folder: &str, name: &str) -> Source {
     Source::File(format!("{folder}/{name}"))
 }
-fn two(folder: &str, best: &str, pre: &str) -> Vec<(&'static str, Source)> {
-    vec![("BiS", file(folder, best)), ("PreBiS", file(folder, pre))]
+fn two(folder: &str, best: &str, pre: &str) -> Lists {
+    vec![("BiS".into(), file(folder, best)), ("PreBiS".into(), file(folder, pre))]
 }
-fn only(label: &'static str, folder: &str, name: &str) -> Vec<(&'static str, Source)> {
-    vec![(label, file(folder, name))]
+fn only(label: &str, folder: &str, name: &str) -> Lists {
+    vec![(label.into(), file(folder, name))]
 }
 fn healer() -> Vec<Version> {
-    one(vec![("BiS", Source::Blank), ("PreBiS", Source::Blank)])
+    one(vec![("BiS".into(), Source::Blank), ("PreBiS".into(), Source::Blank)])
 }
-fn hunter(kind: &str) -> Vec<(&'static str, Source)> {
+fn hunter(kind: &str) -> Lists {
     let folder = "hunter/dps/gear_sets";
     vec![
-        ("BiS", file(folder, &format!("bis_{kind}.gear.siml"))),
-        ("PreBiS", Source::Cheaper(format!("{folder}/prebis_{kind}.gear.siml"), format!("{folder}/prebis_{kind}_cheap.gear.siml"))),
+        ("BiS".into(), file(folder, &format!("bis_{kind}.gear.siml"))),
+        ("PreBiS".into(), Source::Cheaper(format!("{folder}/prebis_{kind}.gear.siml"), format!("{folder}/prebis_{kind}_cheap.gear.siml"))),
     ]
 }
 
@@ -175,6 +181,7 @@ fn cheaper(gear: &Gear, cheap: &Gear) -> BTreeMap<i64, Vec<i64>> {
     cheap.iter().filter(|(slot, item)| !listed(**slot, item.id)).map(|(slot, item)| (*slot, vec![item.id])).collect()
 }
 
+/// The specs and their lists. What WowSims has added since is put in by new_lists.rs, where it can be.
 #[rustfmt::skip]
 fn classes() -> Vec<(&'static str, Vec<Spec>)> {
     let (cat, bear) = ("druid/feralcat/gear_sets", "druid/feralbear/gear_sets");
@@ -182,8 +189,8 @@ fn classes() -> Vec<(&'static str, Vec<Spec>)> {
     let (ret, prot) = ("paladin/retribution/gear_sets", "paladin/protection/gear_sets");
     let (warrior, tank) = ("warrior/dps/gear_sets", "warrior/protection/gear_sets");
     let elemental = vec![
-        ("BiS", file("shaman/elemental", "defaults.siml")),
-        ("PreBiS", Source::Cheaper("shaman/elemental/gear_sets/pre_raid.gear.siml".into(), "shaman/elemental/gear_sets/pre_raid_budget.gear.siml".into())),
+        ("BiS".into(), file("shaman/elemental", "defaults.siml")),
+        ("PreBiS".into(), Source::Cheaper("shaman/elemental/gear_sets/pre_raid.gear.siml".into(), "shaman/elemental/gear_sets/pre_raid_budget.gear.siml".into())),
     ];
     vec![
         ("DRUID", vec![
@@ -415,7 +422,7 @@ impl Builder {
                 (guide.gear.clone(), Some(guide))
             }
         };
-        ensure!(matches!(source, Source::Blank) || gear.len() >= 15, "only {} items in {label}: {:?}", gear.len(), self.files.last());
+        ensure!(matches!(source, Source::Blank) || gear.len() >= FULL, "only {} items in {label}: {:?}", gear.len(), self.files.last());
         self.used.extend(gear.values().map(|i| i.id));
         let mut enchants = BTreeMap::new();
         for (&slot, item) in &gear {
@@ -560,12 +567,19 @@ fn revision(repo: &Path) -> Result<String> {
     Ok(String::from_utf8(git.stdout)?.trim().into())
 }
 
-pub fn run(repo: &Path, out: &Path) -> Result<()> {
+/// Writes the data, and says which of WowSims' lists are new or renamed. It writes nothing if one is missing.
+pub fn run(repo: &Path, out: &Path) -> Result<Vec<String>> {
     let db = read_json(repo.join("assets/database/db.json"))?;
     let names = read_json(repo.join("sim/siml/names.json"))?;
     let mut consumes = Consumables::new(repo, &db, &names)?;
     let mut b = Builder::new(repo, &db, names)?;
-    let classes = classes();
+    let mut classes = classes();
+    let mut record = Record::read(out)?;
+    let news = new_lists::add(&mut classes, &b.specs, &mut record, |path| {
+        let items = b.load(path)?.len();
+        ensure!(items >= FULL, "only {items} items");
+        Ok(())
+    })?;
 
     // The core has the specs and their versions; each module has its own part of them, by the same names.
     let head = |more: &[&str]| -> Vec<String> {
@@ -598,7 +612,7 @@ pub fn run(repo: &Path, out: &Path) -> Result<()> {
                 let credit = v.credit.as_ref().map_or(String::new(), |c| format!("credit = {}, ", q(c)));
                 gear.push(format!("     {{ name = {}, {credit}sets = {{", q(v.name)));
                 for (label, source) in &v.lists {
-                    let presets: Vec<_> = PRESETS.iter().filter(|p| p.list == [*class, spec.name, v.name, *label]).collect();
+                    let presets: Vec<_> = PRESETS.iter().filter(|p| p.list == [*class, spec.name, v.name, label.as_str()]).collect();
                     placed += presets.len();
                     gear.push(format!("      {},", b.list(label, source, &presets)?));
                 }
@@ -681,6 +695,7 @@ pub fn run(repo: &Path, out: &Path) -> Result<()> {
     for (path, part) in [("TomzopoTools/Specs.lua", core), ("TomzopoTools_Gear/Data.lua", gear), ("TomzopoTools_Consumables/Data.lua", cons)] {
         fs::write(out.join(path), part.join("\n") + "\n").with_context(|| path.to_string())?;
     }
+    record.write(out)?;
     println!(
         "sets {} gear files {} blank {} items {} without source {unsourced} faction pairs {}",
         b.lists,
@@ -689,7 +704,7 @@ pub fn run(repo: &Path, out: &Path) -> Result<()> {
         b.used.len(),
         twins.len()
     );
-    Ok(())
+    Ok(news)
 }
 
 #[cfg(test)]
