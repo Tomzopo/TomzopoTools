@@ -199,10 +199,10 @@ local function on(id) for _,l in ipairs(tried) do if l:match("^item:(%d+)")==tos
 local alt=opts()[2].alt; opts()[2].__s.OnEnter(opts()[2]); assert(on(alt) and not on(first),"no preview"); opts()[2].__s.OnLeave(opts()[2]); assert(on(first) and not on(alt),"preview stuck")
 assert(not f.flyout.reset:IsShown(),"nothing to restore yet")
 -- a click neither picks an item nor goes back: it goes in by being dropped on BiS
-opts()[2].__s.OnClick(opts()[2],"LeftButton"); assert(h.entry.id==first and f.flyout:IsShown(),"a click picked it"); opts()[1].__s.OnClick(opts()[1],"LeftButton"); assert(f.flyout:IsShown(),"clicking the BiS went back")
+do local id=opts()[2].alt; opts()[2].__s.OnClick(opts()[2],"LeftButton"); assert(h.entry.id==id and f.flyout:IsShown() and opts()[2].alt==first,"a click didn't equip it"); opts()[2].__s.OnClick(opts()[2],"LeftButton"); assert(h.entry.id==first); for _,n in ipairs({"custom","added","situational","owned"}) do TomzopoToolsGearDB[n]={} end; ns.Refresh() end; opts()[1].__s.OnClick(opts()[1],"LeftButton"); assert(f.flyout:IsShown(),"clicking the BiS went back")
 cursor=alt; opts()[1].__s.OnReceiveDrag(opts()[1]); assert(h.entry.id==alt and on(alt) and f.flyout:IsShown(),"dropped on BiS, it isn't in use"); assert(f.flyout.reset:IsShown()); local back; for _,r in ipairs(opts()) do if r.entry and r.alt==first then back=true end end; assert(back,"original not offered")
 f.flyout.reset.__s.OnClick(); assert(h.entry.id==first and next(TomzopoToolsGearDB.custom)==nil and f.flyout:IsShown())
-add("item").__s.OnClick(add("item")); assert(popup==1); popup=nil; assert(add("item").__en); cursor=777; add("item").__s.OnReceiveDrag(add("item")); assert(h.entry.id==first,"an added alternative went in use"); f.flyout.reset.__s.OnClick()
+add("item").__s.OnClick(add("item")); assert(popup.slot==1 and popup.section=="alternatives"); popup=nil; assert(add("item").__en); cursor=777; add("item").__s.OnReceiveDrag(add("item")); assert(h.entry.id==first,"an added alternative went in use"); f.flyout.reset.__s.OnClick()
 -- enchants: the button and the enchant open a list of all of them, and picking one replaces it
 do local db,p=TomzopoToolsGearDB,f.flyout; local own=h.entry.enchantID; assert(own and next(db.enchants)==nil)
  local function row(id) for _,r in ipairs(pageRows()) do if r:IsShown() and r.enchanted and r.enchantID==id then return r end end end
@@ -279,7 +279,10 @@ do local function layout() local t={} for _,r in ipairs(pageRows()) do if r:IsSh
  drop(778,"item"); is("Equipped Situational 777 Alternatives 778"); drop(777,"item"); is("Equipped Situational Alternatives 778 777"); assert(none("situational"),"in both sections")
  drop(778,"Add situational item"); cursor=778; h.__s.OnReceiveDrag(h); is("Equipped *778 Situational Alternatives 777"); assert(f.flyout:IsShown() or true)
  if not f.flyout:IsShown() then h.__s.OnClick(h,"LeftButton") end
- add("Add situational item").__s.OnClick(add("Add situational item")); assert(popup==1); popup=nil; StaticPopupDialogs.TOMZOPOTOOLS_SET_ITEM.OnAccept({editBox={GetText=function() return "779" end},GetEditBox=function(s) return s.editBox end},1); is("Equipped *778 Situational 779 Alternatives 777")
+ add("Add situational item").__s.OnClick(add("Add situational item")); do local asked; local show=StaticPopup_Show; StaticPopup_Show=function(which,_,_,data) assert(which=="TOMZOPOTOOLS_ADD_TO_SECTION"); asked=data end; local b=add("Add situational item"); b.__s.OnClick(b); StaticPopup_Show=show
+   local said={}; local function accept(text) local p=print; print=function(t) said[#said+1]=t end; StaticPopupDialogs.TOMZOPOTOOLS_ADD_TO_SECTION.OnAccept({editBox={GetText=function() return text end},GetEditBox=function(s) return s.editBox end},asked); print=p end
+   equip[790]="INVTYPE_FEET"; accept("779, 777 |cff0070dd|Hitem:778::::|h[In use]|h|r 790"); is("Equipped *778 Situational 779 777 Alternatives"); assert(#said==3 and said[1]:find("2 items to Situational") and said[2]:find("1 item already") and said[3]:find("head slot: 790"),table.concat(said,"|")); equip[790]=nil
+   local now=asked; asked={key="other",slot=1,section="situational"}; accept("779"); assert(said[4]:find("Nothing was added")); asked=now; drop(777,"item") end; popup=nil; is("Equipped *778 Situational 779 Alternatives 777")
  f.flyout.reset.__s.OnClick(); is("Equipped Situational 778 779 Alternatives 777"); for _,id in ipairs({777,778,779}) do for _,r in ipairs(opts()) do if r.alt==id then menu={}; r.__s.OnClick(r,"RightButton"); menu["Remove item"](); break end end end
  is("Equipped Situational Alternatives"); assert(none("added") and none("situational"))
  -- a list's own, and a blank list, where the player's pick is the BiS
@@ -338,7 +341,7 @@ do local p=f.flyout; local db=TomzopoToolsGearDB; if p.slot~=1 or not p:IsShown(
  local r=row(777); r.__s.OnDragStart(r); assert(r.__alpha~=0.4); r.__s.OnClick(r,"LeftButton"); assert(h.entry.id==first and p:IsShown(),"picked out of edit mode"); assert(not p.reset:IsShown())
  local sw; for _,x in ipairs(p.enchant.rows) do if x:IsShown() and x.enchanted then sw=x end end; assert(sw and not sw.arrowButton.text:IsShown(),"Swap out of edit mode")
  menu={}; sw.__s.OnClick(sw,"LeftButton"); sw.__s.OnClick(sw,"RightButton"); assert(not p.choosing and next(menu)==nil,"swapped out of edit mode"); h.enchant.__s.OnClick(h.enchant); assert(p.slot==1 and not p.choosing,"the model's enchant opened the list")
- edit(true); assert(sw.arrowButton.text:IsShown()); r=row(777); r.__s.OnClick(r,"LeftButton"); assert(h.entry.id==first,"a click picked it"); cursor=777; row(first).__s.OnReceiveDrag(row(first)); assert(h.entry.id==777 and p.reset:IsShown(),"can't drop one on BiS"); edit(false); assert(not p.reset:IsShown())
+ edit(true); assert(sw.arrowButton.text:IsShown()); r=row(777); r.__s.OnClick(r,"LeftButton"); assert(h.entry.id==777 and p:IsShown(),"a click didn't equip it"); p.reset.__s.OnClick(); assert(h.entry.id==first); cursor=777; row(first).__s.OnReceiveDrag(row(first)); assert(h.entry.id==777 and p.reset:IsShown(),"can't drop one on BiS"); edit(false); assert(not p.reset:IsShown())
  p.reset.__s.OnClick(); assert(h.entry.id==777); edit(true); p.reset.__s.OnClick(); assert(h.entry.id==first and p:IsShown()); edit(false)
  db.situational={}; ns.Refresh(); assert(not names():find("Situational"),"an empty section")
  -- an empty slot opens its page, which says how to fill it
@@ -352,11 +355,11 @@ do local p=f.flyout; local db=TomzopoToolsGearDB; if p:IsShown() then p.close.__
  local function row(id) for _,r in ipairs(opts()) do if (r.alt or r.entry.id)==id then return r end end end
  local function adds() for _,r in ipairs(p.list.rows) do if r:IsShown() and r.add:IsShown() then return true end end end
  local function right() menu={}; h.__s.OnClick(h,"RightButton") end
- popup=nil; right(); menu["Add new item..."](); assert(popup==1 and p:IsShown() and p.slot==1 and not p.swapping); popup=nil
- StaticPopupDialogs.TOMZOPOTOOLS_SET_ITEM.OnAccept({editBox={GetText=function() return "777" end},GetEditBox=function(s) return s.editBox end},1); assert(h.entry.id==first and row(777).section=="alternatives","a new item replaced the one in use")
+ popup=nil; right(); menu["Add new item..."](); assert(popup.slot==1 and popup.section=="alternatives" and p:IsShown() and p.slot==1 and not p.swapping); local asked=popup; popup=nil
+ StaticPopupDialogs.TOMZOPOTOOLS_ADD_TO_SECTION.OnAccept({editBox={GetText=function() return "777" end},GetEditBox=function(s) return s.editBox end},asked); assert(h.entry.id==first and row(777).section=="alternatives","a new item replaced the one in use")
  p.close.__s.OnClick(); right(); menu["Choose another item..."](); assert(popup==nil and p:IsShown() and p.title.__text:find("choose an item") and not adds() and not p.panel:IsShown())
  assert(row(777).arrowButton.text:IsShown() and not row(first).arrowButton.text:IsShown() and not row(777).movable); row(777).__s.OnEnter(row(777))
- p.back.__s.OnClick(p.back); assert(p:IsShown() and not p.swapping and adds() and h.entry.id==first); row(777).__s.OnClick(row(777),"LeftButton"); assert(h.entry.id==first,"a click picked it when not choosing")
+ p.back.__s.OnClick(p.back); assert(p:IsShown() and not p.swapping and adds() and h.entry.id==first); row(777).__s.OnClick(row(777),"LeftButton"); assert(h.entry.id==777,"a click didn't equip it when not choosing"); row(first).__s.OnClick(row(first),"LeftButton"); assert(h.entry.id==first)
  right(); menu["Choose another item..."](); row(777).__s.OnClick(row(777),"LeftButton"); assert(h.entry.id==777 and p:IsShown() and not p.swapping and adds() and row(first).section=="alternatives")
  right(); menu["Choose another item..."](); edit(false); assert(not p.swapping); edit(true); assert(not p.swapping and adds())
  -- with nothing else for the slot there's nothing to choose from, and an empty one takes a new item right away
@@ -457,7 +460,7 @@ do local plain=r1.box.__col; local a=r1.arrowButton; r1.__s.OnEnter(r1); assert(
 f.flyout.back.__s.OnClick(); assert(open(false) and not h.open:IsShown())
 r1.__s.OnClick(r1,"LeftButton"); opts()[1].__s.OnClick(opts()[1],"LeftButton"); assert(open(true) and r1.entry.id==first,"clicking the item in use went back"); f.flyout.back.__s.OnClick(); assert(open(false))
 r1.__s.OnClick(r1,"LeftButton"); local s5=sl(5); s5.__s.OnClick(s5,"LeftButton"); assert(open(true) and opts()[1].entry.slot==5,"didn't move to the other slot"); s5.__s.OnClick(s5,"LeftButton"); assert(open(false))
-r1.__s.OnClick(r1,"LeftButton"); opts()[2].__s.OnClick(opts()[2],"LeftButton"); assert(r1.entry.id==first and open(true),"a click picked it"); f.flyout.back.__s.OnClick(); assert(open(false))
+r1.__s.OnClick(r1,"LeftButton"); do local id=opts()[2].alt; opts()[2].__s.OnClick(opts()[2],"LeftButton"); assert(r1.entry.id==id and open(true),"a click didn't equip it"); opts()[2].__s.OnClick(opts()[2],"LeftButton"); assert(r1.entry.id==first) end; f.flyout.back.__s.OnClick(); assert(open(false))
 -- every slot's row ends with its enchant, with a short text in the full window
 do local c,en=r1.enchant,r1.entry.enchant; local was=en[1]; local function text(s) en[1]=s; ns.Refresh(); assert(c.effect:IsShown()); return c.effect.__text..(c.effect2:IsShown() and "|"..c.effect2.__text or "") end
  assert(text("+9 Agility")=="+9 Agility"); assert(text("+1% Critical Strike Chance")=="+1% Crit"); assert(text("+8 Healing and Spell Damage")=="+8 Heal & Damage"); assert(text("+5 All Resistances")=="+5 All Resist")

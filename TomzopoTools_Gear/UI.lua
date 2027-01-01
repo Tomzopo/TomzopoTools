@@ -156,10 +156,10 @@ local function AssignItem(slot, id, section)
   UseItem(slot, id)
 end
 
-local askedFor -- the section the popup adds to
+-- One item, for the slot itself. The sections and the whole list take any number, below.
 local function PopupAccept(dialog, slot)
   local text = core.PopupEditBox(dialog):GetText() or ""
-  AssignItem(slot, tonumber(text:match("item:(%d+)") or text:match("(%d+)")), askedFor)
+  AssignItem(slot, tonumber(text:match("item:(%d+)") or text:match("(%d+)")))
 end
 StaticPopupDialogs["TOMZOPOTOOLS_SET_ITEM"] = {
   text = "Item for %s:\nshift-click an item, or type its ID.",
@@ -174,41 +174,69 @@ StaticPopupDialogs["TOMZOPOTOOLS_SET_ITEM"] = {
   end,
   EditBoxOnEscapePressed = function(self) self:GetParent():Hide() end,
 }
-local function AskForItem(slot, section)
-  askedFor = section
+local function AskForItem(slot)
   StaticPopup_Show("TOMZOPOTOOLS_SET_ITEM", ns.SLOT_INFO[slot][2], nil, slot)
 end
 
--- Any number of items at once, each to the slot it goes in. They're for the list that was open when asked.
-local function AddItems(text, askedKey)
+-- Any number of items at once, for the list that was open when asked. Add(id) puts one in its place and returns whether it did, and if not,
+-- whether it's there already. where and wrong: for what's said after.
+local function AddEach(text, askedKey, Add, where, wrong)
   local ids, added, have, odd = ns.ItemIDs(text), 0, 0, {}
   if askedKey ~= key or not f.flyout.editing then return core.Print("Nothing was added, as that list isn't being edited any more.") end
   for _, id in ipairs(ids) do
-    local slot, already = ns.AddAnywhere(key, set, id)
-    if slot then added = added + 1 elseif already then have = have + 1 else odd[#odd + 1] = id end
+    local done, already = Add(id)
+    if done then added = added + 1 elseif already then have = have + 1 else odd[#odd + 1] = id end
   end
   local function Items(n) return n == 1 and "1 item" or n .. " items" end
   if #ids == 0 then return core.Print("There's no item in that. Shift-click items, or type their IDs.") end
-  if added > 0 then core.Print("Added " .. Items(added) .. ": with the slot's alternatives, or equipped where it was empty.") end
-  if have > 0 then core.Print(Items(have) .. " already in the list.") end
-  if odd[1] then core.Print("Not something you can wear: " .. table.concat(odd, ", ") .. ".") end
+  if added > 0 then core.Print("Added " .. Items(added) .. where) end
+  if have > 0 then core.Print(Items(have) .. " already there.") end
+  if odd[1] then core.Print(wrong .. ": " .. table.concat(odd, ", ") .. ".") end
   core.Refresh()
   Dress(true)
 end
-local function AcceptItems(dialog, askedKey) AddItems(core.PopupEditBox(dialog):GetText(), askedKey) end
-StaticPopupDialogs["TOMZOPOTOOLS_ADD_ITEMS"] = {
-  text = "Add items for any slot:\nshift-click them, or type their IDs with spaces or commas between.",
-  button1 = ADD or "Add", button2 = CANCEL, hasEditBox = true, editBoxWidth = 320, maxLetters = 0,
-  timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
-  OnShow = function(self) core.PopupEditBox(self):SetText(""); core.PopupEditBox(self):SetFocus() end,
-  OnAccept = AcceptItems,
-  EditBoxOnEnterPressed = function(self)
-    local dialog = self:GetParent()
-    AcceptItems(dialog, dialog.data)
-    dialog:Hide()
-  end,
-  EditBoxOnEscapePressed = function(self) self:GetParent():Hide() end,
-}
+
+-- Each to the slot it goes in.
+local function AddItems(text, askedKey)
+  AddEach(text, askedKey, function(id) return ns.AddAnywhere(key, set, id) end,
+    ": with the slot's alternatives, or equipped where it was empty.", "Not something you can wear")
+end
+
+-- All to one section of a slot. One in another section moves, but what's in use stays in use. asked: { key, slot, section }.
+local function AddToSection(text, asked)
+  local slot, section = asked.slot, asked.section
+  AddEach(text, asked.key, function(id)
+    if not C_Item.GetItemInfoInstant(id) or not ns.FitsSlot(id, slot) then return false end
+    ns.TakeOver(key, set, slot)
+    local other = ns.PAIRED[slot]
+    local inUse = id == ns.GetSlotItem(key, set, slot) or other and id == ns.GetSlotItem(key, set, other)
+    if inUse or ns.AddedTo(key, slot, id) == section then return false, true end
+    ns.AddItem(key, slot, id, section)
+    return true
+  end, " to " .. (section == "situational" and "Situational" or "Alternatives") .. ".", "Doesn't go in the " .. ns.SLOT_INFO[slot][2]:lower() .. " slot")
+end
+
+local function ManyItemsDialog(text, Accept)
+  local function AcceptItems(dialog, asked) Accept(core.PopupEditBox(dialog):GetText(), asked) end
+  return {
+    text = text .. ":\nshift-click them, or type their IDs with spaces or commas between.",
+    button1 = ADD or "Add", button2 = CANCEL, hasEditBox = true, editBoxWidth = 320, maxLetters = 0,
+    timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
+    OnShow = function(self) core.PopupEditBox(self):SetText(""); core.PopupEditBox(self):SetFocus() end,
+    OnAccept = AcceptItems,
+    EditBoxOnEnterPressed = function(self)
+      local dialog = self:GetParent()
+      AcceptItems(dialog, dialog.data)
+      dialog:Hide()
+    end,
+    EditBoxOnEscapePressed = function(self) self:GetParent():Hide() end,
+  }
+end
+StaticPopupDialogs["TOMZOPOTOOLS_ADD_ITEMS"] = ManyItemsDialog("Add items for any slot", AddItems)
+StaticPopupDialogs["TOMZOPOTOOLS_ADD_TO_SECTION"] = ManyItemsDialog("Add %s items for %s", AddToSection)
+local function AskForItems(slot, section)
+  StaticPopup_Show("TOMZOPOTOOLS_ADD_TO_SECTION", section == "situational" and section or "alternative", ns.SLOT_INFO[slot][2], { key = key, slot = slot, section = section })
+end
 
 -- list: the open one if it's left out.
 local function Source(list)
@@ -217,6 +245,7 @@ end
 
 local function OnLinkInserted(link)
   local _, many = StaticPopup_Visible("TOMZOPOTOOLS_ADD_ITEMS")
+  if not many then _, many = StaticPopup_Visible("TOMZOPOTOOLS_ADD_TO_SECTION") end
   if many and type(link) == "string" and link:find("item:") then -- after those there already
     local box = core.PopupEditBox(many)
     local text = (box:GetText() or ""):gsub("[%s,]+$", "")
@@ -259,7 +288,7 @@ end
 local function AddNewItem(e)
   if not e.id or e.cosmetic then return AskForItem(e.slot) end
   OpenPage(e)
-  AskForItem(e.slot, "alternatives")
+  AskForItems(e.slot, "alternatives")
 end
 
 local function OpenMenu(owner, e)
@@ -523,7 +552,7 @@ end
 -- row.alt. Each ends in a button to add an item to it. While editing they all have a grip, and can be dragged to another place or section.
 -- The enchant has a panel of its own (flyout.panel) under the gear so it's in view however far that scrolls.
 -- The enchant's row swaps it, and without one there's a button to add it. Both open a list of all there are (flyout.choosing), with an arrow back to the slot.
--- "Choose another item" in a slot's menu opens its page to swap the item (flyout.swapping): only then does a click put one in use.
+-- "Choose another item" in a slot's menu opens its page with just the items to click (flyout.swapping), and goes back to the page after.
 function CloseFlyout()
   f.flyout.slot, f.flyout.choosing, f.flyout.swapping = nil, nil, nil
   f.flyout:Hide()
@@ -590,7 +619,7 @@ local function OptionClick(self, button)
   if not e or ReceiveCursor(self) or core.LinkClicked(self.alt or e.id) then return end
   if button == "RightButton" then
     if not self.alt then OpenMenu(self, e) elseif self.removable then OpenAddedMenu(self) end
-  elseif self.alt and (e.cosmetic or f.flyout.swapping) then -- otherwise gear goes in by being dragged to BiS
+  elseif self.alt and CanEdit(e.slot) then
     if f.flyout.swapping then
       f.flyout.swapping = nil
       f.flyout.list:SetVerticalScroll(0)
@@ -674,7 +703,7 @@ local function OptionEnter(self)
   if not self.alt then return ItemTooltip(self, e.id, e.status, "In use." .. (self.movable and " Drag it to another section to empty the slot." or "") .. MenuHint(e), e.suffix, e.enchant) end
   local hint
   if e.cosmetic or f.flyout.swapping then hint = "Click to use this instead."
-  else hint = f.flyout.editing and "Drag it to Equipped to use it instead, or to another section." or EditHint("Click Edit to use it or move it.") end
+  else hint = f.flyout.editing and "Click to use this instead. Drag it to move it." or EditHint("Click Edit to use it or move it.") end
   ItemTooltip(self, self.alt, ns.GetStatus(self.alt), hint .. (self.removable and (e.cosmetic and " Right-click to remove it." or " Right-click to equip or remove it.") or ""))
   if f.left:IsShown() and ns.HasLook(self.alt) then Dress(true, e.slot, self.alt); self.previewing = true end
 end
@@ -710,7 +739,9 @@ local function CreateOption(parent)
 end
 
 local function AddItem(self)
-  if not ReceiveCursor(self) then AskForItem(self.entry.slot, self.section) end
+  if ReceiveCursor(self) then return end
+  if self.section and self.section ~= "bis" then return AskForItems(self.entry.slot, self.section) end
+  AskForItem(self.entry.slot) -- Equipped holds one
 end
 
 local ADD_TEXT = { bis = "Add equipped item", situational = "Add situational item", alternatives = "Add alternative" }
@@ -742,7 +773,7 @@ local function FillOption(r, line)
   for _, part in ipairs({ r.box, r.icon, r.border, r.mark, r.name, r.source }) do part:SetShown(plain) end
   if line.add then
     r.add.entry, r.add.section = line.to, line.section -- for an item dropped on it
-    if line.add == "item" then r.add:Setup(ADD_TEXT[line.section] or "Add another item", "Drop an item here, or click to enter its link or ID.", AddItem)
+    if line.add == "item" then r.add:Setup(ADD_TEXT[line.section] or "Add another item", line.section and line.section ~= "bis" and "Drop an item here, or click to enter any number of links or IDs." or "Drop an item here, or click to enter its link or ID.", AddItem)
     else r.add:Setup("Add enchant", "Choose from every enchant for this slot.", function() ShowEnchants(true) end) end
   end
   if not plain then return r:Show() end
@@ -812,7 +843,7 @@ local function EditBar(parent, hint)
   return bar
 end
 
-local PAGE_HINT = "Drag items between sections, or right-click one to equip it."
+local PAGE_HINT = "Click an item to equip it, or drag it to another section."
 local function CreateFlyout()
   local p = CreateFrame("Frame", nil, f)
   p:Hide()
