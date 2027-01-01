@@ -19,7 +19,7 @@ assert(#tried==15, "ranged hidden, got "..#tried)
 -- owning an item marks it, and it stays marked after it leaves the bags
 owned[278457]=1; ev.__s.OnEvent(ev,"BAG_UPDATE_DELAYED"); flush(); assert(f.progress.text.__text:find("^1 /"))
 owned[278457]=nil; ev.__s.OnEvent(ev,"BAG_UPDATE_DELAYED"); flush(); assert(f.progress.text.__text:find("^1 /"))
-assert(ns.GetStatus(278457)=="seen"); ns.SetManual(278457,false); assert(ns.GetStatus(278457)==nil)
+assert(ns.GetStatus(278457)=="seen"); TomzopoToolsGearCharDB.seen[278457]=nil; assert(ns.GetStatus(278457)==nil)
 -- the second copy of an item needs two
 local s={name="x",items={[11]=5,[12]=5}}; owned[5]=1; local _,h,t=ns.BuildEntries("k",s); assert(h==1 and t==2)
 owned[5]=2; _,h=ns.BuildEntries("k",s); assert(h==2)
@@ -278,7 +278,7 @@ do local p=f.flyout; local db=TomzopoToolsGearDB; if p.slot~=1 or not p:IsShown(
  local function names() local t={} for _,r in ipairs(p.list.rows) do if r:IsShown() and r.divider:IsShown() then t[#t+1]=r.divider.__text end end; return table.concat(t,",") end
  assert(p.editBar:IsShown() and p.editBar.title.__text=="Edit Mode" and p.head.__pt[3]==-34 and not f.lock.icon.__desat and f.lock:IsShown() and f.lock.__pt[1]=="TOPRIGHT" and names()=="BiS,Situational,Alternatives" and row(777).movable); edit(false); assert(not p.editBar:IsShown() and p.head.__pt[3]==0 and f.lock.icon.__desat and row(777) and not row(777).movable and not row(777).grip.dots[1]:IsShown())
  for _,r in ipairs(p.list.rows) do assert(not (r:IsShown() and r.add:IsShown()),"a button to add") end
- menu={}; row(777).__s.OnClick(row(777),"RightButton"); assert(next(menu)==nil,"removed out of edit mode"); h.__s.OnClick(h,"RightButton"); assert(menu["Mark as collected"] and not menu["Clear slot"] and not menu["Choose another item..."])
+ menu={}; row(777).__s.OnClick(row(777),"RightButton"); assert(next(menu)==nil,"removed out of edit mode"); h.__s.OnClick(h,"RightButton"); assert(menu["Show on model"] and not menu["Clear slot"] and not menu["Choose another item..."])
  for _,x in ipairs({h,row(first)}) do cursor=778; x.__s.OnReceiveDrag(x); assert(cursor==778 and h.entry.id==first and ns.AddedTo(next(db.owned),1,778)==nil,"dropped out of edit mode") end; cursor=nil
  local r=row(777); r.__s.OnDragStart(r); assert(r.__alpha~=0.4); r.__s.OnClick(r,"LeftButton"); assert(h.entry.id==first and p:IsShown(),"picked out of edit mode"); assert(not p.reset:IsShown())
  local sw; for _,x in ipairs(p.enchant.rows) do if x:IsShown() and x.enchanted then sw=x end end; assert(sw and not sw.arrowButton.text:IsShown(),"Swap out of edit mode")
@@ -311,14 +311,14 @@ do local a,b=sl(11),sl(12); local function row(id) for _,r in ipairs(opts()) do 
 local box=f.flyout.show.box; assert(box.__checked==true); f.flyout.show.__s.OnClick(); assert(not on(first) and box.__checked==false); f.flyout.show.__s.OnClick(); assert(on(first) and box.__checked==true)
 h.__s.OnClick(h,"LeftButton"); assert(not f.flyout:IsShown() and not h.open:IsShown())
 -- what's hidden stays hidden: on other lists and classes, and after logging in again. Weapons are for each class
-do local char=TomzopoToolsGearCharDB; local function toggle(i) local b=sl(i); menu={}; b.__s.OnClick(b,"RightButton"); (menu["Hide on model"] or menu["Show on model"])() end
+do local char=TomzopoToolsGearCharDB; local function toggle(i) local b=sl(i); menu={}; b.__s.OnClick(b,"RightButton"); menu["Show on model"]() end
  local function shown(i) return on(sl(i).entry.id)==true end
- toggle(1); toggle(18); assert(not shown(1) and shown(18) and not shown(16) and char.hidden[1] and char.hiddenWeapons.ROGUE[16])
+ toggle(1); toggle(18); sl(1).__s.OnClick(sl(1),"RightButton"); assert(menuChecked["Show on model"]==false,"ticked while hidden"); assert(not shown(1) and shown(18) and not shown(16) and char.hidden[1] and char.hiddenWeapons.ROGUE[16])
  pickList(2); assert(not shown(1) and shown(18)); pickClass("MAGE"); assert(not shown(1) and shown(16),"another class got the rogue's weapons")
  ns.InitDB(); mut=madeUp("ROGUE",1); pickList(1); assert(not shown(1) and shown(18) and not shown(16),"forgotten")
  toggle(1); toggle(16); assert(shown(1) and shown(16) and not shown(18) and next(char.hidden)==nil); char.hiddenWeapons={}; pickList(1) end
 -- jewellery and relics can't be shown or hidden, and a relic isn't dimmed or previewed in place of the weapons
-do local function toggles(b) menu={}; b.__s.OnClick(b,"RightButton"); return (menu["Show on model"] or menu["Hide on model"])~=nil end
+do local function toggles(b) menu={}; b.__s.OnClick(b,"RightButton"); return menu["Show on model"]~=nil end
  assert(toggles(h)); for slot,loc in pairs({[2]="INVTYPE_NECK",[11]="INVTYPE_FINGER",[13]="INVTYPE_TRINKET",[18]="INVTYPE_RELIC"}) do
   local b=sl(slot); local id=b.entry.id; local was=equip[id]; equip[id]="INVTYPE_RANGED"; ns.Refresh(); assert(toggles(b)); local dim=b.icon.__alpha
   equip[id]=loc; ns.Refresh(); assert(not toggles(b),loc); if slot==18 then assert(dim==0.45 and b.icon.__alpha==1,"relic dimmed") end
@@ -366,14 +366,14 @@ local function check(v,why) local a,b=scan(); assert(a==v and b==v,why); local c
  assert((r1.status:IsShown() and r1.status.__color or "none")==color,"row colour: "..why) end
 local function link(id,e) return "|cffa335ee|Hitem:"..id..":"..e.."::::::60|h[x]|h|r" end
 check(false,"enchant ticked without the item")
-local r3=f.rows.rows[3]; assert(not r3.entry.enchant and not r3.status:IsShown()); owned[r3.entry.id]=1; scan(); assert(r3.status:IsShown() and r3.status.__color=="0.1,0.8,0.2,0.5","no enchant needed"); owned[r3.entry.id]=nil; ns.SetManual(r3.entry.id,false)
+local r3=f.rows.rows[3]; assert(not r3.entry.enchant and not r3.status:IsShown()); owned[r3.entry.id]=1; scan(); assert(r3.status:IsShown() and r3.status.__color=="0.1,0.8,0.2,0.5","no enchant needed"); owned[r3.entry.id]=nil; TomzopoToolsGearCharDB.seen[r3.entry.id]=nil
  owned[hid]=1; wornLinks[1]=link(hid,""); check(false,"ticked without an enchant")
 wornLinks[1]=link(hid,want); check(true,"worn enchant missed"); wornLinks[1]=nil; check(true,"forgotten while out of sight")
 local bags={link(hid,1)}; C_Container={GetContainerNumSlots=function(b) return b==0 and 1 or 0 end,GetContainerItemLink=function(_,i) return bags[i] end,GetContainerItemID=noop2}
 check(false,"replaced enchant still ticked"); bags[1]=link(hid,want); check(true,"enchant in the bags missed")
 local two={name="x",items={[16]=hid,[17]=hid},enchant={[16]=1900,[17]=1900}}; TomzopoToolsGearCharDB.enchanted[hid]={[1900]=1}
 for _,e in ipairs((ns.BuildEntries("k",two))) do if e.slot>15 and e.id then assert(e.enchanted==(e.slot==16),"one enchant counted twice") end end
-C_Container=nil; owned[hid]=nil; TomzopoToolsGearCharDB.enchanted={}; ns.SetManual(hid,false); ns.Refresh()
+C_Container=nil; owned[hid]=nil; TomzopoToolsGearCharDB.enchanted={}; TomzopoToolsGearCharDB.seen[hid]=nil; ns.Refresh()
 -- on every list of every spec, a slot offers nothing from another list
 do local lists,slots=0,0; for class,specs in pairs(ns.Classes) do for _,sp in ipairs(specs) do for _,v in ipairs(sp.versions) do for _,base in ipairs(v.sets) do for _,s in ipairs({base,base.tier}) do
  if not s.alts then lists=lists+1; for slot=1,18 do local id=ns.GetSlotItem("none",s,slot); if slot~=4 then slots=slots+1; assert(#ns.GetAlternatives(s,slot,id,"none")==0,class.." "..sp.name.." "..s.name.." "..slot) end end end end end end end end
@@ -408,7 +408,8 @@ assert(f.progress.text.__text:find("Blank"))
 local head for _,x in ipairs(frames) do if x.empty and x.entry and x.entry.slot==1 then head=x end end
 cursor=777; head.__s.OnReceiveDrag(head); assert(f.progress.text.__text=="0 / 1 collected",f.progress.text.__text); assert(head.entry.id==777,"a blank list's pick isn't its BiS")
 equip[888]="INVTYPE_FEET"; cursor=888; head.__s.OnReceiveDrag(head); assert(head.entry.id==777)
-head.__s.OnClick(head,"RightButton"); menu["Mark as collected"](); assert(f.progress.fill:IsShown() and not f.progress.flare:IsShown() and f.progress.fill.__color=="0.25,1,0.35","complete is green")
+head.__s.OnClick(head,"RightButton"); assert(menu["Mark as collected"]==nil and menuChecked["Show on model"]==true)
+owned[777]=1; ev.__s.OnEvent(ev,"BAG_UPDATE_DELAYED"); flush(); owned[777]=nil; assert(f.progress.fill:IsShown() and not f.progress.flare:IsShown() and f.progress.fill.__color=="0.25,1,0.35","complete is green")
 head.__s.OnEnter(head)
 head.__s.OnClick(head,"RightButton"); menu["Clear slot"](); assert(f.progress.text.__text:find("Blank")); assert(next(TomzopoToolsGearDB.custom)==nil)
 pickList(1)

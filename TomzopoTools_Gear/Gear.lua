@@ -300,7 +300,7 @@ local function CountNow(id)
   return n
 end
 
--- "owned" (have it now), "seen" (had it before), "manual" (marked by hand) or nil.
+-- "owned" (have it now), "seen" (had it before) or nil.
 -- need is 2 for the second copy of an item a set uses twice.
 function ns.GetStatus(id, need)
   need = need or 1
@@ -308,13 +308,7 @@ function ns.GetStatus(id, need)
   local now = CountNow(id)
   if now > (char.seen[id] or 0) then char.seen[id] = now end
   if now >= need then return "owned" end
-  if char.manual[id] then return "manual" end
   if (char.seen[id] or 0) >= need then return "seen" end
-end
-
-function ns.SetManual(id, collected)
-  TomzopoToolsGearCharDB.manual[id] = collected or nil
-  if not collected then TomzopoToolsGearCharDB.seen[id] = nil end
 end
 
 -- Remembers the enchants on what the character has: enchanted[itemID][enchantID] = copies. An
@@ -543,7 +537,8 @@ function ns.InitDB()
   TomzopoToolsGearDB.bis = nil
   TomzopoToolsGearCharDB = TomzopoToolsGearCharDB or {}
   local char = TomzopoToolsGearCharDB
-  for _, key in ipairs({ "seen", "manual", "cosmetic", "enchanted", "list", "added", "hidden", "hiddenWeapons" }) do char[key] = char[key] or {} end
+  char.manual = nil -- items marked as collected by hand, before that was removed
+  for _, key in ipairs({ "seen", "cosmetic", "enchanted", "list", "added", "hidden", "hiddenWeapons" }) do char[key] = char[key] or {} end
   if char.showCosmetic == nil then char.showCosmetic = true end
   if new then -- items added before this was saved are only known from being in use
     for key, custom in pairs(TomzopoToolsGearDB.custom) do
