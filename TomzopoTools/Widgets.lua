@@ -27,6 +27,20 @@ function ns.Font(base)
 end
 
 function ns.HasAtlas(name) return C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(name) ~= nil end
+
+-- A menu entry's text with its icon in front: an atlas, or a texture on clients without it.
+local MENU_ICONS = {
+  swap = { nil, "Interface\\Buttons\\UI-RefreshButton" },
+  add = { "UI-Character-Info-Icon-Add", "Interface\\PaperDollInfoFrame\\Character-Plus" },
+  remove = { "common-icon-redx", ns.CROSS },
+  restore = { "common-icon-undo", "Interface\\Buttons\\UI-RotationLeft-Button-Up" },
+}
+function ns.MenuText(icon, text)
+  local atlas, texture = MENU_ICONS[icon][1], MENU_ICONS[icon][2]
+  if atlas and ns.HasAtlas(atlas) then return "|A:" .. atlas .. ":16:16|a " .. text end
+  return "|T" .. texture .. ":16:16|t " .. text
+end
+
 function ns.ClassName(c) return LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[c] or c end
 function ns.QualityColor(q)
   local c = ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[q]
