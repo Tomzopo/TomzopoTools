@@ -491,10 +491,12 @@ pub fn data(repo: &Path) -> Result<()> {
         fs::create_dir_all(&cache)?;
         show(git(&cache, &["clone", "-q", "--depth", "1", "https://github.com/wowsims/forever.git"]).arg("forever"))?;
     }
-    build_data::run(&wowsims, repo)?;
+    let news = build_data::run(&wowsims, repo)?;
     site::build(&wowsims, repo)?;
-    test(repo)?;
-    show(&mut git(repo, &["--no-pager", "diff", "--stat"]))
+    let tested = test(repo);
+    show(&mut git(repo, &["--no-pager", "diff", "--stat"]))?;
+    news.iter().for_each(|line| println!("{line}")); // last, and if a test fails too, since a new list may be why
+    tested
 }
 
 pub fn tag(repo: &Path, which: Option<&str>) -> Result<()> {

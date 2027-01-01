@@ -4,6 +4,7 @@ mod addon;
 mod build_data;
 mod consumables;
 mod factions;
+mod new_lists;
 mod site;
 mod test_addon;
 mod upgrades;
@@ -39,8 +40,8 @@ fn main() -> Result<()> {
         (["test", dir], []) => test_addon::run(Path::new(dir), false)?,
         (["test", dir], ["--release"]) => test_addon::run(Path::new(dir), true)?,
         (["data"], []) => addon::data(&repo)?,
-        (["data", wowsims, out], []) => build_data::run(Path::new(wowsims), Path::new(out))?,
         (["site", wowsims], []) => site::build(Path::new(wowsims), &repo)?,
+        (["data", wowsims, out], []) => build_data::run(Path::new(wowsims), Path::new(out))?.iter().for_each(|line| println!("{line}")),
         _ => bail!("no such command: {}\n\n{}{USAGE}", args.join(" "), addon::HELP),
     }
     Ok(())
