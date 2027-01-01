@@ -331,6 +331,12 @@ the thread in it. Don't create worktrees yourself.
   the work, like `settings-page`. Don't edit other checkouts.
 - If new work is asked for in the main checkout, or in a worktree that's for something else, say so and
   ask before editing.
+- Commits and tags here are made as Tomzopo with the masked GitHub email, and signed. Each clone has its own Git config, so before
+  the first commit or tag check `git config --local user.email`, and if it's empty run these in the checkout. Never use `--global`:
+  - `git config --local user.name Tomzopo`
+  - `git config --local user.email 19325582+Tomzopo@users.noreply.github.com`
+  - `git config --local commit.gpgsign true`
+  - `git config --local tag.gpgsign true`
 - A new worktree builds the tools on its first `cargo addon test`, which takes a little longer.
 - A new worktree has only what's committed. If the work builds on uncommitted changes elsewhere, say so
   and ask, rather than stashing, moving or committing them.
