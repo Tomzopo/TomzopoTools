@@ -199,6 +199,8 @@ made-up lists. Leave that code in.
 
 - The name is Tomzopo Tools wherever players read it, with modules as TZT: Gear, and `TomzopoTools` in code, folders and saved data.
 - Look like part of the game's own modern UI, clean and uncluttered.
+- Our text is in the game's 2002 font, not its Friz Quadrata: `ns.Font` in Widgets.lua copies one of the game's font objects in
+  `ns.FONT`, so use it in place of a `GameFont...` name. The game's own controls keep their font. Chinese clients have no 2002, so keep theirs.
 - Tier or no tier is a second dropdown. A checkbox and a hand-drawn left/right toggle were tried
   and disliked; the toggle looked out of place, so use the game's own controls.
 - Budget and reputation are dropdowns of their own too, not entries among the lists.
