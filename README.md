@@ -6,7 +6,6 @@ Best-in-slot gear for World of Warcraft: Forever, previewed on your own characte
 
 - **Gear:** Tier 1 and Pre-Raid lists, with budget versions where there are any, and your own alternatives for any slot
 - **Consumables:** what to bring for your spec, and whether you have enough in your bags or bank
-- **Export:** a link that opens a list, or your own gear and talents, in WowSims
 
 Gear data comes from WowSims. Healer lists start blank for you to fill in.
 
@@ -23,7 +22,7 @@ Where a Pre-Raid list has a cheaper version, there's a dropdown for budget: **Ma
 
 Click a slot to swap its item or enchant. A slot has three sections: **BiS** is the best in normal situations,
 **Situational** is for items that are best against some monsters or in some places, and **Alternatives** for ones worth considering while you gear up.
-To change them, tick **Edit list** (the pencil at the top of the slot's page); it turns off again when you close the window. Then
+To change them, click **Edit** at the top right of the window, and **Done** when you've finished; closing the window does that too. Then
 drop an item on a section's button to add it there. What you add has a grip at its right end: drag it to change
 the order or move it to another section, and right-click it to remove it. The two ring slots share their choices, and so do the two trinket slots.
 **Swap** on the enchant lists every one that fits.
@@ -33,19 +32,15 @@ you want of each: a row is green with enough in your bags, yellow if some of it 
 if you need more. The shopping list beside them has what you still need and where to get it. Click a slot for what else fits it. A stat in grey is already
 covered by another elixir or scroll, so it doesn't add up.
 
-**Export** (the arrow icon at the top right) makes a link that opens the list you're looking at in
-[WowSims](https://www.wowsims.com/forever/). The same icon on your character sheet does it for your own gear and talents.
-Choose **Import** when the site asks. Your other settings there stay as they are, so choose your race and professions on the
-site yourself; the box with the link says which. Click the
-source at the top right of the window for a link to the spec's page on WowSims.
+To take your own character to [WowSims](https://www.wowsims.com/forever/), use the WowSimsExporter addon.
 
 When someone in your guild or group has a newer version, a line in the chat says so, and so does the window's title. Addons
 can't go online to check, so they tell each other their version.
 
-It comes as four addons in one download. **Tomzopo Tools** is the window, minimap button and settings; **TZT: Gear**,
-**TZT: Consumables** and **TZT: Export** are modules that need it. Turn off a module you don't want in the game's AddOns list.
+It comes as three addons in one download. **Tomzopo Tools** is the window, minimap button and settings; **TZT: Gear**
+and **TZT: Consumables** are modules that need it. Turn off a module you don't want in the game's AddOns list.
 
-- `TomzopoTools/`, `TomzopoTools_Gear/`, `TomzopoTools_Consumables/`, `TomzopoTools_Export/`: the addons, exactly as the game loads them.
+- `TomzopoTools/`, `TomzopoTools_Gear/`, `TomzopoTools_Consumables/`: the addons, exactly as the game loads them.
   `Specs.lua` and `Data.lua` are generated.
 - `tools/`: a Rust program that builds the data and releases, runs the tests, and switches which version the game loads.
 - `.cargo/config.toml`: makes `cargo addon` run it, from the top folder. Without arguments it lists the commands.

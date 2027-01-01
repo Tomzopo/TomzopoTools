@@ -1,11 +1,10 @@
-return function(ns, core, stream, low, high)
+return function(ns, core)
   local pool={} for slot=1,18 do local seen={}; pool[slot]={}
     for _,specs in pairs(ns.Classes) do for _,sp in ipairs(specs) do for _,v in ipairs(sp.versions) do for _,s in ipairs(v.sets) do
       local id=s.items[slot]; if id and not seen[id] then seen[id]=true; table.insert(pool[slot],id) end end end end end
     table.sort(pool[slot]) end
-  ns.SimSettings[#ns.SimSettings+1]={stream,low,high}; local settings=#ns.SimSettings
   local function copy(t) if type(t)~="table" then return t end; local c={}; for k,v in pairs(t) do c[k]=copy(v) end; return c end
-  local function list(from,name,url) local s=copy(from); s.name,s.url,s.settings,s.tier,s.alts=name,"https://example.com/"..url,settings,nil,{}
+  local function list(from,name,url) local s=copy(from); s.name,s.url,s.tier,s.alts=name,"https://example.com/"..url,nil,{}
     for slot,id in pairs(s.items) do s.alts[slot]={}; for _,x in ipairs(pool[slot]) do if x~=id and #s.alts[slot]<10 then table.insert(s.alts[slot],x) end end end
     return s end
   local function swap(s,slot) s.items[slot],s.alts[slot][1]=s.alts[slot][1],s.items[slot]; return s end

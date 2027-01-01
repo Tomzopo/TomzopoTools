@@ -69,7 +69,7 @@ M.CopyFontObject=function(s,base) assert(type(base)=="string" and base:match("^G
 function CreateFont(name) local o=new("font",name); o.__name=name; return o end
 cvars={scriptErrors="0"}; SetCVar=function(k,v) assert(type(v)=="string"); cvars[k]=v end; GetCVarBool=function(k) return cvars[k]=="1" end
 ScriptErrorsFrame=new("f"); ScriptErrorsFrame:Hide(); errors=0; ScriptErrorsFrame.GetCount=function() return errors end
-installed={{"Questie",true},{"TomzopoTools",true},{"TomzopoTools_Gear",true},{"TomzopoTools_Export",false}}
+installed={{"Questie",true},{"TomzopoTools",true},{"TomzopoTools_Gear",true},{"TomzopoTools_Consumables",false}}
 C_AddOns.GetNumAddOns=function() return #installed end; C_AddOns.GetAddOnInfo=function(i) return installed[i][1] end
 C_AddOns.IsAddOnLoaded=function(n) for _,a in ipairs(installed) do if a[1]==n then return a[2] end end end
 counted=0; UpdateAddOnMemoryUsage=function() counted=counted+1 end; GetAddOnMemoryUsage=function() return 1024 end
