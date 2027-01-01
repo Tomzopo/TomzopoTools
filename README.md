@@ -34,7 +34,7 @@ Consumables have lists of their own on their tab, made and shared the same way, 
 
 Click a slot to see its items and enchant. A slot has three sections: **Equipped** is the one in use, the best in normal situations unless you pick a preset,
 **Situational** is for items that are best against some monsters or in some places, and **Alternatives** for ones worth considering while you gear up.
-To change one of your lists, click **Edit** at the top right of the window, and **Done** when you've finished; closing the window does that too.
+To change one of your lists, open the full window and click **Edit** at its top right, and **Done** when you've finished; closing the window does that too. The panel beside the character sheet is only for looking: there, right-clicking a slot shows or hides it on the model.
 On a list that can't be changed, **Edit** makes you a copy. Then drop an item on a section's button to add it there. What you add has a grip at its right end: drag it to change
 the order or move it to another section, and right-click it to remove it. The two ring slots share their choices, and so do the two trinket slots.
 To swap what a slot uses, right-click it while editing and pick **Choose another item**, then click one from its list; **Add new item** takes an item link or ID.
