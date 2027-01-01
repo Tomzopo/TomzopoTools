@@ -329,7 +329,7 @@ end
 
 local function FillEnchant(b, e, compact)
   local columns = not core.Docked()
-  b:SetShown(e.enchant ~= nil)
+  b:SetShown(e.enchant ~= nil and TomzopoToolsGearDB.listEnchants)
   b:SetPoint("RIGHT", columns and -EFFECT_X - 10 or -34, 0) -- left of its text, or of the arrow
   b:SetHitRectInsets(0, columns and EFFECT_END - EFFECT_X - 10 or 0, 0, 0) -- the text has the tooltip too
   if not e.enchant then return end
@@ -390,13 +390,16 @@ local function FillItem(r, id, suffix, fallback)
 end
 
 -- The full window's rows are item, source, enchant and arrow, each at the same place on every row. On the sheet there's no
--- room, so the source goes after or under the name, in words.
-local function FillSource(r, id)
+-- room, so the source goes after or under the name, in words. The settings can hide the sources and the enchants: what's left
+-- of them gets the room.
+local function FillSource(r, id, textEnd)
+  local columns, enchants = not core.Docked(), TomzopoToolsGearDB.listEnchants
+  if not TomzopoToolsGearDB.listSources then return r:ShowNameOnly(columns and enchants and SOURCE_END or textEnd) end
   local src = id and select(3, ns.ItemText(id)) or ""
   local upgrade = ns.Upgrades[id]
   local tier = upgrade and "Tier 0.5: " .. UpgradeDrop(upgrade)
-  if not core.Docked() then
-    r:ShowSource(src, NAME_W)
+  if columns then
+    r:ShowSource(src, NAME_W, not enchants and textEnd or nil)
     if tier then
       r.source:SetText(tier)
       r.place:SetText("Quest: " .. upgrade[1])
@@ -417,14 +420,16 @@ local function FillRow(r, line)
   local e = line.entry
   r.entry = e
   FillItem(r, e.id, e.suffix, e.custom and "Added by you" or "Source unknown")
-  FillSource(r, e.id)
-  r:EndText(e.enchant and 68 or 38) -- before the enchant, or the arrow. Only used on the sheet
+  local enchant = TomzopoToolsGearDB.listEnchants and e.enchant
+  local textEnd = enchant and 68 or 38 -- before the enchant on the sheet, or the arrow
+  FillSource(r, e.id, textEnd)
+  r:EndText(textEnd)
   r.icon:SetDesaturated(not e.status)
   r.mark:SetShown(e.id ~= nil)
   r.mark:SetTexture(e.status and CHECK or CROSS)
   FillEnchant(r.enchant, e, r.compact)
   local color
-  if e.id and e.status then color = (not e.enchant or e.enchanted) and COMPLETE or UNENCHANTED end
+  if e.id and e.status then color = (not enchant or e.enchanted) and COMPLETE or UNENCHANTED end
   core.RowStatus(r, color)
   r:Show()
 end
@@ -1391,6 +1396,11 @@ function module.Settings(Header, Check)
   Check(TomzopoToolsGearDB, "compactGear", "Compact gear list",
     "One line for each item, so the whole list fits without scrolling. Turn this off for taller rows, "
     .. "which also say where each boss or vendor is.", core.Refresh)
+  Check(TomzopoToolsGearDB, "listSources", "Show item sources",
+    "Where each item comes from, beside or under its name. Without it, hover over an item to see its source.", core.Refresh)
+  Check(TomzopoToolsGearDB, "listEnchants", "Show enchants",
+    "Each item's enchant, at the end of its row. Without it, a row turns green once you have the item, enchanted or not. "
+    .. "Enchants in the dressing room have their own setting.", core.Refresh)
   Header("Progress")
   Check(TomzopoToolsGearDB, "trackSituational", "Track situational collection",
     "Counts the slots' situational items in the progress too, with bars under it for the BiS and for these.", core.Refresh, true)

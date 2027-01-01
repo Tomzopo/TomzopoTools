@@ -172,8 +172,8 @@ local function CreateAdvanced(dev)
     self.undo:SetEnabled(TomzopoToolsCharDB.devBackup ~= nil)
   end
   function advanced:Arrange(wide)
-    -- Two rows of switches, so it fits under the full window on a screen 768 high.
-    local columns, width = wide and 5 or 2, wide and 191 or 188
+    -- Two rows of switches, so it fits under the full window on a screen 768 high. Names too long for that are in full in the tooltips.
+    local columns, width = wide and 6 or 2, wide and 159 or 188
     for i, check in ipairs(self.checks) do
       check:ClearAllPoints()
       check:SetPoint("TOPLEFT", (i - 1) % columns * width - 3, -math.floor((i - 1) / columns) * 22)
