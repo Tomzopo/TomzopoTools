@@ -82,8 +82,9 @@ button, an **Open after reload** checkbox, and the version, worktree and branch 
 - **Inspect**: the addon's tables, saved data and frames in the game's table inspector.
 - **Errors**: how many Lua errors and warnings there have been since the last reload, from any addon, and a click to read them.
 - The addon's memory, counted when the window opens, and its time per frame.
-- **Show Advanced**: the settings page's switches, and buttons to reset the settings, the lists or everything to
-  their defaults. Each asks first, and **Undo Reset** brings back what this character had before the last one.
+- **Show Advanced**: the settings pages' switches, with a dropdown for the core's or a module's, and a
+  **Reset...** menu to put the settings, the lists or everything back to their defaults. Each asks first, and
+  **Undo Reset** brings back what this character had before the last one.
 
 ## Releasing
 
