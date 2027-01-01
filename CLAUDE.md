@@ -369,7 +369,7 @@ made-up lists. Leave that code in.
 
 - Before the first edit, run `git status` and `git worktree list` to see which checkout and branch this
   is. If it's on `main` or has no branch, make one named for the work, like `settings-page`.
-- A new worktree builds the tools on its first `cargo addon test`, which takes a little longer.
+- Delta builds the tools in each new worktree, with `.agents/prepare`. One made another way builds them on its first `cargo addon test`, which takes a little longer.
 - A new worktree has only what's committed.
 - `cargo addon dev list` and `dev NAME` know this clone's worktrees, not other clones. To switch the game between clones, run
   `cargo addon dev` from the one it should load.

@@ -1,0 +1,15 @@
+#!/bin/sh
+# Delta runs this in each new worktree, from its top folder, so the tools are already built:
+# https://delta.dev/docs/configuration/project-setup
+set -eu
+cd "$(dirname "$0")/.."
+
+# Where rustup puts cargo: apps that weren't started from a terminal may not have it in their PATH
+PATH="$PATH:$HOME/.cargo/bin"
+
+if ! command -v cargo >/dev/null 2>&1; then
+    echo "The tools weren't built: cargo wasn't found. Install Rust from https://rustup.rs, then run: cargo addon setup" >&2
+    exit 1
+fi
+
+cargo addon setup
