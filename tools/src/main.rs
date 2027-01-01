@@ -4,6 +4,7 @@ mod addon;
 mod build_data;
 mod consumables;
 mod factions;
+mod site;
 mod test_addon;
 mod upgrades;
 mod util;
@@ -15,7 +16,8 @@ const USAGE: &str = "
 
 These too, mostly for the ones above:
   test <folder the addons are in> [--release]
-  data <wowsims checkout> <folder the addons are in>";
+  data <wowsims checkout> <folder the addons are in>
+  site <wowsims checkout>, for the website's data alone";
 
 fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -37,6 +39,7 @@ fn main() -> Result<()> {
         (["test", dir], ["--release"]) => test_addon::run(Path::new(dir), true)?,
         (["data"], []) => addon::data(&repo)?,
         (["data", wowsims, out], []) => build_data::run(Path::new(wowsims), Path::new(out))?,
+        (["site", wowsims], []) => site::build(Path::new(wowsims), &repo)?,
         _ => bail!("no such command: {}\n\n{}{USAGE}", args.join(" "), addon::HELP),
     }
     Ok(())

@@ -2,7 +2,7 @@
 
 ## WowSims
 
-`TomzopoTools/Specs.lua`, and `Data.lua` in `TomzopoTools_Gear` and `TomzopoTools_Consumables` are generated from https://github.com/wowsims/forever, used under this licence:
+`TomzopoTools/Specs.lua`, and `Data.lua` in `TomzopoTools_Gear` and `TomzopoTools_Consumables` and the website's `site/data.js`, are generated from https://github.com/wowsims/forever, used under this licence:
 
 ```
 MIT License

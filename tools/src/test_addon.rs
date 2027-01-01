@@ -10,7 +10,7 @@ use std::{
 
 pub const CORE: &str = "TomzopoTools";
 pub const GEAR: &str = "TomzopoTools_Gear";
-const CONS: &str = "TomzopoTools_Consumables";
+pub const CONS: &str = "TomzopoTools_Consumables";
 /// The core, then its modules. Each is an addon to the game.
 pub const ALL: [&str; 3] = [CORE, GEAR, CONS];
 
@@ -46,7 +46,18 @@ impl Addons {
     fn files(&self, addon: &str) -> Vec<&'static str> {
         match addon {
             CORE => {
-                let mut files = vec!["Specs.lua", "Core.lua", "Lists.lua", "Widgets.lua", "Window.lua", "Browser.lua", "ListEditor.lua", "Minimap.lua", "Settings.lua", "Updates.lua"];
+                let mut files = vec![
+                    "Specs.lua",
+                    "Core.lua",
+                    "Lists.lua",
+                    "Widgets.lua",
+                    "Window.lua",
+                    "Browser.lua",
+                    "ListEditor.lua",
+                    "Minimap.lua",
+                    "Settings.lua",
+                    "Updates.lua",
+                ];
                 if !self.release {
                     files.extend(["DevInfo.lua", "Dev.lua"]);
                 }
@@ -150,6 +161,13 @@ fn join_names(checks: &[(&str, &str)]) -> String {
 
 fn run_checks(game: &Lua, name: &str, source: &str) -> Result<()> {
     lua(game.load(source).set_name(format!("@{name}")).exec())
+}
+
+/// A game with the released addons, for the website's checks. Logged in.
+pub fn game(folder: &Path) -> Result<Lua> {
+    let game = Addons { folder: folder.into(), release: true }.start(&[GEAR, CONS], false)?;
+    lua(game.load("login()").exec())?;
+    Ok(game)
 }
 
 pub fn run(folder: &Path, release: bool) -> Result<()> {
