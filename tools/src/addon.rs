@@ -19,6 +19,7 @@ pub const HELP: &str = "cargo addon dev            the game uses this working co
 cargo addon dev NAME       the same for another worktree, by its name or branch; \"main\" is the main checkout
 cargo addon dev list       the worktrees, and which one the game uses
 cargo addon release [vX]   the game uses a copy of a release: the latest full one by default, or \"beta\" for the newest
+cargo addon screenshots    the newest release without its version in the title, for screenshots
 cargo addon status         which one is in use
 cargo addon test           run the tests
 cargo addon data           refresh the gear lists and consumables from WowSims
@@ -413,11 +414,26 @@ pub fn release(repo: &Path, which: Option<&str>) -> Result<()> {
         Some(tag) => tag.into(),
     };
     ensure!(has_tag(repo, &tag)?, "No such release: {tag}");
-    let mut files = tagged_files(repo, &tag, &[])?;
-    finish_release(&mut files, &tag)?;
-    remove_installed(&addons, &kept(repo))?;
-    write_files(&files, &addons)?;
+    install_release(repo, &tag, &tag, &addons)?;
     println!("Game now uses {tag}.");
+    Ok(())
+}
+
+fn install_release(repo: &Path, tag: &str, version: &str, addons: &Path) -> Result<()> {
+    let mut files = tagged_files(repo, tag, &[])?;
+    finish_release(&mut files, version)?;
+    remove_installed(addons, &kept(repo))?;
+    write_files(&files, addons)
+}
+
+/// The newest release as a full one looks. Its version is one the addon can't read, so the title doesn't say it, and no other player
+/// is told there's an update, as they would be by a made-up number.
+pub fn screenshots(repo: &Path) -> Result<()> {
+    let addons = addons_folder()?;
+    let tag = latest(repo, false).context("There are no releases yet")?;
+    install_release(repo, &tag, "screenshots", &addons)?;
+    println!("Game now uses {tag} without its version, for screenshots. Restart the game if it was on the working copy.");
+    println!("Afterwards: cargo addon dev, or cargo addon release beta");
     Ok(())
 }
 

@@ -699,6 +699,9 @@ for c,list in pairs(con.Classes) do pickClass(c) for i,sp in ipairs(list) do pic
     assert(ns.Consumables[id] and not seen[id] and id~=set[slot]); seen[id]=true end end
 end end end end
 assert(walked>=35,walked)
+-- what isn't in the game yet isn't offered, and a list that already has it has nothing in that slot
+assert(not con.Consumables[20844]); for _,ids in pairs(con.ConsumeOptions) do for _,id in ipairs(ids) do assert(id~=20844) end end
+assert(con.GetWant("ROGUE",{picks={mh_weapon_imbue={{id=20844,want=9}}}},"mh_weapon_imbue")==1)
 -- fury: a heading above its slots, one stone isn't enough for two weapons, used up means not ready. On a list of the player's own, since the
 -- recommended one can't be changed
 local function mine() local c,s,v=con.book.Shown(); local l=con.book.New(c,s,v,"Mine",con.Recommended(v)); con.book.Open(l,c,s.name,v.name); assert(f.lists.__text:find("Mine") or core.Docked()); return l end

@@ -12,7 +12,7 @@ Gear data comes from WowSims. Healer lists are blank for now: copy one to fill i
 ## Using it
 
 Open it with `/tzt`, the minimap button or the tab on
-the character sheet. It starts on your own class and spec when you log in. Its settings are in the game's options under AddOns: click the gear at the top right of the window, or type `/tzt settings`.
+the character sheet. It starts on your own class and spec when you log in. Its settings are in the game's options under AddOns: click the gear under the portrait at the window's top left, or type `/tzt settings`.
 
 The wardrobe opens at the left, where the game's own windows do. With one of those open, such as your professions,
 it sits to its right, and moves as they open and close. Turn off **Snap to game windows** in the settings to drag
@@ -67,6 +67,7 @@ cargo addon setup     # once
 cargo addon dev       # point the game at this checkout, then /reload after each change
 cargo addon dev NAME  # or at another worktree, by its name or branch; "main" is the main checkout
 cargo addon dev list  # the worktrees, and which one the game uses
+cargo addon screenshots  # the newest release without its version, for screenshots
 cargo addon test
 ```
 
