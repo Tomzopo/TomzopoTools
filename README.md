@@ -18,7 +18,7 @@ The wardrobe opens at the left, where the game's own windows do. With one of tho
 it sits to its right, and moves as they open and close. Turn off **Snap to game windows** in the settings to drag
 it anywhere; it then opens where you left it.
 
-The dropdown under the list is for presets: combinations of the list's own items, such as what to wear for a boss. It's on **BiS**, and grey for
+The dropdown under the list is for presets: combinations of the list's own items, such as what to wear for a boss, or **Realistic**, a Tier 1 that's easier to get. It's on **BiS**, and grey for
 lists that have no presets yet. Where WowSims has a cheaper Pre-Raid list, its items are among the alternatives.
 
 The Tier 1 and Pre-Raid lists can't be changed, but you can copy them. The **Manage lists** button, or the same at the end of the list dropdown, opens a window with

@@ -94,6 +94,8 @@ pub enum Source {
     File(String),
     /// one of them, with the items of a cheaper one as its alternatives
     Cheaper(String, String),
+    /// one of them, with a more realistic one as its preset `REALISTIC`, and that one's items as its alternatives
+    Realistic(String, String),
     /// Another site's. No list uses these now: see "Data sources" in CLAUDE.md. The addon can show them, so this stays.
     #[cfg_attr(not(test), allow(dead_code))]
     Guide(Box<Guide>),
@@ -117,6 +119,8 @@ struct Preset {
 /// The ready-made presets, picked by hand, since WowSims has none. Only the slots that differ from the list, and names short enough for the dropdown.
 /// There are none yet: the one in the working copy is an example in Gear.lua, cut from releases.
 const PRESETS: &[Preset] = &[];
+
+const REALISTIC: &str = "Realistic";
 
 /// The other slot for a ring or trinket, or the same slot.
 fn pair(slot: i64) -> i64 {
@@ -161,6 +165,9 @@ pub fn file(folder: &str, name: &str) -> Source {
 fn two(folder: &str, best: &str, pre: &str) -> Lists {
     vec![("BiS".into(), file(folder, best)), ("PreBiS".into(), file(folder, pre))]
 }
+fn realistic(folder: &str, best: &str, realistic: &str, pre: &str) -> Lists {
+    vec![("BiS".into(), Source::Realistic(format!("{folder}/{best}"), format!("{folder}/{realistic}"))), ("PreBiS".into(), file(folder, pre))]
+}
 fn only(label: &str, folder: &str, name: &str) -> Lists {
     vec![(label.into(), file(folder, name))]
 }
@@ -179,6 +186,23 @@ fn hunter(kind: &str) -> Lists {
 fn cheaper(gear: &Gear, cheap: &Gear) -> BTreeMap<i64, Vec<i64>> {
     let listed = |slot: i64, id: i64| [slot, pair(slot)].iter().any(|s| gear.get(s).is_some_and(|i| i.id == id));
     cheap.iter().filter(|(slot, item)| !listed(**slot, item.id)).map(|(slot, item)| (*slot, vec![item.id])).collect()
+}
+
+/// What a preset has to change in the main list to wear another: (slot, item), with 0 for a slot the other leaves empty. Two rings or trinkets
+/// may be the other way round in it, so what the main list has too stays in its slot.
+fn differs(gear: &Gear, other: &Gear) -> Vec<(i64, i64)> {
+    let id = |gear: &Gear, slot: i64| gear.get(&slot).map_or(0, |i| i.id);
+    let mut slots: Vec<i64> = gear.keys().chain(other.keys()).copied().collect();
+    slots.sort();
+    slots.dedup();
+    let wanted = |slot: i64| {
+        let (first, second) = (slot.min(pair(slot)), slot.max(pair(slot)));
+        let same = |a: i64, b: i64| id(gear, a) != 0 && id(gear, a) == id(other, b);
+        let straight = same(first, first) || same(second, second);
+        let crossed = first != second && !straight && (same(first, second) || same(second, first));
+        id(other, if crossed { pair(slot) } else { slot })
+    };
+    slots.into_iter().map(|s| (s, wanted(s))).filter(|&(s, item)| item != id(gear, s)).collect()
 }
 
 /// The specs and their lists. What WowSims has added since is put in by new_lists.rs, where it can be.
@@ -217,8 +241,8 @@ fn classes() -> Vec<(&'static str, Vec<Spec>)> {
                 build("Balanced", "Spell_Holy_DevotionAura", two(prot, "balanced_bis.gear.siml", "balanced_prebis.gear.siml")),
                 build("Offensive", "Spell_Holy_SealOfFury", only("PreBiS", prot, "offensive_prebis.gear.siml"))]),
             spec("Retribution", "Spell_Holy_AuraOfLight", vec![
-                build("Unsealed Wrath", "Ability_ThunderClap", two(ret, "p1_unsealed_wrath.gear.siml", "default.gear.siml")),
-                build("Holy Shock", "Spell_Holy_SearingLight", two(ret, "p1_holy_shock.gear.siml", "holy_shock.gear.siml"))])]),
+                build("Unsealed Wrath", "Ability_ThunderClap", realistic(ret, "p1_unsealed_wrath.gear.siml", "p1_realistic_unsealed_wrath.gear.siml", "default.gear.siml")),
+                build("Holy Shock", "Spell_Holy_SearingLight", realistic(ret, "p1_holy_shock.gear.siml", "p1_realistic_holy_shock.gear.siml", "holy_shock.gear.siml"))])]),
         ("PRIEST", vec![
             spec("Discipline", "Spell_Holy_WordFortitude", healer()),
             spec("Holy", "Spell_Holy_GreaterHeal", healer()),
@@ -402,6 +426,7 @@ impl Builder {
     fn list(&mut self, label: &str, source: &Source, presets: &[&Preset]) -> Result<String> {
         self.lists += 1;
         let mut alts = BTreeMap::new();
+        let mut presets: Vec<(&str, Vec<(i64, i64)>)> = presets.iter().map(|p| (p.name, p.items.to_vec())).collect();
         let (gear, guide) = match source {
             Source::Blank => {
                 self.blank += 1;
@@ -415,6 +440,14 @@ impl Builder {
                 self.files.extend([path.clone(), cheap.clone()]);
                 let gear = self.load(path)?;
                 alts = cheaper(&gear, &self.load(cheap)?);
+                (gear, None)
+            }
+            Source::Realistic(path, realistic) => {
+                self.files.extend([path.clone(), realistic.clone()]);
+                let (gear, other) = (self.load(path)?, self.load(realistic)?);
+                ensure!(other.len() >= FULL, "only {} items in {realistic}", other.len());
+                alts = cheaper(&gear, &other);
+                presets.insert(0, (REALISTIC, differs(&gear, &other)));
                 (gear, None)
             }
             Source::Guide(guide) => {
@@ -451,9 +484,9 @@ impl Builder {
             lua += &format!(", alts = {{ {} }}", join(alts, ", "));
         }
         let mut situational: BTreeMap<i64, Vec<i64>> = BTreeMap::new();
-        for preset in presets {
-            for &(slot, id) in preset.items {
-                ensure!(SLOTS.iter().any(|s| s.1 == slot), "no slot {slot} in the preset {}", preset.name);
+        for (name, items) in &presets {
+            for &(slot, id) in items {
+                ensure!(SLOTS.iter().any(|s| s.1 == slot), "no slot {slot} in the preset {name}");
                 let has = |ids: &BTreeMap<i64, Vec<i64>>| [slot, pair(slot)].iter().any(|s| ids.get(s).is_some_and(|ids| ids.contains(&id)));
                 let listed = [slot, pair(slot)].iter().any(|s| gear.get(s).is_some_and(|i| i.id == id));
                 if id != 0 && !listed && !has(&alts) && !has(&situational) {
@@ -466,8 +499,8 @@ impl Builder {
             lua += &format!(", situational = {{ {} }}", join(situational.iter().map(|(s, ids)| format!("[{s}] = {{ {} }}", join(ids, ", "))), ", "));
         }
         if !presets.is_empty() {
-            let items = |p: &Preset| join(p.items.iter().map(|(s, id)| format!("[{s}] = {id}")), ", ");
-            let each = presets.iter().map(|p| format!("{{ name = {}, items = {{ {} }} }}", q(p.name), items(p)));
+            let items = |items: &[(i64, i64)]| join(items.iter().map(|(s, id)| format!("[{s}] = {id}")), ", ");
+            let each = presets.iter().map(|(name, i)| format!("{{ name = {}, items = {{ {} }} }}", q(name), items(i)));
             lua += &format!(", presets = {{ {} }}", join(each, ", "));
         }
         if let Some(tier) = guide.and_then(|g| g.tier.as_ref()) {
@@ -604,7 +637,7 @@ pub fn run(repo: &Path, out: &Path) -> Result<Vec<String>> {
                 // the same consumables for all its lists; no off hand if the lists have none
                 let off_hand = match &v.lists[0].1 {
                     Source::Blank => true,
-                    Source::File(path) | Source::Cheaper(path, _) => b.load(path)?.contains_key(&OFF_HAND),
+                    Source::File(path) | Source::Cheaper(path, _) | Source::Realistic(path, _) => b.load(path)?.contains_key(&OFF_HAND),
                     Source::Guide(guide) => guide.gear.contains_key(&OFF_HAND),
                 };
                 let set = consumes.recommended(&consumables::preset(class, spec.name, v.name)?, off_hand)?;
@@ -752,6 +785,15 @@ mod tests {
         // another head, the same neck, one of the rings in the other slot and a new one, and an off hand the main list has none of
         let cheap = gear(&[(1, 11), (2, 20), (11, 31), (12, 32), (16, 40), (17, 50)]);
         assert_eq!(cheaper(&main, &cheap), BTreeMap::from([(1, vec![11]), (12, vec![32]), (17, vec![50])]));
+    }
+
+    #[test]
+    fn realistic_lists_are_presets() {
+        let gear = |items: &[(i64, i64)]| -> Gear { items.iter().map(|&(s, id)| (s, Item { id, suffix: None, enchant: None })).collect() };
+        let main = gear(&[(1, 10), (2, 20), (11, 30), (12, 31), (13, 50), (14, 51), (16, 40), (17, 41)]);
+        // another head, the same neck, one of the rings in the other slot, both trinkets the other way round, and a two-handed weapon
+        let other = gear(&[(1, 11), (2, 20), (11, 31), (12, 32), (13, 51), (14, 50), (16, 42)]);
+        assert_eq!(differs(&main, &other), [(1, 11), (11, 32), (16, 42), (17, 0)]);
     }
 
     #[test]
