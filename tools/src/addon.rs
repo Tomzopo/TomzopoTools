@@ -1,6 +1,6 @@
 //! Switches the game between the working copy and a release, and builds releases.
 use crate::{
-    build_data, site,
+    build_data, check_zip, site,
     test_addon::{self, ALL, CORE, GEAR},
     util::{re, read},
 };
@@ -26,13 +26,14 @@ cargo addon data           refresh the gear lists and consumables from WowSims, 
 cargo addon tag feature    test, tag this commit as the next beta and build a zip: v1.2.3 to v1.3.0-beta
 cargo addon tag fix        the same for bug fixes and very minor features: v1.2.3 to v1.2.4-beta
 cargo addon tag vX         the same with a version of your own, like v2.0.0 or v2.0.0-beta
+cargo addon check-zip FILE check a release's zip, built here or published; its name has to say the version
 cargo addon setup          build the tools; needs Rust. The others do it too if needed
 
 On Windows, or anywhere else: cargo addon dev, cargo addon test and so on, from the top folder.
 WOW_ADDONS is the game's AddOns folder, if it isn't found by itself.";
 
 /// Files by their path, with / between folders.
-type Files = BTreeMap<String, Vec<u8>>;
+pub type Files = BTreeMap<String, Vec<u8>>;
 
 /// The checkout these tools are in. Cargo says where when it runs them, in case it has moved since they were built.
 pub fn repo() -> Result<PathBuf> {
@@ -258,13 +259,18 @@ fn working_files(repo: &Path) -> Result<Files> {
     Ok(files)
 }
 
-/// The addons, and anything else asked for, as they were at a tag.
-fn tagged_files(repo: &Path, tag: &str, more: &[&str]) -> Result<Files> {
+/// The addons, and anything else asked for, as they were at a tag or commit.
+fn tagged_files(repo: &Path, at: &str, more: &[&str]) -> Result<Files> {
     // Git on Windows would otherwise give them Windows line endings
-    let mut args = vec!["-c", "core.autocrlf=false", "-c", "core.eol=lf", "archive", "--format=zip", tag];
+    let mut args = vec!["-c", "core.autocrlf=false", "-c", "core.eol=lf", "archive", "--format=zip", at];
     args.extend(ALL);
     args.extend(more);
-    let mut zip = ZipArchive::new(Cursor::new(git_bytes(repo, &args)?))?;
+    read_zip(git_bytes(repo, &args)?)
+}
+
+/// What's in a zip, without its entries for folders.
+pub fn read_zip(bytes: Vec<u8>) -> Result<Files> {
+    let mut zip = ZipArchive::new(Cursor::new(bytes))?;
     let mut files = Files::new();
     for i in 0..zip.len() {
         let mut file = zip.by_index(i)?;
@@ -322,7 +328,7 @@ fn write_files(files: &Files, folder: &Path) -> Result<()> {
     Ok(())
 }
 
-fn write_zip(files: &Files, path: &Path) -> Result<()> {
+pub fn write_zip(files: &Files, path: &Path) -> Result<()> {
     // Zips have local time, to two seconds
     let now = Local::now().format("%Y %m %d %H %M %S").to_string();
     let now: Vec<u16> = now.split(' ').map(str::parse).collect::<Result<_, _>>()?;
@@ -475,7 +481,11 @@ pub fn test(repo: &Path) -> Result<()> {
     show(Command::new(cargo).args(["test", "-q", "--locked", "--manifest-path"]).arg(repo.join("tools").join("Cargo.toml")))?; // the tools' own
     test_addon::run(repo, false)?;
     let mut files = working_files(repo)?; // again as a release has it
-    finish_release(&mut files, "v0.0.0")?;
+    for name in LICENCES {
+        files.insert(name.into(), fs::read(repo.join(name)).with_context(|| format!("no {name}"))?);
+    }
+    pack(&mut files, "v0.0.0")?;
+    check_zip::check(&files, "v0.0.0")?;
     let folder = tempfile::tempdir()?;
     write_files(&files, folder.path())?;
     test_addon::run(folder.path(), true)?;
@@ -509,25 +519,36 @@ pub fn tag(repo: &Path, which: Option<&str>) -> Result<()> {
     ensure!(!has_tag(repo, &tag)?, "{tag} already exists.");
     ensure!(git_text(repo, &["status", "--porcelain"])?.is_empty(), "Commit your changes first.");
     test(repo)?;
-    show(&mut git(repo, &["tag", "-a", &tag, "-m", &tag]))?;
+    // Tagged last, so there's no tag if the zip is wrong
+    let files = package(repo, "HEAD", &tag)?;
+    check_zip::check(&files, &tag)?;
     let zip = format!("{CORE}-{tag}.zip");
     fs::create_dir_all(repo.join("dist"))?;
-    write_zip(&package(repo, &tag)?, &repo.join("dist").join(&zip))?;
+    write_zip(&files, &repo.join("dist").join(&zip))?;
+    show(&mut git(repo, &["tag", "-a", &tag, "-m", &tag]))?;
     println!("Tagged {tag} and built dist/{zip}");
-    println!("To send it to GitHub: git push origin main {tag}");
+    println!("Pushing it publishes it right away, on CurseForge and GitHub: git push origin {tag}");
     Ok(())
 }
 
-/// What goes in a release's zip.
-fn package(repo: &Path, tag: &str) -> Result<Files> {
-    let licences = ["LICENSE", "THIRD_PARTY.md"]; // both have to go with it
-    let mut files = tagged_files(repo, tag, &licences)?;
-    finish_release(&mut files, tag)?;
-    for name in licences {
+/// What goes in a release's zip, from a commit.
+fn package(repo: &Path, at: &str, tag: &str) -> Result<Files> {
+    let mut files = tagged_files(repo, at, &LICENCES)?;
+    pack(&mut files, tag)?;
+    Ok(files)
+}
+
+/// Both have to go with every release.
+pub const LICENCES: [&str; 2] = ["LICENSE", "THIRD_PARTY.md"];
+
+/// Makes a release of the files, with the licences in the core's folder.
+fn pack(files: &mut Files, tag: &str) -> Result<()> {
+    finish_release(files, tag)?;
+    for name in LICENCES {
         let licence = files.remove(name).with_context(|| format!("no {name}"))?;
         files.insert(format!("{CORE}/{name}"), licence);
     }
-    Ok(files)
+    Ok(())
 }
 
 #[cfg(test)]
@@ -662,15 +683,7 @@ mod tests {
         let f = folders();
         let path = f.kept.with_extension("zip");
         write_zip(&made_up("v1.2.3"), &path).unwrap();
-        let mut zip = ZipArchive::new(fs::File::open(path).unwrap()).unwrap();
-        let mut found = Files::new();
-        for i in 0..zip.len() {
-            let mut file = zip.by_index(i).unwrap();
-            let mut bytes = vec![];
-            file.read_to_end(&mut bytes).unwrap();
-            found.insert(file.name().unwrap().into_owned(), bytes);
-        }
-        assert_eq!(found, made_up("v1.2.3"));
+        assert_eq!(read_zip(fs::read(path).unwrap()).unwrap(), made_up("v1.2.3"));
     }
 
     #[test]

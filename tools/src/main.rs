@@ -2,6 +2,7 @@
 //! Run through `cargo addon`, from the top folder (.cargo/config.toml).
 mod addon;
 mod build_data;
+mod check_zip;
 mod consumables;
 mod factions;
 mod new_lists;
@@ -36,6 +37,7 @@ fn main() -> Result<()> {
         (["status"], []) => addon::status(&repo)?,
         (["tag"], []) => addon::tag(&repo, None)?,
         (["tag", which], []) => addon::tag(&repo, Some(which))?,
+        (["check-zip", file], []) => check_zip::run(Path::new(file))?,
         (["test"], []) => addon::test(&repo)?,
         (["test", dir], []) => test_addon::run(Path::new(dir), false)?,
         (["test", dir], ["--release"]) => test_addon::run(Path::new(dir), true)?,
