@@ -12,8 +12,8 @@ ns.SLOT_INFO = {
   [8] = { "FeetSlot", "Feet" }, [9] = { "WristSlot", "Wrists" }, [10] = { "HandsSlot", "Hands" },
   [11] = { "Finger0Slot", "Ring 1" }, [12] = { "Finger1Slot", "Ring 2" },
   [13] = { "Trinket0Slot", "Trinket 1" }, [14] = { "Trinket1Slot", "Trinket 2" },
-  [15] = { "BackSlot", "Back" }, [16] = { "MainHandSlot", "Main hand" },
-  [17] = { "SecondaryHandSlot", "Off hand" }, [18] = { "RangedSlot", "Ranged / relic" },
+  [15] = { "BackSlot", "Back" }, [16] = { "MainHandSlot", "Main Hand" },
+  [17] = { "SecondaryHandSlot", "Off Hand" }, [18] = { "RangedSlot", "Ranged / Relic" },
 }
 
 local EQUIP_SLOTS = {

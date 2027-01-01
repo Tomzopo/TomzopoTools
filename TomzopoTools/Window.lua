@@ -129,7 +129,7 @@ local function CreateSelectors()
       end
     end
   end)
-  f.heading = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  f.heading = f:CreateFontString(nil, "OVERLAY", ns.Font("GameFontNormal"))
 end
 
 ---------------------------------------------------------------- building the window
@@ -172,7 +172,7 @@ local function ProgressBar()
   bar.flare:SetPoint("RIGHT", bar.fill, "RIGHT")
   bar.flare:SetBlendMode("ADD")
   bar.flare:SetDesaturated(true)
-  bar.text = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmallOutline")
+  bar.text = bar:CreateFontString(nil, "OVERLAY", ns.Font("GameFontHighlightSmallOutline"))
 
   local part, inside, tall = 0, 0, 0
   local left, right, top, bottom -- the part of the fill's art that's used
@@ -319,7 +319,7 @@ local function CreateWindow()
   end, function() ns.OpenSettings() end)
   ns.CallModules("Create", f)
 
-  f.credit = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  f.credit = f:CreateFontString(nil, "OVERLAY", ns.Font("GameFontDisableSmall"))
   f.credit:SetPoint("RIGHT", f, "TOPRIGHT", -14, -71) -- level with the second row of dropdowns
   f.credit:SetJustifyH("RIGHT")
   f.credit:SetWordWrap(false)
