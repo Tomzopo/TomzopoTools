@@ -48,7 +48,7 @@ local function FillLink(box, url)
   box:HighlightText()
 end
 StaticPopupDialogs["TOMZOPOTOOLS_LINK"] = {
-  text = "%s\n\nPress " .. (IsMacClient and IsMacClient() and "Cmd" or "Ctrl") .. "+C to copy the link, then paste it into your browser.",
+  text = "%s\n\nPress " .. (IsMacClient and IsMacClient() and "Cmd" or "Ctrl") .. "+C to copy %s",
   button1 = CLOSE or "Close", hasEditBox = true, editBoxWidth = 320, maxLetters = 0,
   timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
   OnShow = function(self, url)
@@ -63,10 +63,10 @@ StaticPopupDialogs["TOMZOPOTOOLS_LINK"] = {
   EditBoxOnEnterPressed = function(self) self:GetParent():Hide() end,
   EditBoxOnEscapePressed = function(self) self:GetParent():Hide() end,
 }
--- Nothing uses it now: it's kept for the list browser to come, to show where a list is from.
-function ns.ShowLink(title, url)
+-- what: the end of the sentence about copying it, for text that isn't a link.
+function ns.ShowLink(title, url, what)
   StaticPopup_Hide("TOMZOPOTOOLS_LINK") -- so a second link replaces the first
-  local dialog = StaticPopup_Show("TOMZOPOTOOLS_LINK", title, nil, url)
+  local dialog = StaticPopup_Show("TOMZOPOTOOLS_LINK", title, what or "the link, then paste it into your browser.", url)
   if dialog and ns.PopupEditBox(dialog):GetText() ~= url then
     FillLink(ns.PopupEditBox(dialog), url)
   end
@@ -475,6 +475,62 @@ function ns.Grip(row)
   function grip:SetShown(on) for _, dot in ipairs(self.dots) do dot:SetShown(on) end end
   grip:Light(false)
   return grip
+end
+
+-- Dragging a list's rows: an icon under the mouse, a gold line where it would go, and the list scrolls near its ends. target() is called
+-- all the while: it returns the row the line goes over, and true for under it instead, or nil for no line.
+-- drag:Begin(row, icon, what) starts; drag.what is there until drag:End().
+function ns.RowDrag(list, target)
+  local drag = CreateFrame("Frame", nil, UIParent)
+  drag:Hide()
+  drag:SetSize(30, 30)
+  drag:SetFrameStrata("TOOLTIP")
+  drag.icon = drag:CreateTexture(nil, "ARTWORK")
+  drag.icon:SetAllPoints()
+  drag.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+  local line = CreateFrame("Frame", nil, list.child)
+  line:SetHeight(3)
+  line:Hide()
+  local color = line:CreateTexture(nil, "OVERLAY")
+  color:SetAllPoints()
+  color:SetColorTexture(1, 0.82, 0, 0.9)
+  drag.line = line
+  local function Update(self, elapsed)
+    local x, y = GetCursorPosition()
+    local scale = UIParent:GetEffectiveScale()
+    self:ClearAllPoints()
+    self:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x / scale, y / scale)
+    local row, under = target()
+    line:SetShown(row ~= nil)
+    if row then
+      local edge = under and "BOTTOM" or "TOP"
+      line:SetFrameLevel(row:GetFrameLevel() + 5)
+      line:ClearAllPoints()
+      line:SetPoint("LEFT", row, edge .. "LEFT")
+      line:SetPoint("RIGHT", row, edge .. "RIGHT")
+    end
+    local top, bottom = list:GetTop(), list:GetBottom()
+    if not (top and bottom) then return end
+    y = y / list:GetEffectiveScale()
+    if y > top - 14 then list:ScrollBy(-200 * elapsed) elseif y < bottom + 14 then list:ScrollBy(200 * elapsed) end
+  end
+  drag:SetScript("OnUpdate", Update)
+  function drag:Begin(row, icon, what)
+    self.what = what
+    self.icon:SetTexture(icon)
+    GameTooltip:Hide()
+    row:Press(false)
+    row:SetAlpha(0.4)
+    Update(self, 0)
+    self:Show()
+  end
+  function drag:End()
+    self.what = nil
+    self:Hide()
+    line:Hide()
+    for _, r in ipairs(list.rows) do r:SetAlpha(1) end
+  end
+  return drag
 end
 
 -- A darker band across the top of a page for its name, ending in the sheet's metal divider. Call band:Fit(width) when that changes.

@@ -34,7 +34,7 @@ hooksecurefunc=function(name,fn) local old=_G[name]; _G[name]=function(...) old(
 PlaySound=noop; HandleModifiedItemClick=noop; IsModifiedClick=function() return false end
 GetCursorInfo=function() if cursor then return "item",cursor end end; ClearCursor=function() cursor=nil end
 GetInventorySlotInfo=function(n) return 1,"tex" end; UnitClass=function() return "Druid","DRUID" end; UnitRace=function() return "Troll","Troll",8 end
-local function lists(fn) local i=0; TomzopoToolsFrame.lists.__gen(nil,{CreateRadio=function(_,name,isSel,pick) i=i+1; fn(i,name,isSel,pick) end}); return i end
+local function lists(fn) local i=0; TomzopoToolsFrame.lists.__gen(nil,{CreateTitle=noop,CreateDivider=noop,CreateButton=noop,CreateRadio=function(_,name,isSel,pick) i=i+1; fn(i,name,isSel,pick) end}); return i end
 function numLists() return lists(noop) end
 function curList() local hit; lists(function(i,_,isSel) if isSel() then assert(not hit,"two lists selected"); hit=i end end); return hit end
 function pickList(n) local done; lists(function(i,name,isSel,pick) if i==n then pick(); assert(isSel() and TomzopoToolsFrame.lists.__text==name); done=true end end); assert(done) end

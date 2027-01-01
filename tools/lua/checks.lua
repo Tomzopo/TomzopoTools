@@ -3,6 +3,7 @@ for _,m in ipairs({ns.Classes,con.Classes}) do local n=0; for c in pairs(m) do n
   for c,list in pairs(core.Classes) do assert(#m[c]==#list); for i,sp in ipairs(list) do assert(m[c][i].name==sp.name and #m[c][i].versions==#sp.versions)
     for j,v in ipairs(sp.versions) do assert(m[c][i].versions[j].name==v.name) end end end end
 login(); ev.__s.OnEvent(ev,"BAG_UPDATE_DELAYED"); flush()
+gear.CanChange=function() return true end -- these change the provided lists, which players can't; browser.lua checks that they can't
 TomzopoTools_Toggle()
 local f=TomzopoToolsFrame
 assert(f:IsShown() and f.specDropdown.__text:find("Balance") and f.classDropdown:IsShown() and not f.dropdown:IsShown(), f.specDropdown.__text)
@@ -43,12 +44,12 @@ do local db=TomzopoToolsGearDB; TomzopoToolsGearDB={bis={k={[1]={5,6}}},added={k
 noop2=function() end
 -- walk every class, spec, version and list through the real controls
 local n,specs=0,0
-local function radios(dd,fn) dd.__gen(nil,{CreateTitle=noop2,CreateRadio=function(_,name,isSel,pick) fn(name,isSel,pick) end}) end
+local function radios(dd,fn) dd.__gen(nil,{CreateTitle=noop2,CreateDivider=noop2,CreateButton=noop2,CreateRadio=function(_,name,isSel,pick) fn(name,isSel,pick) end}) end
 -- the lists only change in edit mode, which ends when the window closes
 function edit(on) if f.flyout.editing~=on then f.editButton.__s.OnClick(f.editButton) end end
 local function pickClass(c) local hit; radios(f.classDropdown,function(name,isSel,pick) if name:lower():find("classicon_"..c:lower()) then hit=true; pick(); assert(isSel()) end end); assert(hit,c) end
 local function pickSpec(i) local k=0; radios(f.specDropdown,function(name,isSel,pick) k=k+1; if k==i then pick(); assert(isSel()) end end); assert(k>=i) end
-local function versions(fn) f.dropdown.__gen(nil,{CreateTitle=noop2,CreateRadio=function(_,name,isSel,pick) fn(name,isSel,pick) end}) end
+local function versions(fn) f.dropdown.__gen(nil,{CreateTitle=noop2,CreateDivider=noop2,CreateButton=noop2,CreateRadio=function(_,name,isSel,pick) fn(name,isSel,pick) end}) end
 local function madeUp(class,i) pickClass(class); pickSpec(i); local hit; versions(function(name,_,pick) if name=="Made up" then hit=true; pick() end end); assert(hit); local v=ns.Classes[class][i].versions; return v[#v].sets end
 for c,list in pairs(ns.Classes) do pickClass(c)
   assert(f.classDropdown.__text:lower():find("classicon_"..c:lower()))

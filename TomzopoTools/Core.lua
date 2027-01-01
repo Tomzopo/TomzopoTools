@@ -27,9 +27,10 @@ ns.selected = {} -- class, spec and version, the last two from ns.Classes. Only 
 --   Refresh()                       draws its tab
 --   Expand()                        the panel beside the sheet is about to become the full window: anything saved under
 --                                   "sheet" (ns.PlaceKey) should go under "last" too, so it shows the same
---   Credit(), Source()              who its data is from: the text, and a name and link. Nothing shows them now: they're kept
---                                   for a list browser to come
---   VersionMenu(root, version)      splits versions further, in the one dropdown there is on the sheet
+--   Credit(), Source()              who its data is from: the text, and a name and link. Gear's list browser shows its
+--                                   own
+--   VersionMenu(root, version)      splits versions further, in the one dropdown there is on the sheet. Called for each version in
+--                                   turn, and says which it is
 ns.modules = {}
 ns.pages = {} -- the ones with a tab
 function ns.RegisterModule(module)

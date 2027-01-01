@@ -21,6 +21,8 @@ const BUILD_TAG: &str = include_str!("../lua/build_tag.lua");
 const UPDATES: &str = include_str!("../lua/updates.lua");
 const MADE_UP: &str = include_str!("../lua/made_up.lua");
 const MADE_UP_CONSUMES: &str = include_str!("../lua/made_up_consumes.lua");
+const LISTS: &str = include_str!("../lua/lists.lua");
+const BROWSER: &str = include_str!("../lua/browser.lua");
 const SHEET: &str = include_str!("../lua/sheet.lua");
 const ALONE: &str = include_str!("../lua/alone.lua");
 const ALONE_GEAR: &str = include_str!("../lua/alone_gear.lua");
@@ -48,7 +50,7 @@ impl Addons {
                 }
                 files
             }
-            GEAR => vec!["Data.lua", "Gear.lua", "UI.lua"],
+            GEAR => vec!["Data.lua", "Gear.lua", "Lists.lua", "UI.lua", "Browser.lua", "ListEditor.lua"],
             _ => vec!["Data.lua", "Consumables.lua", "UI.lua"],
         }
     }
@@ -118,6 +120,7 @@ impl Addons {
             }
         }
         g.set("core", spaces.get::<Table>(CORE)?)?;
+        g.set("gear", spaces.get::<Value>(GEAR)?)?;
         g.set("con", spaces.get::<Value>(CONS)?)?;
         // ns finds what's in any of them, the gear's first
         let find: Function = game
@@ -166,6 +169,9 @@ pub fn run(folder: &Path, release: bool) -> Result<()> {
 
     run_checks(&game, "build_tag.lua", BUILD_TAG)?;
     run_checks(&game, "updates.lua", UPDATES)?;
+
+    addons.alone(&[GEAR], &[("lists.lua", LISTS)])?;
+    addons.alone(&[GEAR], &[("browser.lua", BROWSER)])?;
 
     // Each module on its own. With only one there are no tabs, and a tab saved for one that's off is ignored.
     let (gear, consumes) = (("", "ID,OTHER=\"gear\",\"consumes\" "), ("", "ID,OTHER=\"consumes\",\"gear\" "));
