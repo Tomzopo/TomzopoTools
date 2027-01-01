@@ -297,7 +297,7 @@ made-up lists. Leave that code in.
 - Class and spec are one dropdown with icons (`f.specDropdown`), not icon rows or side tabs: each class opens a submenu of its specs, and picking
   one picks both. Closed it says both, in the class's colour. On the sheet it's just your own specs. They were two dropdowns before.
   The full window's header has two columns of dropdowns (`COLUMN_X` and `ns.COLUMN2_X` in Window.lua): this over the version, and the lists over the preset.
-  The version is always shown, grey when the spec has only one. Those without a name of their own say Standard.
+  The version is always shown, with only the versions that have the open recommended list (Feral's Tier 1 is just Cat's), and grey when that's only one. Those without a name of their own say Standard.
 - The preset dropdown (`f.preset` in Gear's UI.lua) picks a combination of the list's own items, such as for a boss: it changes what's in use, not the list, and has no items
   of its own. `list.presets` is `{ { name, items = { [slot] = id, or 0 for empty } } }` (`ns.PresetItem` in Gear.lua); slots that aren't in one, or whose item isn't in the
   list any more, keep their BiS. The one picked is `TomzopoToolsGearCharDB.presets`, by `ns.SetKey`. On a slot's page the preset's item is under Equipped, and the BiS in its old place (`ns.GetOptions`).
