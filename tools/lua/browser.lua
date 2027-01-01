@@ -12,7 +12,7 @@ local dialog; StaticPopup_Show=function(which,a,b,data) local box={GetText=funct
   dialog={which=which,title=a,data=data,editBox=box}; local d=StaticPopupDialogs[which]; if d.OnShow then d.OnShow(dialog,data) end; return dialog end
 StaticPopup_Hide=function() end
 local function accept(text) local d=dialog; dialog=nil; if text then d.editBox.t=text end; StaticPopupDialogs[d.which].OnAccept(d,d.data) end
-login(); local db,char=TomzopoToolsGearDB,TomzopoToolsGearCharDB
+login(); local db,char=TomzopoToolsGearDB,TomzopoToolsGearCharDB; local place=TomzopoToolsDB
 -- changes from before become a list on login, and the player is told
 assert(#said==1 and said[1]:find("lists of your own") and next(db.custom)==nil and ns.MyLists("DRUID","Balance")[1].name=="My Tier 1")
 TomzopoTools_Toggle(); local f=TomzopoToolsFrame
@@ -91,10 +91,10 @@ core.Select("DRUID","Balance"); assert(rows():find("BiS 2") and not rows():find(
 row("BiS").__s.OnClick(row("BiS"),"LeftButton"); options("BiS"); menu.Duplicate(); assert(dialog.editBox.t=="BiS copy"); accept(); assert(first()==902 and row("BiS copy").selected and ns.MyLists("DRUID","Balance")[5].heading=="PvP")
 row("BiS").__s.OnClick(row("BiS"),"LeftButton"); assert(next(db.custom)); options("BiS"); menu.Delete(); assert(dialog.title=="BiS"); accept(); assert(next(db.custom)==nil and first()==278457 and char.list.last=="BiS" and row("Tier 1").selected and not rows():find("BiS,"))
 -- it attaches to the window's side, pops out again, and closes only when it's closed itself
-f.__r,f.__l=1000,16; b.attach.__s.OnClick(b.attach); assert(db.browserAttached and b.attach.__text=="Pop out" and b.__pt[1]=="TOPLEFT" and b.__pt[2]==f and b.__h==f.__h and f.pages.gear.__pt[2]==b,"the tabs should be on its edge")
-f.__r,f.__l=1900,920; core.ApplyLayout(); assert(b.__pt[1]=="TOPRIGHT" and f.pages.gear.__pt[2]==f,"no room on the right"); f.__r,f.__l=1000,16; core.ApplyLayout(); assert(f.pages.gear.__pt[2]==b); b:Hide(); assert(f.pages.gear.__pt[2]==f,"closed, it kept the tabs"); ns.OpenBrowser(); b.attach.__s.OnClick(b.attach); assert(not db.browserAttached and b.__pt[1]=="CENTER")
-b.__s.OnDragStop(b); assert(db.browserPos); ns.PlaceBrowser(false); assert(not b:IsShown()); ns.PlaceBrowser(true); assert(b:IsShown(),"it should come back with the gear tab")
-b:Hide(); ns.PlaceBrowser(true); assert(not b:IsShown(),"closed, it came back")
+f.__r,f.__l=1000,16; b.attach.__s.OnClick(b.attach); assert(place.browserAttached and b.attach.__text=="Pop out" and b.__pt[1]=="TOPLEFT" and b.__pt[2]==f and b.__h==f.__h and f.pages.gear.__pt[2]==b,"the tabs should be on its edge")
+f.__r,f.__l=1900,920; core.ApplyLayout(); assert(b.__pt[1]=="TOPRIGHT" and f.pages.gear.__pt[2]==f,"no room on the right"); f.__r,f.__l=1000,16; core.ApplyLayout(); assert(f.pages.gear.__pt[2]==b); b:Hide(); assert(f.pages.gear.__pt[2]==f,"closed, it kept the tabs"); core.OpenBrowser(); b.attach.__s.OnClick(b.attach); assert(not place.browserAttached and b.__pt[1]=="CENTER")
+b.__s.OnDragStop(b); assert(place.browserPos)
+b:Hide(); core.PlaceBrowser(); assert(not b:IsShown(),"closed, it came back")
 -- on the sheet, where one dropdown picks version and list, the player's lists come once, before the first version's
 core.Select("DRUID","Feral Bear"); ns.NewList("DRUID","Feral Bear","Tank"); local docked=core.Docked; f:Hide()
 CharacterFrame=new("f"); CharacterFrame.__shown=true; CharacterFrame.__w=540; for _,x in ipairs(frames) do if x.__ev and x.__ev.PLAYER_ENTERING_WORLD then x.__s.OnEvent(x,"PLAYER_ENTERING_WORLD") end end; flush()

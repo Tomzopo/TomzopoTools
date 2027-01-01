@@ -1,0 +1,236 @@
+-- The player's own lists, gear or consumables: what the modules' have in common. No UI in here.
+-- They belong to a class and spec, whichever version is picked, and are in the player's order, each under one of their headings. Every list has a
+-- name, an id that stays when it's renamed, its heading, and maybe an icon (the game's file number) and tags. What's in one is its module's.
+local _, ns = ...
+
+local NAME_MAX = 40 -- bytes
+local DEFAULT = "My Lists"
+
+-- What a list can be tagged with: list.tags[id] = true.
+ns.TAGS = { { id = "T", name = "Tank" }, { id = "H", name = "Healer" }, { id = "D", name = "Damage" }, { id = "E", name = "PvE" }, { id = "P", name = "PvP" } }
+
+-- A name fit to show and save: one line, without the game's colour and icon codes, and not too long. nil if nothing is left.
+function ns.CleanName(name)
+  name = (name or ""):gsub("[%c|]", " "):gsub("%s+", " "):match("^ ?(.-) ?$")
+  if #name > NAME_MAX then
+    local last = NAME_MAX
+    while last > 0 and (name:byte(last + 1) or 0) >= 128 and name:byte(last + 1) < 192 do last = last - 1 end -- not inside a letter
+    name = name:sub(1, last):gsub(" $", "")
+  end
+  return name ~= "" and name or nil
+end
+
+local function SpecKey(class, specName) return class .. "/" .. specName end
+
+-- A module's lists: the functions to read and change them. db(): its saved data, which keeps them in lists["CLASS/Spec"], the headings in
+-- headings["CLASS/Spec"] and the last id given in lastList. forget(class, specName, list), if given: a list is being deleted.
+function ns.NewBook(db, forget)
+  local book = {}
+
+  ---- lists
+  -- The player's lists for a spec. Only for reading: it's a new table when there are none.
+  function book.MyLists(class, specName) return (db().lists or {})[SpecKey(class, specName)] or {} end
+
+  function book.FindList(class, specName, id)
+    for _, list in ipairs(book.MyLists(class, specName)) do if list.id == id then return list end end
+  end
+
+  -- The name, with a number if another of the spec's lists has it.
+  local function FreeName(class, specName, name, except)
+    local taken = {}
+    for _, list in ipairs(book.MyLists(class, specName)) do if list ~= except then taken[list.name] = true end end
+    local free, n = name, 2
+    while taken[free] do free, n = name .. " " .. n, n + 1 end
+    return free
+  end
+
+  -- Saves a list's contents as a new one of the spec's, last, under its heading or the first.
+  function book.SaveList(class, specName, name, list)
+    local saved, key = db(), SpecKey(class, specName)
+    list.name = FreeName(class, specName, ns.CleanName(name) or "My list")
+    saved.lastList = (saved.lastList or 0) + 1
+    list.id = saved.lastList
+    list.heading = list.heading or book.HomeHeading(class, specName)
+    saved.lists = saved.lists or {}
+    saved.lists[key] = saved.lists[key] or {}
+    table.insert(saved.lists[key], list)
+    return list
+  end
+
+  function book.RenameList(class, specName, list, name)
+    name = ns.CleanName(name)
+    if name then list.name = FreeName(class, specName, name, list) end
+  end
+
+  function book.DeleteList(class, specName, list)
+    if forget then forget(class, specName, list) end
+    local lists = book.MyLists(class, specName)
+    for i, other in ipairs(lists) do
+      if other == list then
+        table.remove(lists, i)
+        if not lists[1] then db().lists[SpecKey(class, specName)] = nil end
+        return
+      end
+    end
+  end
+
+  -- Puts a list under a heading, in front of another there, or last.
+  function book.PlaceList(class, specName, list, heading, before)
+    if list == before then return end
+    local lists = book.MyLists(class, specName)
+    for i, other in ipairs(lists) do if other == list then table.remove(lists, i) break end end
+    local at = #lists + 1
+    for i, other in ipairs(lists) do if other == before then at = i end end
+    list.heading = heading
+    table.insert(lists, at, list)
+  end
+
+  ---- headings
+  -- The player's own, for each spec: names in order. Every list is under one, by its name. Until the player changes them there's just
+  -- the default, which is like any other: it can be renamed, or removed so there are none.
+  function book.Headings(class, specName) return (db().headings or {})[SpecKey(class, specName)] or { DEFAULT } end
+  local function OwnHeadings(class, specName) -- to change
+    local saved, key = db(), SpecKey(class, specName)
+    saved.headings = saved.headings or {}
+    saved.headings[key] = saved.headings[key] or { DEFAULT }
+    return saved.headings[key]
+  end
+
+  local function HeadingAt(class, specName, name)
+    for i, other in ipairs(book.Headings(class, specName)) do if other == name then return i end end
+  end
+
+  -- Returns the heading's name as saved. One that's there already is used again.
+  function book.AddHeading(class, specName, name)
+    name = ns.CleanName(name)
+    if name and not HeadingAt(class, specName, name) then table.insert(OwnHeadings(class, specName), name) end
+    return name
+  end
+
+  -- Where a list goes without one being picked: the first, or the default again if there are none.
+  function book.HomeHeading(class, specName) return book.Headings(class, specName)[1] or book.AddHeading(class, specName, DEFAULT) end
+
+  -- To the name of another one, the two become one.
+  function book.RenameHeading(class, specName, old, name)
+    name = ns.CleanName(name)
+    local at = HeadingAt(class, specName, old)
+    if not (name and at) or name == old then return end
+    local headings = OwnHeadings(class, specName)
+    if HeadingAt(class, specName, name) then table.remove(headings, at) else headings[at] = name end
+    for _, list in ipairs(book.MyLists(class, specName)) do if list.heading == old then list.heading = name end end
+  end
+
+  -- With the lists under it.
+  function book.DeleteHeading(class, specName, name)
+    local at = HeadingAt(class, specName, name)
+    if not at then return end
+    for _, list in ipairs(book.ListsUnder(class, specName, name)) do book.DeleteList(class, specName, list) end
+    table.remove(OwnHeadings(class, specName), at)
+  end
+
+  -- Puts a heading, with its lists, in front of another, or last.
+  function book.PlaceHeading(class, specName, name, before)
+    local at, headings = HeadingAt(class, specName, name), OwnHeadings(class, specName)
+    if not at or name == before then return end
+    table.remove(headings, at)
+    table.insert(headings, HeadingAt(class, specName, before) or #headings + 1, name)
+  end
+
+  -- The player's lists under a heading, in order. One whose heading is gone goes under the first.
+  function book.ListsUnder(class, specName, name)
+    local lists = {}
+    for _, list in ipairs(book.MyLists(class, specName)) do
+      if not HeadingAt(class, specName, list.heading) then list.heading = book.HomeHeading(class, specName) end
+      if list.heading == name then lists[#lists + 1] = list end
+    end
+    return lists
+  end
+
+  return book
+end
+
+---------------------------------------------------------------- links
+-- A list can be linked to one of another module's: opening it opens that one too. list.link is that list's id, or "recommended". Only one
+-- module's can be linked to, the one whose lists say so (linkable): consumables. Several lists can share one.
+function ns.Linkable(lists)
+  for _, page in ipairs(ns.pages) do
+    if page.lists and page.lists.linkable and page.lists ~= lists then return page end
+  end
+end
+
+-- The name of the list one is linked to, and the list unless it's the recommended one. nil without a link, or if that list is gone.
+function ns.LinkedList(lists, class, specName, list)
+  local page = list.id and list.link and ns.Linkable(lists)
+  if not page then return end
+  if list.link == "recommended" then return "Recommended" end
+  local linked = page.lists.FindList(class, specName, list.link)
+  if linked then return linked.name, linked end
+end
+
+-- Makes the linked list the one that's open in its module, from the next ns.Select.
+function ns.FollowLink(lists, class, specName, versionName, list)
+  if ns.LinkedList(lists, class, specName, list) then ns.Linkable(lists).lists.Choose(class, specName, versionName, list.link) end
+end
+
+---------------------------------------------------------------- sharing
+-- A list as text is "FORMAT!class!spec!name", then "!" and a part for its icon (i:132150), its tags (t:TP) and each thing in it, then
+-- "!" and a checksum. Its module writes those last parts and gives the format: a prefix for its kind of list, and a number to change if
+-- older versions couldn't read a new one. Two lists linked together have a + between them.
+-- Names have everything but letters and digits as %20 and so on, so chats and websites leave the text as it is, and any spaces
+-- or line breaks they add can be dropped.
+function ns.Encode(text) return (text:gsub("[^%w]", function(c) return ("%%%02X"):format(c:byte()) end)) end
+function ns.Decode(text) return (text:gsub("%%(%x%x)", function(hex) return string.char(tonumber(hex, 16)) end)) end
+
+-- Adler-32, in two halves that stay exact in the game's numbers.
+local function Checksum(text)
+  local a, b = 1, 0
+  for i = 1, #text do
+    a = (a + text:byte(i)) % 65521
+    b = (b + a) % 65521
+  end
+  return ("%04X%04X"):format(b, a)
+end
+
+function ns.PackList(format, class, specName, name, list, body)
+  local parts, tags = { format, class, ns.Encode(specName), ns.Encode(name) }, ""
+  for _, tag in ipairs(ns.TAGS) do if list.tags and list.tags[tag.id] then tags = tags .. tag.id end end
+  if type(list.icon) == "number" then parts[#parts + 1] = "i:" .. list.icon end
+  if tags ~= "" then parts[#parts + 1] = "t:" .. tags end
+  parts[#parts + 1] = body
+  local text = table.concat(parts, "!")
+  return text .. "!" .. Checksum(text)
+end
+
+-- A number from a shared list, such as an item's ID, or nil.
+function ns.ReadID(text)
+  local n = text and text:match("^%d+$") and #text <= 9 and tonumber(text)
+  return n and n > 0 and n or nil
+end
+
+-- It's from another player, so nothing in it is trusted. Returns { class, spec, name, icon, tags }, and its module's parts, or nil
+-- and what's wrong, for the player.
+function ns.UnpackList(format, text)
+  text = (text or ""):gsub("%s", "")
+  local prefix = format:match("^%u+")
+  local version = text:match("^" .. prefix .. "(%d+)!")
+  if not version then return nil, "That isn't a list from Tomzopo Tools." end
+  if prefix .. version ~= format then return nil, "That list is from another version of Tomzopo Tools. Update the addon to import it." end
+  local body, sum = text:match("^(.*)!(%x+)$")
+  if not body or sum ~= Checksum(body) then return nil, "Part of the list is missing or changed. Copy all of it and try again." end
+  local class, specName, name, rest = body:match("^%u+%d+!(%u+)!([^!]+)!([^!]+)!(.*)$")
+  specName = specName and ns.Decode(specName)
+  local spec
+  for _, s in ipairs(class and ns.Classes[class] or {}) do if s.name == specName then spec = s end end
+  if not spec then return nil, "That list is for a spec this version of Tomzopo Tools doesn't have." end
+
+  local read = { class = class, spec = specName, name = ns.CleanName(ns.Decode(name)) or "Imported list" }
+  read.icon = ns.ReadID(rest:match("^i:(%d+)") or rest:match("!i:(%d+)"))
+  local tags = rest:match("^t:(%u+)") or rest:match("!t:(%u+)") or ""
+  for _, tag in ipairs(ns.TAGS) do
+    if tags:find(tag.id, 1, true) then
+      read.tags = read.tags or {}
+      read.tags[tag.id] = true
+    end
+  end
+  return read, rest
+end

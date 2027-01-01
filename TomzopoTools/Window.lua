@@ -86,31 +86,39 @@ local function ClassLabel(c)
 end
 local function SpecLabel(s) return "|TInterface\\Icons\\" .. s.icon .. ":18:18:0:0:64:64:5:59:5:59|t " .. s.name end
 
--- The module that splits versions into lists, if there is one: on the sheet one dropdown picks both.
-local function Splitter()
-  for _, module in ipairs(ns.modules) do if module.VersionMenu then return module end end
-end
+-- The module whose tab is open.
+function ns.Page() return page end
 
--- Class and spec, with the version under them. Modules can then add dropdowns, and make room for them.
+-- Class and spec, with the open tab's list and the version under them. On the sheet one dropdown picks both of those. Modules can then
+-- add dropdowns, and make room for them.
 function ns.PlaceHeader()
   if not selected.version then return end
-  local docked = Docked()
+  local docked, lists = Docked(), page.lists
   f.classDropdown:SetShown(not docked) -- on the sheet it's always your own class
   f.specDropdown:ClearAllPoints()
   f.specDropdown:SetPoint("TOPLEFT", docked and 68 or 246, -29)
   f.specDropdown:SetWidth(docked and BESIDE_W - 138 or 190)
-  local dropdown = #selected.spec.versions > 1 or (docked and Splitter() ~= nil)
+  local dropdown = #selected.spec.versions > 1 or (docked and lists ~= nil)
   f.dropdown:SetShown(dropdown)
   f.dropdown:ClearAllPoints()
-  f.dropdown:SetPoint("TOPLEFT", 68, -58)
+  f.dropdown:SetPoint("TOPLEFT", lists and not docked and 246 or 68, -58) -- right of the lists
   f.dropdown:SetWidth(docked and BESIDE_W - 138 or 190)
   ns.SetDropdownText(f.dropdown, selected.version.name)
+  f.lists:SetShown(lists ~= nil and not docked)
+  if lists then
+    local listed = select(4, lists.Shown())
+    ns.SetDropdownText(f.lists, ns.ListLabel(lists, listed))
+    if docked then
+      local name = lists.Name(listed)
+      ns.SetDropdownText(f.dropdown, (listed.id or selected.version.name == "Standard") and name or selected.version.name .. ": " .. name)
+    end
+  end
   f.heading:SetShown(not dropdown)
   f.heading:ClearAllPoints()
   f.heading:SetPoint("LEFT", f.dropdown, 4, 0) -- in its place, and level with it even when empty, since the smaller bars line up with either
   f.heading:SetText(selected.version.name == "Standard" and "" or selected.version.name)
   f.headerEnd = dropdown and f.dropdown or f.heading -- modules that add to the row set the last thing in it
-  ns.CallModules("Header", docked)
+  for _, module in ipairs(ns.modules) do if module.Header then module.Header(docked, module == page) end end
   if f.parts then -- the smaller bars start right of the dropdowns
     local right, left = f.headerEnd:GetRight(), f:GetLeft()
     f.partsX = right and left and math.max(450, math.floor(right - left + 14)) or 450
@@ -158,14 +166,15 @@ local function CreateSelectors()
   f.dropdown = ns.CreateDropdown(f)
   f.dropdown:SetupMenu(function(_, root)
     local versions = selected.spec and selected.spec.versions or {}
-    local splitter = Docked() and Splitter()
+    if Docked() and selected.spec and page.lists then return ns.ListsMenu(root, page.lists, select(2, page.lists.Shown()).versions) end
     for _, v in ipairs(versions) do
-      if splitter then
-        splitter.VersionMenu(root, v)
-      else
-        root:CreateRadio(v.name, function() return selected.version == v end, function() ns.Select(selected.class, selected.spec.name, v.name) end)
-      end
+      root:CreateRadio(v.name, function() return selected.version == v end, function() ns.Select(selected.class, selected.spec.name, v.name) end)
     end
+  end)
+  f.lists = ns.CreateDropdown(f, 170)
+  f.lists:SetPoint("TOPLEFT", 68, -58)
+  f.lists:SetupMenu(function(_, root)
+    if selected.spec and page.lists then ns.ListsMenu(root, page.lists, { (select(3, page.lists.Shown())) }) end
   end)
   f.heading = f:CreateFontString(nil, "OVERLAY", ns.Font("GameFontNormal"))
 end
@@ -293,6 +302,7 @@ local function SelectPage(module)
   if page.Show then page.Show() end
   ns.Refresh()
 end
+ns.OpenPage = SelectPage
 
 local function CreatePages()
   f.pages = {}
@@ -397,6 +407,7 @@ local function CreateWindow()
 
   f:SetScript("OnShow", function()
     if page.Show then page.Show() end
+    ns.PlaceBrowser() -- which side it attaches to depends on where the window went
     ns.Refresh()
   end)
   f:HookScript("OnShow", ns.UpdateTab)
@@ -435,11 +446,12 @@ function ns.ApplyLayout()
     if module.id then f.pages[module.id]:SetChecked(module == page) end
     if module.Layout then module.Layout(module == page, docked, w, h) end
   end
+  ns.PlaceBrowser()
 end
 
 -- Draws the open tab.
 function ns.Refresh()
-  if f and f:IsShown() and selected.version and page.Refresh then page.Refresh() end
+  if f and f:IsShown() and selected.version and page.Refresh then page.Refresh(); ns.DrawBrowser() end
 end
 
 ---------------------------------------------------------------- placing the window

@@ -1,4 +1,4 @@
--- What to eat, drink and coat weapons with, one pick per slot. No UI in here.
+-- What to eat, drink and coat weapons with, one pick per slot of a list. No UI in here; Lists.lua has the lists.
 -- A slot holds consumables that replace one another. Elixirs and scrolls in different slots can still
 -- share a stat, which then counts once, at the larger amount.
 local _, ns = ...
@@ -20,9 +20,8 @@ end
 function ns.InitDB()
   TomzopoToolsConsumablesDB = TomzopoToolsConsumablesDB or {}
   if TomzopoToolsConsumablesDB.compactConsumes == nil then TomzopoToolsConsumablesDB.compactConsumes = true end
-  TomzopoToolsConsumablesDB.picks = TomzopoToolsConsumablesDB.picks or {}
   TomzopoToolsConsumablesCharDB = TomzopoToolsConsumablesCharDB or {}
-  TomzopoToolsConsumablesCharDB.wants = TomzopoToolsConsumablesCharDB.wants or {}
+  TomzopoToolsConsumablesCharDB.list = TomzopoToolsConsumablesCharDB.list or {}
 end
 
 function ns.ItemText(id) return core.ItemName(id, ns.Consumables[id][1]) end
@@ -38,34 +37,36 @@ function ns.ItemEffect(id)
   return text:sub(1, 1):upper() .. text:sub(2)
 end
 
--- Picks and wanted amounts are saved for each version of a spec, whichever of its lists is chosen.
+-- A version of a spec, as saved.
 function ns.ConsumeKey(class, spec, version) return table.concat({ class, spec.name, version.name }, "/") end
 
+-- The pick for a slot of a list: { id, want }, or nil.
+local function Pick(list, slot)
+  local pick = (list.picks[slot] or {})[1]
+  return pick and ns.Consumables[pick.id] and pick or nil
+end
+-- What's recommended for a slot, or nil.
+function ns.RecommendedPick(version, slot)
+  local pick = Pick(ns.Recommended(version), slot)
+  return pick and pick.id
+end
+
 -- How many until the player says otherwise: one, but plenty of ammo for a hunter, and a stack for those who only pull with it.
-function ns.DefaultWant(key, slot) return slot ~= "ammo" and 1 or key:find("^HUNTER/") and 1000 or 200 end
-function ns.GetWant(key, slot) return (TomzopoToolsConsumablesCharDB.wants[key] or {})[slot] or ns.DefaultWant(key, slot) end
-function ns.SetWant(key, slot, n) -- nothing or 0 goes back to the default
-  local wants = TomzopoToolsConsumablesCharDB.wants[key] or {}
-  wants[slot] = n and n > 0 and n ~= ns.DefaultWant(key, slot) and n or nil
-  TomzopoToolsConsumablesCharDB.wants[key] = next(wants) and wants or nil
+ns.WANT_MAX = 9999
+function ns.DefaultWant(class, slot) return slot ~= "ammo" and 1 or class == "HUNTER" and 1000 or 200 end
+function ns.GetWant(class, list, slot)
+  local pick = Pick(list, slot)
+  return pick and pick.want or ns.DefaultWant(class, slot)
+end
+function ns.SetWant(class, list, slot, n) -- nothing or 0 goes back to the default
+  local pick = Pick(list, slot)
+  if pick then pick.want = n and n > 0 and n ~= ns.DefaultWant(class, slot) and n or nil end
 end
 
-local function Recommended(version, slot) return (ns.ConsumeSets[version.consumes] or {})[slot] end
-
--- The recommended consumable for a slot, unless the player has replaced or cleared it.
-local function GetConsume(key, version, slot)
-  local id = (TomzopoToolsConsumablesDB.picks[key] or {})[slot]
-  if id == 0 then return nil, true end
-  if id and ns.Consumables[id] then return id, true end
-  return Recommended(version, slot), false
-end
-
-function ns.SetConsume(key, version, slot, id) -- 0 empties the slot, nil restores the recommended one
-  local custom = TomzopoToolsConsumablesDB.picks[key] or {}
-  local first = Recommended(version, slot)
-  if id == first or (id == 0 and not first) then id = nil end
-  custom[slot] = id
-  TomzopoToolsConsumablesDB.picks[key] = next(custom) and custom or nil
+-- Puts another in a slot, as many as of the one before, or with no id empties it.
+function ns.SetPick(list, slot, id)
+  local before = Pick(list, slot)
+  list.picks[slot] = id and { { id = id, want = before and before.want } } or nil
 end
 
 -- Usable by the class, and for something the spec wants.
@@ -81,7 +82,7 @@ end
 
 -- Everything else for a slot, the recommended one first.
 function ns.GetConsumeOptions(class, spec, version, slot, current)
-  local options, first = {}, Recommended(version, slot)
+  local options, first = {}, ns.RecommendedPick(version, slot)
   if first and first ~= current then options[1] = first end
   for _, id in ipairs(ns.ConsumeOptions[slot]) do
     if id ~= current and id ~= first and Suits(class, spec, id) then options[#options + 1] = id end
@@ -110,16 +111,18 @@ function ns.Overlap(entries, slot, id)
 end
 
 -- Every slot in order, filled or not, and how many of the filled ones are ready, or would be with what's
--- in the bank. status: "ready", "bank" (enough, but not all in the bags) or "short".
-function ns.BuildConsumes(key, version)
+-- in the bank. status: "ready", "bank" (enough, but not all in the bags) or "short". changed: on the player's own lists, that the slot
+-- doesn't have what's recommended for the version.
+function ns.BuildConsumes(class, version, list)
   local entries, needed, ready, bank, total = {}, {}, 0, 0, 0
   for n, section in ipairs(ns.ConsumeSections) do
     for i = 2, #section do
       local slot = section[i][1]
-      local id, custom = GetConsume(key, version, slot)
-      local e = { slot = slot, label = section[i][2], section = n, id = id, custom = custom }
+      local pick, first = Pick(list, slot), ns.RecommendedPick(version, slot)
+      local id = pick and pick.id
+      local e = { slot = slot, label = section[i][2], section = n, id = id, changed = list.id ~= nil and first ~= nil and id ~= first }
       if id then
-        e.want = ns.GetWant(key, slot)
+        e.want = ns.GetWant(class, list, slot)
         needed[id] = (needed[id] or 0) + e.want -- a stone on each hand takes both amounts
         e.needed = needed[id]
         e.bags, e.bank = CountNow(id)
