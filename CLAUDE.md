@@ -143,8 +143,8 @@ Three addons in one repo and one download. The modules need the core and never e
 - The two ring slots share their alternatives, and so do the two trinket slots (`ns.PAIRED`): the lists' own and those added, which
   are saved under the slot they were added to, or last moved in, and removed from both. What's in use in the other slot isn't offered.
 - Tracked lists: the tooltip of an item on one has a line for each, with the
-  icons of the class, the spec and the list (a build's own, or else its list's), the list's name in its class colour, its spec and class (leaving out the character's own class looked like a mistake), and a mark for the part it's in, BiS, Situational or Alternatives, with the word.
-  They're at the end, after an empty line, each on a band of the part's colour. Without the bands they were too easy to miss there;
+  icons of the class, the spec and the list (a build's own, or else its list's), the list's name and always its build's (Standard without one) in its class colour, its spec and class (leaving out the character's own class looked like a mistake), and a mark for the part it's in, BiS, Situational or Alternatives, with the word.
+  They're after the game's own lines and an empty one, above other addons', each on a band of its class's colour (the part's before, so mostly gold); the word keeps the part's. Without the bands they were too easy to miss there;
   right under the item's name, and a heading over them, were tried and dropped.
   Saved by `ns.SetKey` in `TomzopoToolsGearCharDB.tooltipLists`, for each character: for the account, as it was before (`ns.InitTracked` moves those), alts' lists showed too, which wasn't wanted. By that key the player's own lists stay tracked when renamed; `trackSituational` and `trackAlternatives` are about the progress instead.
   The lines are in the list browser's order, the player's own before the recommended ones, with the character's own class first.
@@ -152,7 +152,8 @@ Three addons in one repo and one download. The modules need the core and never e
   a list, other than the functions hooked there, has to call `ns.ListsChanged`. It's picked in each list's menu in the
   list browser (`lists.Options`), or with the map pin beside the star on each build's row (`row.track`, by `lists.Tracks` and `lists.Track`): grey until it's
   tracked. A speech bubble and a gold magnifying glass by the gear, only there when tracked or under the mouse, were tried and disliked. A folded list has it if any of its builds is tracked. Before it, nothing but the menus said what was tracked. A button of its own in the header was disliked. The marks' style is a setting (`tooltipMarks`): in those menus it was out of place.
-- Item tooltips are added to with `TooltipDataProcessor.AddTooltipPostCall`, which covers them all: bags, loot, links in chat and the comparisons. `AddLinePostCall` is for a place
+- Item tooltips are added to with `TooltipDataProcessor.AddTooltipPostCall`, which covers them all: bags, loot, links in chat and the comparisons. It's registered for `AllTypes`, not `Item`:
+  the game calls those first, so our lines are above other addons', whichever loaded first. `AddLinePostCall` is for a place
   among the game's own lines.
 - Enchants have no alternatives: picking one replaces it (`TomzopoToolsGearDB.enchants`, 0 for none). A pick that
   doesn't go on the item in use (`EnchantFits`) is left out but not forgotten.
