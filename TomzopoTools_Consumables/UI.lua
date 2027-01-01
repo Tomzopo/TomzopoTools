@@ -70,8 +70,8 @@ end
 local function OpenConsumeMenu(owner, e)
   MenuUtil.CreateContextMenu(owner, function(_, root)
     root:CreateTitle(e.label)
-    if e.id then root:CreateButton("Clear slot", function() PickConsume(e.slot, nil) end) end
-    if e.changed then root:CreateButton("Restore recommended", function() RestoreConsume(e.slot) end) end
+    if e.id then root:CreateButton(core.MenuText("remove", "Clear slot"), function() PickConsume(e.slot, nil) end) end
+    if e.changed then root:CreateButton(core.MenuText("restore", "Restore recommended"), function() RestoreConsume(e.slot) end) end
   end)
 end
 
